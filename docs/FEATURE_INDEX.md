@@ -1,0 +1,193 @@
+# WAYO Frontend — Feature Index
+
+## 1. Purpose
+
+This document tracks WAYO features across four separate states:
+
+1. Design reference exists.
+2. Product requirements are approved.
+3. Frontend implementation exists.
+4. Implementation has been tested.
+
+These states must not be treated as interchangeable.
+
+A Figma screen does not prove that its feature is implemented or that its business rules are finalized.
+
+## 2. Feature Status Definitions
+
+| Status | Meaning |
+|---|---|
+| DESIGN AVAILABLE | A corresponding Figma design has been identified |
+| NEEDS CONFIRMATION | Requirements or behavior are incomplete |
+| PROPOSED | Suggested functionality awaiting approval |
+| APPROVED | Product requirements have been approved |
+| IN PROGRESS | Implementation has started |
+| IMPLEMENTED | Working frontend functionality exists |
+| TESTED | Relevant tests have actually passed |
+
+Record design availability separately from implementation status.
+
+## 3. Current Frontend Implementation
+
+The source now contains:
+- Next.js root layout with Plus Jakarta Sans and WAYO metadata.
+- WAYO design tokens in `src/app/globals.css`.
+- Home screen at `/home` (customer route group).
+- Shared Cab search results at `/book/search`.
+- API layer in `src/lib/api/` (types, config, request function, fixtures, per-route response validation).
+- Shared `BottomNav` in `src/components/layout/`.
+- Development-only `ApiModeBadge` (`src/components/shared/`) showing Fixture/Live API mode.
+- Default Next.js starter homepage at `/` (unchanged).
+
+Feature modules exist under `src/features/home` and `src/features/booking` (search results only).
+
+NOTE: From/To location suggestions and pickup points on Home currently use **temporary fixture lists** (`src/features/home/mock-data.ts`). They are not backend-supported locations — submission is restricted to values in that list until a locations API is supplied.
+
+## 4. Customer Feature Inventory
+
+| Feature | Figma reference | Design observations | Backend dependency | Current status |
+|---|---|---|---|---|
+| Home | Home (`1:635`, `6:364`) | Customer landing with booking-mode tabs, route search, popular routes, bottom nav | Route-search API + **locations API (missing)** | IMPLEMENTED (UI); Shared Cab search submit functional; locations are temporary fixtures |
+| Login | Login | Login interface | Authentication API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| Shared Cab Search Results | Shared Cab Booking (`1:191`) | Ride cards with times, duration, vehicle, seats-left, CTA | `POST /search-available-routes` | IMPLEMENTED (fixture mode default; live mode via env) |
+| Private Cab Booking | Private Cab Booking | Vehicle selection: Hatchback, Sedan, Premium SUV and Tempo Traveller; sticky bottom action | Private Cab search API — NOT DOCUMENTED; `/book/private` currently reuses the shared route-search endpoint provisionally | PARTIALLY IMPLEMENTED (provisional results page; vehicle-selection design NOT implemented) |
+| Shared Cab Booking (seat selection) | Shared Cab Booking (`1:191`) | "Select Seats & Boarding Point" CTA | `GET /get-vehicle-seats` — query params documented, **response schema missing** | DESIGN AVAILABLE; CTA NOT IMPLEMENTED |
+| Booking Confirmation | Booking Confirmation | Confirmation interface and itinerary content | Booking API and confirmed booking data | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| Live Ride Tracking | Live Ride Tracking | Ride tracking interface | Tracking/location API and update mechanism | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| My Bookings | My Bookings | Customer booking management interface | Customer booking API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| Profile & Settings | Profile & Settings | Customer account settings interface | Customer profile API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+
+Do not assume specific booking, cancellation, payment or tracking rules from these screen names.
+
+## 5. Operator Feature Inventory
+
+| Feature | Figma reference | Design observations | Backend dependency | Current status |
+|---|---|---|---|---|
+| Operator Home | Operator Home | Operator landing/dashboard | Operator dashboard API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| Operator Profile | Operator Profile | Operator profile interface | Operator profile API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| Driver Registration | Operator Driver & Vehicle Registration | Driver registration interface | Driver management API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| Vehicle Registration | Operator Driver & Vehicle Registration | Vehicle registration interface | Vehicle management API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| Vehicle Management | Operator Vehicles | Vehicle listing/management interface | Vehicle management API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+| Edit Vehicle Details | Edit Vehicle Details | Category, seat capacity, make/model, registration plate, booking modes, route, stoppages, route times and travel days | Vehicle update API | DESIGN AVAILABLE; NOT IMPLEMENTED |
+
+The presence of a driver registration design does not establish whether drivers have their own login accounts or can manage their own profiles.
+
+## 6. Feature Areas Requiring Confirmation
+
+These are potential product areas, not confirmed requirements:
+
+- Operator trip and schedule management.
+- Route creation and management.
+- Driver assignment.
+- Vehicle availability.
+- Seat selection and seat holds.
+- Booking cancellation.
+- Refund management.
+- Payment history.
+- Notifications.
+- Admin management.
+- Reporting and analytics.
+
+Do not implement these simply because they are common in booking platforms.
+
+## 7. Feature Documentation Template
+
+Every feature should have an entry containing:
+
+### Feature Name
+
+**Description:**  
+What the feature does.
+
+**User role:**  
+Who can use the feature.
+
+**Related route:**  
+Approved browser URL.
+
+**Figma reference:**  
+Screen name and node ID.
+
+**User journey:**  
+Steps the user follows, based on approved requirements and prototype behavior.
+
+**Frontend responsibilities:**  
+UI, state, validation and API integration.
+
+**Backend dependencies:**  
+Required API functionality and confirmed contract.
+
+**Business rules:**  
+Link to the relevant approved decision document.
+
+**Loading state:**  
+Expected behavior while data is loading.
+
+**Empty state:**  
+Expected behavior when no data exists.
+
+**Error state:**  
+Expected behavior when an operation fails.
+
+**Success state:**  
+Expected behavior after a successful operation.
+
+**Responsive behavior:**  
+Verified Figma references and any outstanding requirements.
+
+**Implementation status:**  
+PROPOSED / NEEDS CONFIRMATION / APPROVED / IN PROGRESS / IMPLEMENTED / TESTED.
+
+**Design status:**  
+DESIGN AVAILABLE or NEEDS DESIGN.
+
+## 8. Feature Implementation Rules
+
+Before implementing a feature:
+
+1. Inspect the current source to see whether it already exists.
+2. Inspect the corresponding Figma screen.
+3. Review prototype navigation when available.
+4. Confirm the route and user role.
+5. Read related approved business decisions.
+6. Identify backend API dependencies.
+7. Identify reusable components that actually exist.
+8. Confirm required loading, empty, error and success states.
+9. Record missing requirements.
+10. Update the documentation as implementation progresses.
+
+## 9. Feature Completion Checklist
+
+A feature can be marked IMPLEMENTED only when:
+
+- Approved requirements are satisfied.
+- The relevant screen follows the approved Figma reference.
+- The correct route and navigation are implemented.
+- API integration uses documented contracts, where required.
+- Loading and error states are handled.
+- Empty and success states are handled where applicable.
+- Responsive behavior is verified against agreed requirements.
+- TypeScript and lint checks pass.
+- Relevant tests pass where configured.
+- Documentation is updated.
+
+Mark a feature TESTED only after the relevant tests have actually been executed and passed.
+
+## 10. Current Project Status
+
+| Area | Status |
+|---|---|
+| Next.js application setup | Present |
+| Root layout | Present; Plus Jakarta Sans font, WAYO metadata |
+| WAYO design tokens | Implemented in `src/app/globals.css` `@theme` |
+| Home screen (`/home`) | Implemented (UI milestone; unprotected) |
+| Shared Cab search (`/book/search`) | Implemented; fixture mode default, live mode via env |
+| API client (`src/lib/api/`) | Present: types, config, search request, fixtures |
+| Customer feature implementation | Partial (Home + Shared Cab search only) |
+| Operator feature implementation | Not found |
+| Shared component library | Partial (`BottomNav` in `src/components/layout/`) |
+| Feature modules | `src/features/home`, `src/features/booking` (search only) |
+| Figma screen references | Available in the WAYO Figma file |
+| Backend API contract | `APIs (1).md` — search-available-routes documented; get-vehicle-seats response schema missing |
+
+Update this table as the actual source changes.

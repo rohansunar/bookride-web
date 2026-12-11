@@ -1,0 +1,339 @@
+# WAYO Frontend — Application Architecture
+
+## 1. Purpose
+
+This document records the verified frontend architecture and the planned architectural direction for WAYO.
+
+It must distinguish the current starter implementation from future architecture.
+
+Do not treat proposed folders, features, routes or integrations as existing code.
+
+## 2. Verified Technology
+
+The current frontend package uses:
+
+- Next.js 16.4.6
+- React 19.3.0
+- React DOM 19.3.0
+- TypeScript 5.x
+- Tailwind CSS 4.3.3
+- Next.js App Router
+- ESLint 9.x
+
+The exact installed versions are defined in `package.json` and `package-lock.json`.
+
+## 3. Current Source Architecture
+
+The uploaded project currently contains:
+
+```text
+wayo-frontend/
+├── AGENTS.md
+├── README.md
+├── package.json
+├── package-lock.json
+├── next.config.ts
+├── tsconfig.json
+├── eslint.config.mjs
+├── docs/
+│   ├── PROJECT_RULES.md
+│   ├── APP_ARCHITECTURE.md
+│   ├── ROUTE_MAP.md
+│   ├── FEATURE_INDEX.md
+│   └── decisions.md
+├── public/
+│   ├── images/
+│   └── icons/
+└── src/
+    └── app/
+        ├── (public)/
+        │   └── page.tsx
+        ├── favicon.ico
+        ├── globals.css
+        └── layout.tsx
+```
+
+The current ZIP contains no implemented feature modules, shared component files, API client, custom hooks or shared application types.
+
+## 4. Current Implementation Status
+
+### Implemented routes
+
+- `/` — `src/app/(public)/page.tsx`: default Next.js starter page (unchanged).
+- `/home` — `src/app/(customer)/home/page.tsx`: WAYO Home screen. Temporary UI milestone; **not protected** (no auth exists). Shared Cab search navigates to `/book/search` with query params.
+- `/book/search` — `src/app/(customer)/book/search/page.tsx`: Shared Cab search results. Client-side fetch via `src/lib/api/`.
+- `/book/private` — `src/app/(customer)/book/private/page.tsx`: Private Cab results (`SearchResults mode="private"`). **Provisional:** reuses `search-available-routes`; no Private Cab endpoint is documented, and the response has no cab-type field.
+
+### API layer (`src/lib/api/`)
+
+- `types.ts` — `SearchRoutesRequest`, `RouteResult`, `SearchRoutesResponse` matching `APIs (1).md`.
+- `config.ts` — `API_BASE_URL` (`NEXT_PUBLIC_WAYO_API_BASE_URL`, defaults to the documented Supabase functions URL) and `API_MODE` (`NEXT_PUBLIC_WAYO_API_MODE=live` enables live calls; default `fixture`). Live mode never falls back to fixtures — backend failures surface as errors.
+- `search.ts` — `searchAvailableRoutes()` POSTs to `/search-available-routes`; no auth headers (none documented for this endpoint). Validates every route object field-by-field; malformed responses throw a normalized `SearchApiError`.
+- `fixtures.ts` — sample Darjeeling→Siliguri route from the API doc; returns empty results for other queries.
+
+### Feature modules
+
+- `src/features/home/` — HomeHeader, HomeSearchSection, RouteSearchCard, PopularRoutes, `mock-data.ts` (**temporary** location/pickup lists — NOT backend data; replace when a locations API is supplied).
+- `src/features/booking/` — SearchResults, RideResultCard (search results only).
+- `src/components/layout/BottomNav.tsx` — shared customer bottom nav (used by Home; other tabs are placeholders).
+- `src/components/shared/ApiModeBadge.tsx` — development-only indicator showing Fixture/Live API mode; renders nothing in production builds (`NODE_ENV` check).
+
+### Known API gaps
+
+- No locations/cities endpoint documented — From/To autocomplete currently uses **temporary fixture lists** (`src/features/home/mock-data.ts`), not backend data.
+- Pickup-point selection is UI-only: `search-available-routes` accepts no pickup field, so pickup does not affect results. A pickup/stops API is required before it can be functional.
+- `get-vehicle-seats` response schema is undocumented — seat selection not implemented.
+- Search response lacks price, rating, vehicle make/model, stop location names and captain type shown in Figma — those card elements are omitted rather than fabricated.
+- No Private Cab search endpoint documented — `/book/private` provisionally reuses the shared endpoint; results cannot be filtered by cab type until a real contract exists.
+
+### `src/app/layout.tsx`
+
+The root layout currently:
+- Imports the global stylesheet.
+- Loads Plus Jakarta Sans through `next/font/google`.
+- Defines WAYO metadata.
+- Renders the root HTML and body elements.
+
+### `src/app/(public)/page.tsx`
+
+The homepage currently renders default Next.js starter content.
+
+It is the only page source currently present in the uploaded project.
+
+The `(public)` route group does not appear in the browser URL. The page maps to `/`.
+
+### `src/app/globals.css`
+
+The stylesheet currently:
+- Imports Tailwind CSS.
+- Defines starter background and foreground variables.
+- Defines starter font theme variables.
+- Contains a dark-mode media query.
+- Uses starter body styling.
+
+It does not yet contain a verified WAYO design-token system.
+
+### `public/`
+
+Contains the project's public asset directory structure. Inspect actual asset files before reusing them. Do not assume that a particular WAYO logo, icon or image exists without checking.
+
+## 5. Planned Frontend Architecture
+
+Document the actual directory tree separately from the proposed architecture.:
+
+```text
+src/
+├── app/
+│   ├── (public)/
+│   ├── (auth)/
+│   ├── (customer)/
+│   ├── (operator)/
+│   ├── layout.tsx
+│   └── globals.css
+├── components/
+│   ├── ui/
+│   ├── layout/
+│   └── shared/
+├── features/
+│   ├── auth/
+│   ├── booking/
+│   ├── trips/
+│   ├── vehicles/
+│   ├── drivers/
+│   └── users/
+├── hooks/
+├── lib/
+│   └── api/
+├── config/
+└── types/
+```
+
+This is not an instruction to create every directory immediately. Introduce folders when the corresponding implementation requires them. Confirm the final organization before a major restructuring.
+
+## 6. Responsibilities of Planned Areas
+
+### `src/app/`
+
+Next.js routes, layouts, page entry points, metadata and route-level loading/error handling.
+
+Pages should compose feature components rather than contain all feature logic.
+
+### `src/components/`
+
+Reusable UI, layout and shared components. Only place a component here when it is genuinely reusable.
+
+### `src/features/`
+
+Feature-specific UI, state, types and feature-level API functions.
+
+Do not create feature modules merely because their names appear in the Figma file.
+
+### `src/hooks/`
+
+Custom hooks shared across features.
+
+### `src/lib/`
+
+Shared utilities and infrastructure, including the API client when approved.
+
+### `src/config/`
+
+Application configuration.
+
+### `src/types/`
+
+Shared application-level TypeScript types. Feature-specific types may remain inside their feature folder.
+
+## 7. Frontend and Backend Boundary
+
+The frontend and backend are intended to be separate applications.
+
+The backend is described as a NestJS application, but its source code and API contracts are not included in this frontend archive.
+
+### Frontend responsibilities
+
+- Rendering interfaces.
+- Navigation.
+- User interaction.
+- UI state.
+- Form-level validation.
+- API communication.
+- Displaying backend data and operation results.
+- Loading, empty, success and error feedback.
+
+### Backend responsibilities
+
+Subject to the confirmed backend requirements:
+
+- Authentication and authorization.
+- Business-rule enforcement.
+- Booking validation and confirmation.
+- Availability validation.
+- Final fare calculation.
+- Payment verification.
+- Persistence.
+- Ownership and permission validation.
+
+The frontend must not directly access the backend database or become the authoritative source of sensitive business decisions.
+
+## 8. Proposed Component Flow
+
+```text
+Next.js Route
+      |
+      v
+Feature Page / Container
+      |
+      +---- Feature Components
+      |
+      +---- Shared UI Components
+      |
+      +---- Feature Hooks / State
+      |
+      +---- Feature API Functions
+                    |
+                    v
+              Shared API Client
+                    |
+                    v
+             NestJS HTTP API
+```
+
+This is a proposed logical architecture. The current ZIP does not yet contain these feature or API layers.
+
+## 9. Server and Client Components
+
+- Prefer Server Components by default.
+- Use Client Components when browser APIs, event handlers or interactive client state are needed.
+- Keep client boundaries small.
+- Do not add `use client` to an entire page without a reason.
+- Do not expose private environment variables to browser code.
+
+The current homepage and root layout should be inspected before deciding how to split future interactive screens.
+
+## 10. API Integration
+
+A centralized API integration layer is recommended.
+
+Proposed responsibilities:
+
+### Feature API functions
+
+- Define feature-specific requests.
+- Use confirmed endpoint paths.
+- Use typed request and response contracts.
+- Translate backend errors into feature-appropriate handling where needed.
+
+### Shared API client
+
+- Read the approved API base URL from environment configuration.
+- Apply common request behavior.
+- Handle common error formats.
+- Support the confirmed authentication transport.
+
+The `/api/v1/` prefix has been discussed as a plan, but it is not verified by this frontend ZIP. Confirm the actual backend API base URL and version prefix before implementation.
+
+## 11. State Management
+
+Use the simplest solution that satisfies the feature.
+
+Separate:
+- Local UI state.
+- Server data.
+- Shared application state.
+
+Do not install a global state library until the need is established and approved.
+
+The data fetching, caching and shared-state strategy remains to be confirmed.
+
+## 12. Authentication and Authorization
+
+The Figma inventory includes a Login screen and customer/operator experiences.
+
+The following are not established by the frontend source:
+- Authentication transport.
+- Session persistence.
+- Role model.
+- Driver login policy.
+- Route access rules.
+- Operator permission details.
+
+Frontend route handling is not sufficient authorization. The backend must validate the authenticated identity and permissions for protected operations.
+
+## 13. Figma Design Architecture
+
+The approved WAYO Figma file is the visual source of truth:
+
+https://www.figma.com/design/L5Z79ZR6yluksLbYuHa4s7/wayo?node-id=6-427
+
+The Figma inventory includes customer booking and account screens, plus operator and vehicle-management screens.
+
+Use the relevant Figma frame when implementing each screen. Do not infer exact tokens or interaction behavior from screen names alone.
+
+The current global stylesheet does not yet implement a verified WAYO design system.
+
+## 14. Decisions Requiring Confirmation
+
+Before implementing dependent functionality, confirm:
+
+1. Authentication mechanism and session behavior.
+2. Customer, operator and any driver access model.
+3. API base URL, version prefix and endpoint contracts.
+4. API success and error response formats.
+5. Data fetching and caching strategy.
+6. Shared state requirements.
+7. Payment integration and payment return flow.
+8. Booking, availability and pricing rules.
+9. Route and schedule management responsibilities.
+10. Responsive layouts not shown in the supplied Figma references.
+
+## 15. Architecture Change Policy
+
+Before a major architecture change:
+
+1. Describe the existing implementation.
+2. Explain the proposed change and reason.
+3. Identify affected routes and features.
+4. Identify migration requirements.
+5. Obtain approval where the change affects established architecture.
+6. Update this document after the change is made.

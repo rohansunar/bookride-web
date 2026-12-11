@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-pjs);
+
+  --color-brand: #0b7b71;
+  --color-brand-dark: #115e59;
+  --color-brand-soft: #ccfbf1;
+  --color-accent: #f59e0b;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-surface: #f8fafc;
+  --color-field: #f1f5f9;
+
+  --shadow-chip: 0 1px 1px rgb(0 0 0 / 0.05);
+  --shadow-card: 0 10px 15px rgb(15 23 42 / 0.06);
+  --shadow-cta: 0 6px 9px rgb(11 123 113 / 0.22);
+  --shadow-route: 0 2px 5px rgb(15 23 42 / 0.03);
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
