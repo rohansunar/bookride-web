@@ -1,9 +1,21 @@
+import Link from "next/link";
 import type { RouteResult } from "@/src/lib/api/types";
 import { formatDuration, formatTripTime } from "@/src/lib/utils/format";
 
-export default function RideResultCard({ route }: { route: RouteResult }) {
+export default function RideResultCard({
+  route,
+  queryString,
+}: {
+  route: RouteResult;
+  queryString: string;
+}) {
   const seatsLeft = route.available_seat_count;
   const vehicleLabel = route.vehicle_name || route.plate_no;
+
+  const seatParams = new URLSearchParams(queryString);
+  seatParams.set("trip_id", route.trip_id);
+  seatParams.set("vehicle_id", route.vehicle_id);
+  const seatHref = `/book/seat?${seatParams.toString()}`;
 
   return (
     <article className="flex flex-col gap-3.5 rounded-2xl border border-line/80 bg-white p-[17px] shadow-[0_6px_11px_rgb(15_23_42/0.05)]">
@@ -42,12 +54,12 @@ export default function RideResultCard({ route }: { route: RouteResult }) {
         </div>
       </div>
 
-      <button
-        type="button"
+      <Link
+        href={seatHref}
         className="flex min-h-12 w-full items-center justify-center rounded-3xl bg-brand py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-[0_4px_7px_rgb(11_123_113/0.18)]"
       >
         Select Seats &amp; Boarding Point
-      </button>
+      </Link>
     </article>
   );
 }

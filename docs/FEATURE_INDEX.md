@@ -34,6 +34,8 @@ The source now contains:
 - WAYO design tokens in `src/app/globals.css`.
 - Home screen at `/home` (customer route group).
 - Shared Cab search results at `/book/search`.
+- Shared Cab seat step `/book/seat` and pickup step `/book/pickup` (both blocked on missing backend schemas).
+- Private Cab Coming Soon screen at `/book/private`.
 - API layer in `src/lib/api/` (types, config, request function, fixtures, per-route response validation).
 - Shared `BottomNav` in `src/components/layout/`.
 - Development-only `ApiModeBadge` (`src/components/shared/`) showing Fixture/Live API mode.
@@ -41,17 +43,17 @@ The source now contains:
 
 Feature modules exist under `src/features/home` and `src/features/booking` (search results only).
 
-NOTE: From/To location suggestions and pickup points on Home currently use **temporary fixture lists** (`src/features/home/mock-data.ts`). They are not backend-supported locations — submission is restricted to values in that list until a locations API is supplied.
+NOTE: From/To location suggestions on Home currently use **temporary fixture lists** (`src/features/home/mock-data.ts`). They are not backend-supported locations — submission is restricted to values in that list until a locations API is supplied. Pickup-point mock data was removed; pickup selection now lives in the blocked `/book/pickup` step.
 
 ## 4. Customer Feature Inventory
 
 | Feature | Figma reference | Design observations | Backend dependency | Current status |
 |---|---|---|---|---|
-| Home | Home (`1:635`, `6:364`) | Customer landing with booking-mode tabs, route search, popular routes, bottom nav | Route-search API + **locations API (missing)** | IMPLEMENTED (UI); Shared Cab search submit functional; locations are temporary fixtures |
+| Home | Home (`1:635`, `6:364`) | Customer landing with booking-mode tabs, route search, popular routes, bottom nav | Route-search API + **locations API (missing)** | IMPLEMENTED (UI); Shared Cab search submit functional; Private Cab CTA → Coming Soon; locations are temporary fixtures; pickup selection moved to post-seat step |
 | Login | Login | Login interface | Authentication API | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Shared Cab Search Results | Shared Cab Booking (`1:191`) | Ride cards with times, duration, vehicle, seats-left, CTA | `POST /search-available-routes` | IMPLEMENTED (fixture mode default; live mode via env) |
-| Private Cab Booking | Private Cab Booking | Vehicle selection: Hatchback, Sedan, Premium SUV and Tempo Traveller; sticky bottom action | Private Cab search API — NOT DOCUMENTED; `/book/private` currently reuses the shared route-search endpoint provisionally | PARTIALLY IMPLEMENTED (provisional results page; vehicle-selection design NOT implemented) |
-| Shared Cab Booking (seat selection) | Shared Cab Booking (`1:191`) | "Select Seats & Boarding Point" CTA | `GET /get-vehicle-seats` — query params documented, **response schema missing** | DESIGN AVAILABLE; CTA NOT IMPLEMENTED |
+| Private Cab Booking | Private Cab Booking | Vehicle selection: Hatchback, Sedan, Premium SUV and Tempo Traveller; sticky bottom action | Private Cab search API — NOT AVAILABLE | Coming Soon screen IMPLEMENTED at `/book/private` (no API calls, no results); vehicle-selection design NOT IMPLEMENTED |
+| Shared Cab Booking (seat selection) | Shared Cab Booking (`1:191`) | "Select Seats & Boarding Point" CTA | `GET /get-vehicle-seats` — query params documented, **response schema missing** | PRELIMINARY UI at `/book/seat` (ride summary + blocked notice, labelled preview); actual seat selection BLOCKED; pickup step (`/book/pickup`) UI implemented but BLOCKED — unreachable via normal UI |
 | Booking Confirmation | Booking Confirmation | Confirmation interface and itinerary content | Booking API and confirmed booking data | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Live Ride Tracking | Live Ride Tracking | Ride tracking interface | Tracking/location API and update mechanism | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | My Bookings | My Bookings | Customer booking management interface | Customer booking API | DESIGN AVAILABLE; NOT IMPLEMENTED |
@@ -182,6 +184,9 @@ Mark a feature TESTED only after the relevant tests have actually been executed 
 | WAYO design tokens | Implemented in `src/app/globals.css` `@theme` |
 | Home screen (`/home`) | Implemented (UI milestone; unprotected) |
 | Shared Cab search (`/book/search`) | Implemented; fixture mode default, live mode via env |
+| Shared Cab seat step (`/book/seat`) | Preliminary UI implemented; actual seat selection blocked |
+| Shared Cab pickup step (`/book/pickup`) | Preliminary UI implemented; actual pickup selection blocked; unreachable via normal UI |
+| Private Cab (`/book/private`) | Coming Soon screen implemented; backend unavailable |
 | API client (`src/lib/api/`) | Present: types, config, search request, fixtures |
 | Customer feature implementation | Partial (Home + Shared Cab search only) |
 | Operator feature implementation | Not found |

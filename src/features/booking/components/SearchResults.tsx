@@ -5,23 +5,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { searchAvailableRoutes } from "@/src/lib/api/search";
-import type { RouteResult, SearchRoutesRequest } from "@/src/lib/api/types";
+import type { RouteResult } from "@/src/lib/api/types";
 import { formatTravelDate } from "@/src/lib/utils/format";
+import { buildSearchRequest } from "../search-request";
 import RideResultCard from "./RideResultCard";
 
 type Status = "loading" | "error" | "done";
-
-function buildRequest(params: URLSearchParams): SearchRoutesRequest | null {
-  const from = params.get("from")?.trim() ?? "";
-  const to = params.get("to")?.trim() ?? "";
-  const travelDate = params.get("date")?.trim() ?? "";
-  const minSeats = Number.parseInt(params.get("seats") ?? "", 10);
-
-  if (!from || !to || !travelDate || Number.isNaN(minSeats) || minSeats < 1) {
-    return null;
-  }
-  return { from, to, travelDate, minSeats };
-}
 
 function SkeletonCard() {
   return (
@@ -42,11 +31,7 @@ function SkeletonCard() {
   );
 }
 
-export default function SearchResults({
-  mode = "shared",
-}: {
-  mode?: "shared" | "private";
-}) {
+export default function SearchResults() {
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<Status>("loading");
   const [routes, setRoutes] = useState<RouteResult[]>([]);
@@ -54,23 +39,13 @@ export default function SearchResults({
 
   const queryString = searchParams.toString();
   const request = useMemo(
-    () => buildRequest(new URLSearchParams(queryString)),
+    () => buildSearchRequest(new URLSearchParams(queryString)),
     [queryString]
   );
   const viewStatus: Status = request ? status : "error";
   const from = searchParams.get("from")?.trim() ?? "";
   const to = searchParams.get("to")?.trim() ?? "";
   const date = searchParams.get("date")?.trim() ?? "";
-  const otherPath = mode === "shared" ? "/book/private" : "/book/search";
-  const otherParams = new URLSearchParams(queryString).toString();
-  const rideLabel =
-    mode === "shared"
-      ? routes.length === 1
-        ? "Shared Ride"
-        : "Shared Rides"
-      : routes.length === 1
-        ? "Cab"
-        : "Cabs";
 
   useEffect(() => {
     let cancelled = false;
@@ -110,15 +85,16 @@ export default function SearchResults({
               </h1>
               <p className="text-[12px] font-normal leading-[17px] tracking-[0.1px] text-muted">
                 {date ? `${formatTravelDate(date)} • ` : ""}
-                {viewStatus === "done" ? routes.length : "…"} {rideLabel}
+                {viewStatus === "done" ? routes.length : "…"}{" "}
+                {routes.length === 1 ? "Shared Ride" : "Shared Rides"}
               </p>
             </div>
           </div>
           <Link
-            href={`${otherPath}${otherParams ? `?${otherParams}` : ""}`}
+            href={`/book/private${queryString ? `?${queryString}` : ""}`}
             className="rounded-full bg-field px-[13px] py-[7px] text-[11px] font-semibold leading-[14px] tracking-[0.3px] text-ink"
           >
-            {mode === "shared" ? "Private Cab" : "Shared Cab"}
+            Private Cab
           </Link>
         </div>
       </header>
@@ -163,8 +139,7 @@ export default function SearchResults({
         {viewStatus === "done" && routes.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <p className="text-[14px] font-medium leading-5 text-muted">
-              No {mode === "shared" ? "shared rides" : "cabs"} found for this
-              route and date.
+              No shared rides found for this route and date.
             </p>
             <p className="text-[12px] leading-[17px] text-muted/70">
               Try a different date or route.
@@ -180,7 +155,11 @@ export default function SearchResults({
 
         {viewStatus === "done" &&
           routes.map((route) => (
-            <RideResultCard key={route.trip_id} route={route} />
+            <RideResultCard
+              key={route.trip_id}
+              route={route}
+              queryString={queryString}
+            />
           ))}
       </main>
     </div>

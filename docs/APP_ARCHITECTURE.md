@@ -62,7 +62,9 @@ The current ZIP contains no implemented feature modules, shared component files,
 - `/` — `src/app/(public)/page.tsx`: default Next.js starter page (unchanged).
 - `/home` — `src/app/(customer)/home/page.tsx`: WAYO Home screen. Temporary UI milestone; **not protected** (no auth exists). Shared Cab search navigates to `/book/search` with query params.
 - `/book/search` — `src/app/(customer)/book/search/page.tsx`: Shared Cab search results. Client-side fetch via `src/lib/api/`.
-- `/book/private` — `src/app/(customer)/book/private/page.tsx`: Private Cab results (`SearchResults mode="private"`). **Provisional:** reuses `search-available-routes`; no Private Cab endpoint is documented, and the response has no cab-type field.
+- `/book/private` — `src/app/(customer)/book/private/page.tsx`: Private Cab **Coming Soon** screen (`PrivateComingSoon`). Makes no API calls; Private Cab backend is not available.
+- `/book/seat` — `src/app/(customer)/book/seat/page.tsx`: Shared Cab seat-selection step (**preliminary UI**, labelled as such). Re-runs route search to show the selected trip; actual seat selection is blocked pending the `get-vehicle-seats` response schema — the continue CTA is disabled.
+- `/book/pickup` — `src/app/(customer)/book/pickup/page.tsx`: Shared Cab pickup-point step (**preliminary UI**). Shows a blocked notice unconditionally; actual pickup selection is blocked pending a customer pickup-location API, and the step is unreachable through the normal UI since seat selection cannot be completed.
 
 ### API layer (`src/lib/api/`)
 
@@ -73,18 +75,18 @@ The current ZIP contains no implemented feature modules, shared component files,
 
 ### Feature modules
 
-- `src/features/home/` — HomeHeader, HomeSearchSection, RouteSearchCard, PopularRoutes, `mock-data.ts` (**temporary** location/pickup lists — NOT backend data; replace when a locations API is supplied).
-- `src/features/booking/` — SearchResults, RideResultCard (search results only).
+- `src/features/home/` — HomeHeader, HomeSearchSection, RouteSearchCard, PopularRoutes, `mock-data.ts` (**temporary** location list — NOT backend data; replace when a locations API is supplied). Pickup selection was removed from the homepage; it now belongs to the post-seat `/book/pickup` step.
+- `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, PickupSelection, `search-request.ts` (shared query-param → request builder).
 - `src/components/layout/BottomNav.tsx` — shared customer bottom nav (used by Home; other tabs are placeholders).
 - `src/components/shared/ApiModeBadge.tsx` — development-only indicator showing Fixture/Live API mode; renders nothing in production builds (`NODE_ENV` check).
 
 ### Known API gaps
 
-- No locations/cities endpoint documented — From/To autocomplete currently uses **temporary fixture lists** (`src/features/home/mock-data.ts`), not backend data.
-- Pickup-point selection is UI-only: `search-available-routes` accepts no pickup field, so pickup does not affect results. A pickup/stops API is required before it can be functional.
-- `get-vehicle-seats` response schema is undocumented — seat selection not implemented.
+- No locations/cities endpoint documented — From/To autocomplete currently uses a **temporary fixture list** (`src/features/home/mock-data.ts`), not backend data.
+- Pickup-point selection moved to `/book/pickup` after seat selection, but **no customer pickup-location API is documented** — the step shows a pending notice only.
+- `get-vehicle-seats` response schema is undocumented — `/book/seat` shows the ride summary but the seat map is blocked.
 - Search response lacks price, rating, vehicle make/model, stop location names and captain type shown in Figma — those card elements are omitted rather than fabricated.
-- No Private Cab search endpoint documented — `/book/private` provisionally reuses the shared endpoint; results cannot be filtered by cab type until a real contract exists.
+- No Private Cab search endpoint — `/book/private` is a Coming Soon screen and intentionally calls no API.
 
 ### `src/app/layout.tsx`
 

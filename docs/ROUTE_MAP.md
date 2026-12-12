@@ -26,7 +26,9 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 | `/` | `src/app/(public)/page.tsx` | Default Next.js starter page | SOURCE EXISTS; WAYO functionality NOT IMPLEMENTED |
 | `/home` | `src/app/(customer)/home/page.tsx` | WAYO Home screen (Figma `1:635`/`6:364`) | IMPLEMENTED (UI milestone; unprotected, search-only) |
 | `/book/search` | `src/app/(customer)/book/search/page.tsx` | Shared Cab search results (Figma `1:191`) | IMPLEMENTED (UI + route-search API/fixture integration) |
-| `/book/private` | `src/app/(customer)/book/private/page.tsx` | Private Cab results — reuses `SearchResults` with `mode="private"` | IMPLEMENTED (**provisional**: calls the same `search-available-routes` endpoint; no Private Cab contract documented — NEEDS CONFIRMATION) |
+| `/book/private` | `src/app/(customer)/book/private/page.tsx` | Private Cab **Coming Soon** screen | IMPLEMENTED (UI only — no API calls; Private Cab backend not available) |
+| `/book/seat` | `src/app/(customer)/book/seat/page.tsx` | Shared Cab seat-selection step (**preliminary UI**) | PARTIAL — ride summary loads via search API; actual seat selection BLOCKED (`get-vehicle-seats` response schema undocumented); no seat can be picked |
+| `/book/pickup` | `src/app/(customer)/book/pickup/page.tsx` | Shared Cab pickup-point step (**preliminary UI**) | BLOCKED — pickup-location API not documented; page always shows pending notice and cannot be reached through normal UI (seat selection is non-functional) |
 
 The route groups `(public)`, `(customer)` and `(auth)` are omitted from browser URLs.
 
@@ -39,10 +41,10 @@ It wraps the application but is not a separate browser route.
 ### `/home` details
 
 - Post-login customer Home per product decision; **not protected yet** — no auth mechanism exists.
-- Shared Cab search submits to `/book/search?from=&to=&date=&seats=`.
+- Shared Cab search submits to `/book/search?from=&to=&date=&seats=`. **No pickup field is collected or sent** — pickup selection moved to a post-seat-selection step (`/book/pickup`).
 - From/To autocomplete uses **temporary fixture locations** (`src/features/home/mock-data.ts`) — not backend data; only values from that list can be submitted. A locations API is required to make this production-ready.
-- Pickup-point dropdown is **UI-only**: the search API has no pickup field, so selection does not affect results. Pickup options are also fixture data.
-- Private Cab tab is visual-only; no Private Cab search API contract exists.
+- Private Cab CTA navigates to `/book/private` (Coming Soon screen). It performs **no API calls** and shows no results.
+- Booking flow: `/book/search` → ride card CTA → `/book/seat?…&trip_id=&vehicle_id=` → `/book/pickup?…`. Both post-search steps are **preliminary UI only**: seat picking is blocked on the `get-vehicle-seats` response schema and pickup selection is blocked on a customer pickup-location API. A `seat` URL param is **not** treated as a valid seat selection — pickup shows the same blocked notice regardless.
 - Bottom nav: Home is linked; Bookings, Boarding and Profile are placeholders (no approved destinations; `/bookings` and `/profile` routes do not exist yet).
 
 ### `/book/search` details
@@ -50,13 +52,15 @@ It wraps the application but is not a separate browser route.
 - Requires query params `from`, `to`, `date` (YYYY-MM-DD), `seats`. Missing/invalid params show an error state.
 - Fetches `POST {API_BASE_URL}/search-available-routes` in live mode, or local fixtures in fixture mode (default).
 - Env: `NEXT_PUBLIC_WAYO_API_MODE` (`fixture` default | `live`), `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
-- The "Select Seats & Boarding Point" CTA is visual-only; `get-vehicle-seats` response schema is undocumented.
+- The "Select Seats & Boarding Point" CTA on each ride card links to `/book/seat`.
+- `/book/seat` re-runs the route search to display the selected trip, then shows a blocked notice — labelled a preliminary step; the seat map needs the undocumented `get-vehicle-seats` response schema. Its CTA is disabled, so no seat selection action exists.
+- `/book/pickup` shows a blocked notice unconditionally — no customer pickup-location API is documented, and since seat selection cannot be completed, pickup cannot be reached through the normal UI.
 
 ### `/book/private` details
 
-- Same params as `/book/search` (`from`, `to`, `date`, `seats`).
-- Header pill toggles between `/book/search` and `/book/private` preserving query params.
-- **Provisional implementation:** reuses `POST /search-available-routes` because no Private Cab endpoint is documented. The response has no cab-type field, so results cannot be distinguished as private vs shared — a dedicated Private Cab search contract is required.
+- **Coming Soon screen only.** Accepts `from`, `to`, `date` params and displays them as "search details"; makes no API calls and shows no rides, prices or vehicle availability.
+- Buttons: "Search Shared Cabs" (→ `/book/search` with the same params when present, else `/home`) and "Back to Home".
+- Private Cab backend search is NOT available — do not reuse `search-available-routes` for private bookings.
 
 ## 4. Figma Screen Inventory
 

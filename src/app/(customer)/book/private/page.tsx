@@ -1,18 +1,14 @@
 import { Suspense } from "react";
-import SearchResults from "@/src/features/booking/components/SearchResults";
-import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
+import PrivateComingSoon from "@/src/features/booking/components/PrivateComingSoon";
 
 export const metadata = {
-  title: "Private Cab Search | WAYO Intercity",
+  title: "Private Cab | WAYO Intercity",
 };
 
-export default function PrivateSearchPage() {
+export default function PrivateCabPage() {
   return (
-    <>
-      <Suspense>
-        <SearchResults mode="private" />
-      </Suspense>
-      <ApiModeBadge />
-    </>
+    <Suspense>
+      <PrivateComingSoon />
+    </Suspense>
   );
 }

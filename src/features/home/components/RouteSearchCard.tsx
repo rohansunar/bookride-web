@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { LOCATIONS, MOCK_PICKUPS } from "../mock-data";
+import { LOCATIONS } from "../mock-data";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
@@ -131,8 +131,6 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [seats, setSeats] = useState(1);
-  const [pickup, setPickup] = useState("");
-  const [pickupOpen, setPickupOpen] = useState(false);
   const [travelDate, setTravelDate] = useState(() =>
     new Date().toLocaleDateString("en-CA")
   );
@@ -167,16 +165,6 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
   };
 
   const isShared = mode === "shared";
-  const pickupLabel = isShared
-    ? "Indiranagar Metro Gate 2 (Transit Hub)"
-    : "Doorstep Pickup (Included)";
-  const pickupOptions = MOCK_PICKUPS[from.trim()] ?? [];
-
-  const handleFromChange = (value: string) => {
-    setFrom(value);
-    setPickup("");
-    setPickupOpen(false);
-  };
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-line/80 bg-white p-[21px] shadow-card">
@@ -184,7 +172,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
         <LocationField
           label="From"
           value={from}
-          onChange={handleFromChange}
+          onChange={setFrom}
           exclude={to}
           dot={
             <span className="size-2.5 shrink-0 rounded-full bg-brand shadow-[0_0_0_4px_rgb(11_123_113/0.15)]" />
@@ -214,99 +202,6 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
         >
           <Image src="/icons/swap.svg" alt="" width={18} height={18} />
         </button>
-      </div>
-
-      <div>
-        <p className={FIELD_LABEL}>Pickup point</p>
-        {isShared ? (
-          <div
-            className="relative"
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setPickupOpen(false);
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setPickupOpen((o) => !o)}
-              aria-expanded={pickupOpen}
-              aria-haspopup="listbox"
-              className={`${INPUT_BOX} flex w-full items-center justify-center pl-10 pr-8 text-left`}
-            >
-              <Image
-                src="/icons/pin.svg"
-                alt=""
-                width={18}
-                height={18}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2"
-              />
-              <span
-                className={`text-[14px] leading-5 ${
-                  pickup ? "font-medium text-ink" : "font-medium text-muted/60"
-                }`}
-              >
-                {pickup || "Select pickup point"}
-              </span>
-              <Image
-                src="/icons/chevron-down.svg"
-                alt=""
-                width={21}
-                height={21}
-                className="absolute right-3 top-1/2 -translate-y-1/2"
-              />
-            </button>
-            {pickupOpen && (
-              <ul
-                role="listbox"
-                aria-label="Pickup point options"
-                className="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-auto rounded-2xl border border-line bg-white py-1 shadow-card"
-              >
-                {pickupOptions.length === 0 ? (
-                  <li className="px-4 py-2.5 text-[14px] font-medium leading-5 text-muted">
-                    Select a From location first
-                  </li>
-                ) : (
-                  pickupOptions.map((point) => (
-                    <li
-                      key={point}
-                      role="option"
-                      aria-selected={pickup === point}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        setPickup(point);
-                        setPickupOpen(false);
-                      }}
-                      className="cursor-pointer px-4 py-2.5 text-[14px] font-medium leading-5 text-ink hover:bg-field"
-                    >
-                      {point}
-                    </li>
-                  ))
-                )}
-              </ul>
-            )}
-          </div>
-        ) : (
-          <div
-            className={`${INPUT_BOX} relative flex items-center justify-center pl-10 pr-8`}
-          >
-            <Image
-              src="/icons/pin.svg"
-              alt=""
-              width={18}
-              height={18}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2"
-            />
-            <span className="text-[14px] font-medium leading-5 text-ink">
-              {pickupLabel}
-            </span>
-            <Image
-              src="/icons/chevron-down.svg"
-              alt=""
-              width={21}
-              height={21}
-              className="absolute right-3 top-1/2 -translate-y-1/2"
-            />
-          </div>
-        )}
       </div>
 
       <div className="flex gap-3">
