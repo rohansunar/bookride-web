@@ -15,6 +15,8 @@ export default function RideResultCard({
   const seatParams = new URLSearchParams(queryString);
   seatParams.set("trip_id", route.trip_id);
   seatParams.set("vehicle_id", route.vehicle_id);
+  seatParams.set("from_stop_order", String(route.from_stop_order));
+  seatParams.set("to_stop_order", String(route.to_stop_order));
   const seatHref = `/book/seat?${seatParams.toString()}`;
 
   return (

@@ -26,3 +26,33 @@ export interface RouteResult {
 export interface SearchRoutesResponse {
   routes: RouteResult[];
 }
+
+// Verified against live GET /get-vehicle-seats response (2026-12-12).
+export interface VehicleSeat {
+  seat_code: string;
+  booked: boolean;
+  total_price: number;
+}
+
+export interface VehicleSeatsData {
+  trip_id: string;
+  vehicle_id: string;
+  plate_no: string;
+  seat_count: number;
+  seat_rows: string[][];
+  from_stop_order: number;
+  to_stop_order: number;
+  seats: VehicleSeat[];
+}
+
+export interface VehicleSeatsResponse {
+  vehicle: VehicleSeatsData;
+}
+
+export interface GetVehicleSeatsParams {
+  vehicle_id: string;
+  trip_id: string;
+  from_stop_order: number;
+  to_stop_order: number;
+  travel_date: string;
+}

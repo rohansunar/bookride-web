@@ -27,8 +27,8 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 | `/home` | `src/app/(customer)/home/page.tsx` | WAYO Home screen (Figma `1:635`/`6:364`) | IMPLEMENTED (UI milestone; unprotected, search-only) |
 | `/book/search` | `src/app/(customer)/book/search/page.tsx` | Shared Cab search results (Figma `1:191`) | IMPLEMENTED (UI + route-search API/fixture integration) |
 | `/book/private` | `src/app/(customer)/book/private/page.tsx` | Private Cab **Coming Soon** screen | IMPLEMENTED (UI only — no API calls; Private Cab backend not available) |
-| `/book/seat` | `src/app/(customer)/book/seat/page.tsx` | Shared Cab seat-selection step (**preliminary UI**) | PARTIAL — ride summary loads via search API; actual seat selection BLOCKED (`get-vehicle-seats` response schema undocumented); no seat can be picked |
-| `/book/pickup` | `src/app/(customer)/book/pickup/page.tsx` | Shared Cab pickup-point step (**preliminary UI**) | BLOCKED — pickup-location API not documented; page always shows pending notice and cannot be reached through normal UI (seat selection is non-functional) |
+| `/book/seat` | `src/app/(customer)/book/seat/page.tsx` | Shared Cab seat selection (Figma `5:25`) | IMPLEMENTED — real seat map via `GET /get-vehicle-seats` (schema verified live); boarding/drop-off fields pending stops API; Continue disabled until stops contract exists |
+| `/book/pickup` | `src/app/(customer)/book/pickup/page.tsx` | Shared Cab pickup-point step (**preliminary UI**) | BLOCKED — superseded by boarding/drop-off fields on `/book/seat`; unreachable via normal UI |
 
 The route groups `(public)`, `(customer)` and `(auth)` are omitted from browser URLs.
 
@@ -44,7 +44,7 @@ It wraps the application but is not a separate browser route.
 - Shared Cab search submits to `/book/search?from=&to=&date=&seats=`. **No pickup field is collected or sent** — pickup selection moved to a post-seat-selection step (`/book/pickup`).
 - From/To autocomplete uses **temporary fixture locations** (`src/features/home/mock-data.ts`) — not backend data; only values from that list can be submitted. A locations API is required to make this production-ready.
 - Private Cab CTA navigates to `/book/private` (Coming Soon screen). It performs **no API calls** and shows no results.
-- Booking flow: `/book/search` → ride card CTA → `/book/seat?…&trip_id=&vehicle_id=` → `/book/pickup?…`. Both post-search steps are **preliminary UI only**: seat picking is blocked on the `get-vehicle-seats` response schema and pickup selection is blocked on a customer pickup-location API. A `seat` URL param is **not** treated as a valid seat selection — pickup shows the same blocked notice regardless.
+- Booking flow: `/book/search` → ride card CTA → `/book/seat?…&trip_id=&vehicle_id=&from_stop_order=&to_stop_order=` → seat map (real `get-vehicle-seats` data) → boarding/drop-off selection pending stops API → Continue (disabled until stops + booking contracts exist). `/book/pickup` remains a blocked placeholder.
 - Bottom nav: Home is linked; Bookings, Boarding and Profile are placeholders (no approved destinations; `/bookings` and `/profile` routes do not exist yet).
 
 ### `/book/search` details
@@ -53,8 +53,10 @@ It wraps the application but is not a separate browser route.
 - Fetches `POST {API_BASE_URL}/search-available-routes` in live mode, or local fixtures in fixture mode (default).
 - Env: `NEXT_PUBLIC_WAYO_API_MODE` (`fixture` default | `live`), `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
 - The "Select Seats & Boarding Point" CTA on each ride card links to `/book/seat`.
-- `/book/seat` re-runs the route search to display the selected trip, then shows a blocked notice — labelled a preliminary step; the seat map needs the undocumented `get-vehicle-seats` response schema. Its CTA is disabled, so no seat selection action exists.
-- `/book/pickup` shows a blocked notice unconditionally — no customer pickup-location API is documented, and since seat selection cannot be completed, pickup cannot be reached through the normal UI.
+- `/book/seat` calls `GET /get-vehicle-seats` with `vehicle_id`, `trip_id`, `from_stop_order`, `to_stop_order`, `travel_date` (from the selected search result, not raw URL params). Verified live response: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows: string[][], from_stop_order, to_stop_order, seats: [{seat_code, booked, total_price}]}}`.
+- Seat map positions derive from `seat_rows` ("D" = driver, non-bookable). Available seats are selectable up to the searched passenger count; booked seats are disabled; selected seats accumulate `total_price` for the CTA fare.
+- Boarding Point / Drop-off Point fields appear after ≥1 seat is selected but are disabled — **no customer stops API is documented** (search response exposes only `from_stop_order`/`to_stop_order` integers, no stop names/IDs list). Continue stays disabled until that contract exists.
+- `/book/pickup` shows a blocked notice unconditionally — superseded by the in-page boarding/drop-off step; kept as a placeholder.
 
 ### `/book/private` details
 

@@ -10,4 +10,6 @@
 
 - Private Cab backend is not available. `/book/private` is a Coming Soon screen that makes **no API calls** and must not reuse `search-available-routes` or display shared results as private.
 - Pickup-point selection was removed from the homepage search form. Required order: search → results → ride → seat selection → pickup selection. Pickup is never sent in the search request (the API has no such field).
-- `/book/seat` and `/book/pickup` are **preliminary UI steps only**. Seat picking is blocked on the `get-vehicle-seats` response schema; pickup selection is blocked on a customer pickup-location API. A `seat` query param is not accepted as proof of seat selection — `/book/pickup` shows the blocked notice unconditionally and cannot be reached through the normal UI. No mock seats, fake availability or fabricated pickup locations are shown.
+- `/book/seat` implements the real Figma seat-selection screen (node `5:25`) backed by `GET /get-vehicle-seats` — its response schema was verified against a live call. Seat layout derives from `seat_rows`; "D" marks the driver (non-bookable). No vehicle-category tabs are shown because no category field exists in the API.
+- Boarding/drop-off selection lives on `/book/seat` after seat selection, but stop data requires an undocumented customer stops API — fields render disabled and Continue stays disabled. No mock seats or fabricated stops.
+- `/book/pickup` remains a blocked placeholder, unreachable via the normal UI. A `seat` query param is not accepted as proof of seat selection.

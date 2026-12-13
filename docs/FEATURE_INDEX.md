@@ -53,7 +53,7 @@ NOTE: From/To location suggestions on Home currently use **temporary fixture lis
 | Login | Login | Login interface | Authentication API | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Shared Cab Search Results | Shared Cab Booking (`1:191`) | Ride cards with times, duration, vehicle, seats-left, CTA | `POST /search-available-routes` | IMPLEMENTED (fixture mode default; live mode via env) |
 | Private Cab Booking | Private Cab Booking | Vehicle selection: Hatchback, Sedan, Premium SUV and Tempo Traveller; sticky bottom action | Private Cab search API — NOT AVAILABLE | Coming Soon screen IMPLEMENTED at `/book/private` (no API calls, no results); vehicle-selection design NOT IMPLEMENTED |
-| Shared Cab Booking (seat selection) | Shared Cab Booking (`1:191`) | "Select Seats & Boarding Point" CTA | `GET /get-vehicle-seats` — query params documented, **response schema missing** | PRELIMINARY UI at `/book/seat` (ride summary + blocked notice, labelled preview); actual seat selection BLOCKED; pickup step (`/book/pickup`) UI implemented but BLOCKED — unreachable via normal UI |
+| Shared Cab Booking (seat selection) | Shared Cab Booking (`1:191`), Seat Selection (`5:25`) | Seat map with legend, vehicle art, boarding/drop-off fields, sticky Continue CTA | `GET /get-vehicle-seats` — **schema verified live**; stops/boarding-point API NOT documented | IMPLEMENTED — real seat selection works (fixture + live); boarding/drop-off pending stops API; Continue disabled until stops contract exists; `/book/pickup` placeholder BLOCKED |
 | Booking Confirmation | Booking Confirmation | Confirmation interface and itinerary content | Booking API and confirmed booking data | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Live Ride Tracking | Live Ride Tracking | Ride tracking interface | Tracking/location API and update mechanism | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | My Bookings | My Bookings | Customer booking management interface | Customer booking API | DESIGN AVAILABLE; NOT IMPLEMENTED |
@@ -184,8 +184,8 @@ Mark a feature TESTED only after the relevant tests have actually been executed 
 | WAYO design tokens | Implemented in `src/app/globals.css` `@theme` |
 | Home screen (`/home`) | Implemented (UI milestone; unprotected) |
 | Shared Cab search (`/book/search`) | Implemented; fixture mode default, live mode via env |
-| Shared Cab seat step (`/book/seat`) | Preliminary UI implemented; actual seat selection blocked |
-| Shared Cab pickup step (`/book/pickup`) | Preliminary UI implemented; actual pickup selection blocked; unreachable via normal UI |
+| Shared Cab seat step (`/book/seat`) | Implemented — real seat map via `get-vehicle-seats`; stops selection pending API |
+| Shared Cab pickup/boarding step | Implemented as disabled fields on `/book/seat`; blocked pending stops API; `/book/pickup` is an unreachable placeholder |
 | Private Cab (`/book/private`) | Coming Soon screen implemented; backend unavailable |
 | API client (`src/lib/api/`) | Present: types, config, search request, fixtures |
 | Customer feature implementation | Partial (Home + Shared Cab search only) |

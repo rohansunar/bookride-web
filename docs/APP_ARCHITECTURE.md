@@ -63,28 +63,29 @@ The current ZIP contains no implemented feature modules, shared component files,
 - `/home` — `src/app/(customer)/home/page.tsx`: WAYO Home screen. Temporary UI milestone; **not protected** (no auth exists). Shared Cab search navigates to `/book/search` with query params.
 - `/book/search` — `src/app/(customer)/book/search/page.tsx`: Shared Cab search results. Client-side fetch via `src/lib/api/`.
 - `/book/private` — `src/app/(customer)/book/private/page.tsx`: Private Cab **Coming Soon** screen (`PrivateComingSoon`). Makes no API calls; Private Cab backend is not available.
-- `/book/seat` — `src/app/(customer)/book/seat/page.tsx`: Shared Cab seat-selection step (**preliminary UI**, labelled as such). Re-runs route search to show the selected trip; actual seat selection is blocked pending the `get-vehicle-seats` response schema — the continue CTA is disabled.
-- `/book/pickup` — `src/app/(customer)/book/pickup/page.tsx`: Shared Cab pickup-point step (**preliminary UI**). Shows a blocked notice unconditionally; actual pickup selection is blocked pending a customer pickup-location API, and the step is unreachable through the normal UI since seat selection cannot be completed.
+- `/book/seat` — `src/app/(customer)/book/seat/page.tsx`: Shared Cab seat selection (Figma `5:25`). Fetches the trip via route search, then real seat data via `get-vehicle-seats`; seat map layout derives from `seat_rows`. Boarding/drop-off fields appear after seat selection but stay disabled — no customer stops API is documented. Continue CTA is disabled until stops data exists; no reservation is created.
+- `/book/pickup` — `src/app/(customer)/book/pickup/page.tsx`: blocked placeholder page, unreachable via normal UI (superseded by boarding/drop-off fields on `/book/seat`).
 
 ### API layer (`src/lib/api/`)
 
 - `types.ts` — `SearchRoutesRequest`, `RouteResult`, `SearchRoutesResponse` matching `APIs (1).md`.
 - `config.ts` — `API_BASE_URL` (`NEXT_PUBLIC_WAYO_API_BASE_URL`, defaults to the documented Supabase functions URL) and `API_MODE` (`NEXT_PUBLIC_WAYO_API_MODE=live` enables live calls; default `fixture`). Live mode never falls back to fixtures — backend failures surface as errors.
 - `search.ts` — `searchAvailableRoutes()` POSTs to `/search-available-routes`; no auth headers (none documented for this endpoint). Validates every route object field-by-field; malformed responses throw a normalized `SearchApiError`.
-- `fixtures.ts` — sample Darjeeling→Siliguri route from the API doc; returns empty results for other queries.
+- `seats.ts` — `getVehicleSeats()` GETs `/get-vehicle-seats` with the five documented query params. Response schema verified against a live call: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows, from_stop_order, to_stop_order, seats[{seat_code, booked, total_price}]}}`. Field-level validation; fixture mode returns sample data.
+- `fixtures.ts` — sample Darjeeling→Siliguri route + sample seat map from the API doc/verified response; returns empty/unavailable for other queries.
 
 ### Feature modules
 
 - `src/features/home/` — HomeHeader, HomeSearchSection, RouteSearchCard, PopularRoutes, `mock-data.ts` (**temporary** location list — NOT backend data; replace when a locations API is supplied). Pickup selection was removed from the homepage; it now belongs to the post-seat `/book/pickup` step.
-- `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, PickupSelection, `search-request.ts` (shared query-param → request builder).
+- `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, SeatMap, PickupSelection (placeholder), `search-request.ts` (shared query-param → request builder).
 - `src/components/layout/BottomNav.tsx` — shared customer bottom nav (used by Home; other tabs are placeholders).
 - `src/components/shared/ApiModeBadge.tsx` — development-only indicator showing Fixture/Live API mode; renders nothing in production builds (`NODE_ENV` check).
 
 ### Known API gaps
 
 - No locations/cities endpoint documented — From/To autocomplete currently uses a **temporary fixture list** (`src/features/home/mock-data.ts`), not backend data.
-- Pickup-point selection moved to `/book/pickup` after seat selection, but **no customer pickup-location API is documented** — the step shows a pending notice only.
-- `get-vehicle-seats` response schema is undocumented — `/book/seat` shows the ride summary but the seat map is blocked.
+- Boarding/drop-off stop selection is blocked: the search response exposes only `from_stop_order`/`to_stop_order` integers — no customer endpoint lists stop names/IDs. `/book/seat` shows the fields disabled with a pending notice; Continue stays disabled.
+- `get-vehicle-seats` response schema was verified live (see `seats.ts`) — seat selection is functional. No seat-hold/reservation endpoint is documented, so Continue cannot proceed to booking yet.
 - Search response lacks price, rating, vehicle make/model, stop location names and captain type shown in Figma — those card elements are omitted rather than fabricated.
 - No Private Cab search endpoint — `/book/private` is a Coming Soon screen and intentionally calls no API.
 
