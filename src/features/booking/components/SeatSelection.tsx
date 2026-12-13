@@ -5,9 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { searchAvailableRoutes } from "@/src/lib/api/search";
 import { getVehicleSeats } from "@/src/lib/api/seats";
 import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import { mockStopsFor } from "../mock-booking";
 import { buildSearchRequest } from "../search-request";
 import SeatMap from "./SeatMap";
 
@@ -30,8 +32,12 @@ function inr(amount: number) {
 }
 
 export default function SeatSelection() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [boarding, setBoarding] = useState("");
+  const [dropoff, setDropoff] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
   const queryString = searchParams.toString();
   const request = useMemo(
@@ -69,6 +75,30 @@ export default function SeatSelection() {
   const minFare = seatsData
     ? Math.min(...seatsData.seats.map((s) => s.total_price))
     : null;
+
+  const boardingOptions = route ? mockStopsFor(route.trip_origin) : [];
+  const dropoffOptions = route ? mockStopsFor(route.trip_destination) : [];
+  const canContinue =
+    selected.size > 0 && boarding !== "" && dropoff !== "" && route !== null;
+
+  const handleContinue = () => {
+    if (!canContinue || !route) return;
+    const params = new URLSearchParams({
+      from: route.trip_origin,
+      to: route.trip_destination,
+      date: route.travel_date,
+      seats: String(maxSeats),
+      trip_id: route.trip_id,
+      vehicle_id: route.vehicle_id,
+      from_stop_order: String(route.from_stop_order),
+      to_stop_order: String(route.to_stop_order),
+      seat_codes: [...selected].join(","),
+      fare: String(totalFare),
+      boarding,
+      dropoff,
+    });
+    router.push(`/book/details?${params.toString()}`);
+  };
 
   const toggleSeat = (code: string) => {
     setSelected((prev) => {
@@ -206,28 +236,44 @@ export default function SeatSelection() {
             {selected.size > 0 && (
               <div className="flex flex-col gap-4">
                 <div className="flex gap-2.5">
-                  {(["Boarding Point", "Drop-off Point"] as const).map((label) => (
+                  {(
+                    [
+                      ["Boarding Point", boarding, setBoarding, boardingOptions],
+                      ["Drop-off Point", dropoff, setDropoff, dropoffOptions],
+                    ] as const
+                  ).map(([label, value, setter, options]) => (
                     <div key={label} className="flex min-w-0 flex-1 flex-col gap-1">
                       <p className={FIELD_LABEL}>{label}</p>
-                      <div className="flex min-h-11 items-center justify-between rounded-xl border border-line bg-white px-[11px] py-[13.5px]">
-                        <span className="text-[12px] font-normal leading-[17px] tracking-[0.1px] text-ink/40">
-                          Pending backend API
-                        </span>
+                      <div className="relative">
+                        <select
+                          value={value}
+                          onChange={(e) => setter(e.target.value)}
+                          aria-label={label}
+                          className="min-h-11 w-full appearance-none rounded-xl border border-line bg-white pl-[11px] pr-8 text-[12px] font-normal leading-[17px] tracking-[0.1px] text-ink outline-none"
+                        >
+                          <option value="" disabled>
+                            Select {label.toLowerCase()}
+                          </option>
+                          {options.map((stop) => (
+                            <option key={stop} value={stop}>
+                              {stop}
+                            </option>
+                          ))}
+                        </select>
                         <Image
                           src="/icons/chevron-down.svg"
                           alt=""
                           width={18}
                           height={18}
-                          className="opacity-40"
+                          className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
                         />
                       </div>
                     </div>
                   ))}
                 </div>
                 <p className="text-[11px] font-normal leading-[14px] text-muted">
-                  Boarding and drop-off stops require a customer-facing stops API
-                  that is not yet documented. Continue will be enabled once seat
-                  and stop data are both available.
+                  Demo stops (mock data) — real boarding/drop-off points require
+                  a customer-facing stops API that is not yet documented.
                 </p>
               </div>
             )}
@@ -238,9 +284,10 @@ export default function SeatSelection() {
       <footer className="sticky bottom-0 border-t border-line bg-white px-4 pb-4 pt-[17px]">
         <button
           type="button"
-          disabled
+          disabled={!canContinue}
+          onClick={handleContinue}
           className={`flex min-h-12 w-full items-center justify-center rounded-2xl px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white ${
-            selected.size > 0 ? "bg-brand/50" : "bg-brand/30"
+            canContinue ? "bg-brand" : "cursor-not-allowed bg-brand/30"
           }`}
         >
           {selected.size > 0
