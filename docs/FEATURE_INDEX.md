@@ -34,8 +34,9 @@ The source now contains:
 - WAYO design tokens in `src/app/globals.css`.
 - Home screen at `/home` (customer route group).
 - Shared Cab search results at `/book/search`.
-- Shared Cab seat step `/book/seat` and pickup step `/book/pickup` (both blocked on missing backend schemas).
+- Shared Cab seat step `/book/seat`, details step `/book/details` and demo summary `/book/summary`; `/book/pickup` remains a blocked placeholder.
 - Private Cab Coming Soon screen at `/book/private`.
+- Booking fixtures in `src/features/booking/mock-booking.ts` (demo stops + demo customer profile) — clearly labelled, kept separate from API types.
 - API layer in `src/lib/api/` (types, config, request function, fixtures, per-route response validation).
 - Shared `BottomNav` in `src/components/layout/`.
 - Development-only `ApiModeBadge` (`src/components/shared/`) showing Fixture/Live API mode.
@@ -43,7 +44,7 @@ The source now contains:
 
 Feature modules exist under `src/features/home` and `src/features/booking` (search results only).
 
-NOTE: From/To location suggestions on Home currently use **temporary fixture lists** (`src/features/home/mock-data.ts`). They are not backend-supported locations — submission is restricted to values in that list until a locations API is supplied. Pickup-point mock data was removed; pickup selection now lives in the blocked `/book/pickup` step.
+NOTE: From/To location suggestions on Home currently use **temporary fixture lists** (`src/features/home/mock-data.ts`). They are not backend-supported locations — submission is restricted to values in that list until a locations API is supplied. Boarding/drop-off stop options on `/book/seat` use **demo fixtures** (`src/features/booking/mock-booking.ts`), clearly labelled as mock data pending a customer stops API; the old `/book/pickup` step is a blocked placeholder.
 
 ## 4. Customer Feature Inventory
 
@@ -53,7 +54,9 @@ NOTE: From/To location suggestions on Home currently use **temporary fixture lis
 | Login | Login | Login interface | Authentication API | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Shared Cab Search Results | Shared Cab Booking (`1:191`) | Ride cards with times, duration, vehicle, seats-left, CTA | `POST /search-available-routes` | IMPLEMENTED (fixture mode default; live mode via env) |
 | Private Cab Booking | Private Cab Booking | Vehicle selection: Hatchback, Sedan, Premium SUV and Tempo Traveller; sticky bottom action | Private Cab search API — NOT AVAILABLE | Coming Soon screen IMPLEMENTED at `/book/private` (no API calls, no results); vehicle-selection design NOT IMPLEMENTED |
-| Shared Cab Booking (seat selection) | Shared Cab Booking (`1:191`), Seat Selection (`5:25`) | Seat map with legend, vehicle art, boarding/drop-off fields, sticky Continue CTA | `GET /get-vehicle-seats` — **schema verified live**; stops/boarding-point API NOT documented | IMPLEMENTED — real seat selection works (fixture + live); boarding/drop-off pending stops API; Continue disabled until stops contract exists; `/book/pickup` placeholder BLOCKED |
+| Shared Cab Booking (seat selection) | Shared Cab Booking (`1:191`), Seat Selection (`5:25`) | Seat map with legend, vehicle art, boarding/drop-off fields, sticky Continue CTA | `GET /get-vehicle-seats` — **schema verified live**; stops/boarding-point API NOT documented | IMPLEMENTED — real seat selection works (fixture + live); boarding/drop-off selects use labelled demo stops (`mock-booking.ts`) pending stops API; Continue → `/book/details` |
+| Add Your Details | Add Your Details (`1:573`) | Name/phone/email form, teal Continue CTA, bottom nav | Customer details submit API — NOT documented | IMPLEMENTED (UI + validation; demo profile prefill; sessionStorage only, no submit) |
+| Booking Summary | Booking Confirmation (related) | Itinerary summary + payment CTA | Booking creation + payment APIs — NOT documented | IMPLEMENTED as DEMO PREVIEW at `/book/summary` — explicitly not a confirmed booking; payment CTA disabled |
 | Booking Confirmation | Booking Confirmation | Confirmation interface and itinerary content | Booking API and confirmed booking data | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Live Ride Tracking | Live Ride Tracking | Ride tracking interface | Tracking/location API and update mechanism | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | My Bookings | My Bookings | Customer booking management interface | Customer booking API | DESIGN AVAILABLE; NOT IMPLEMENTED |
@@ -184,8 +187,10 @@ Mark a feature TESTED only after the relevant tests have actually been executed 
 | WAYO design tokens | Implemented in `src/app/globals.css` `@theme` |
 | Home screen (`/home`) | Implemented (UI milestone; unprotected) |
 | Shared Cab search (`/book/search`) | Implemented; fixture mode default, live mode via env |
-| Shared Cab seat step (`/book/seat`) | Implemented — real seat map via `get-vehicle-seats`; stops selection pending API |
-| Shared Cab pickup/boarding step | Implemented as disabled fields on `/book/seat`; blocked pending stops API; `/book/pickup` is an unreachable placeholder |
+| Shared Cab seat step (`/book/seat`) | Implemented — real seat map via `get-vehicle-seats`; boarding/drop-off selects use labelled demo stops pending stops API |
+| Shared Cab details step (`/book/details`) | Implemented — Figma `1:573` form with validation; demo prefill; no backend submit |
+| Shared Cab summary (`/book/summary`) | Implemented as labelled DEMO PREVIEW; payment CTA disabled pending booking/payment APIs |
+| Shared Cab pickup/boarding step | Implemented as demo-stop selects on `/book/seat`; real stops API still pending; `/book/pickup` is an unreachable placeholder |
 | Private Cab (`/book/private`) | Coming Soon screen implemented; backend unavailable |
 | API client (`src/lib/api/`) | Present: types, config, search request, fixtures |
 | Customer feature implementation | Partial (Home + Shared Cab search only) |

@@ -63,7 +63,9 @@ The current ZIP contains no implemented feature modules, shared component files,
 - `/home` — `src/app/(customer)/home/page.tsx`: WAYO Home screen. Temporary UI milestone; **not protected** (no auth exists). Shared Cab search navigates to `/book/search` with query params.
 - `/book/search` — `src/app/(customer)/book/search/page.tsx`: Shared Cab search results. Client-side fetch via `src/lib/api/`.
 - `/book/private` — `src/app/(customer)/book/private/page.tsx`: Private Cab **Coming Soon** screen (`PrivateComingSoon`). Makes no API calls; Private Cab backend is not available.
-- `/book/seat` — `src/app/(customer)/book/seat/page.tsx`: Shared Cab seat selection (Figma `5:25`). Fetches the trip via route search, then real seat data via `get-vehicle-seats`; seat map layout derives from `seat_rows`. Boarding/drop-off fields appear after seat selection but stay disabled — no customer stops API is documented. Continue CTA is disabled until stops data exists; no reservation is created.
+- `/book/seat` — `src/app/(customer)/book/seat/page.tsx`: Shared Cab seat selection (Figma `5:25`). Fetches the trip via route search, then real seat data via `get-vehicle-seats`; seat map layout derives from `seat_rows`. Boarding/drop-off selects appear after ≥1 seat is selected using **demo stops** from `mock-booking.ts` (labelled mock data — no customer stops API documented). Continue requires seat + both stops and navigates to `/book/details` with full booking context in query params; no reservation is created.
+- `/book/details` — `src/app/(customer)/book/details/page.tsx`: Add Your Details form (Figma `1:573`). Client-side validation (name, 10-digit Indian phone, email); prefilled with `MOCK_PROFILE` demo values; valid submit stores non-sensitive demo details in `sessionStorage` and routes to `/book/summary`. No backend submit.
+- `/book/summary` — `src/app/(customer)/book/summary/page.tsx`: Demo booking summary. Labelled "DEMO PREVIEW — not a confirmed booking"; payment CTA disabled pending booking/payment APIs.
 - `/book/pickup` — `src/app/(customer)/book/pickup/page.tsx`: blocked placeholder page, unreachable via normal UI (superseded by boarding/drop-off fields on `/book/seat`).
 
 ### API layer (`src/lib/api/`)
@@ -77,15 +79,15 @@ The current ZIP contains no implemented feature modules, shared component files,
 ### Feature modules
 
 - `src/features/home/` — HomeHeader, HomeSearchSection, RouteSearchCard, PopularRoutes, `mock-data.ts` (**temporary** location list — NOT backend data; replace when a locations API is supplied). Pickup selection was removed from the homepage; it now belongs to the post-seat `/book/pickup` step.
-- `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, SeatMap, PickupSelection (placeholder), `search-request.ts` (shared query-param → request builder).
+- `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, SeatMap, BookingDetails, BookingSummary, PickupSelection (placeholder), `search-request.ts` (shared query-param → request builder), `mock-booking.ts` (demo stops + `MOCK_PROFILE` — fixtures only, never mixed into API types/responses).
 - `src/components/layout/BottomNav.tsx` — shared customer bottom nav (used by Home; other tabs are placeholders).
 - `src/components/shared/ApiModeBadge.tsx` — development-only indicator showing Fixture/Live API mode; renders nothing in production builds (`NODE_ENV` check).
 
 ### Known API gaps
 
 - No locations/cities endpoint documented — From/To autocomplete currently uses a **temporary fixture list** (`src/features/home/mock-data.ts`), not backend data.
-- Boarding/drop-off stop selection is blocked: the search response exposes only `from_stop_order`/`to_stop_order` integers — no customer endpoint lists stop names/IDs. `/book/seat` shows the fields disabled with a pending notice; Continue stays disabled.
-- `get-vehicle-seats` response schema was verified live (see `seats.ts`) — seat selection is functional. No seat-hold/reservation endpoint is documented, so Continue cannot proceed to booking yet.
+- Boarding/drop-off stop selection uses demo fixtures (`mockStopsFor` in `mock-booking.ts`) because no customer endpoint lists stop names/IDs — the UI is clearly labelled "Demo stops (mock data)". Real stops integration remains pending the customer stops API contract.
+- `get-vehicle-seats` response schema was verified live (see `seats.ts`) — seat selection and per-seat pricing are functional. No seat-hold/reservation or booking-creation endpoint is documented, so `/book/summary` is a labelled demo preview and payment stays disabled.
 - Search response lacks price, rating, vehicle make/model, stop location names and captain type shown in Figma — those card elements are omitted rather than fabricated.
 - No Private Cab search endpoint — `/book/private` is a Coming Soon screen and intentionally calls no API.
 
