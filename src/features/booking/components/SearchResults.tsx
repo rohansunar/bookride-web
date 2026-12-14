@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { searchAvailableRoutes } from "@/src/lib/api/search";
-import type { RouteResult } from "@/src/lib/api/types";
 import { formatTravelDate } from "@/src/lib/utils/format";
 import { buildSearchRequest } from "../search-request";
 import RideResultCard from "./RideResultCard";
@@ -33,39 +33,22 @@ function SkeletonCard() {
 
 export default function SearchResults() {
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<Status>("loading");
-  const [routes, setRoutes] = useState<RouteResult[]>([]);
-  const [retryCount, setRetryCount] = useState(0);
 
   const queryString = searchParams.toString();
   const request = useMemo(
     () => buildSearchRequest(new URLSearchParams(queryString)),
     [queryString]
   );
-  const viewStatus: Status = request ? status : "error";
+  const query = useQuery({
+    queryKey: ["customer", "route-search", request],
+    queryFn: ({ signal }) => searchAvailableRoutes(request!, signal),
+    enabled: Boolean(request),
+  });
+  const routes = query.data?.routes ?? [];
+  const viewStatus: Status = !request ? "error" : query.isPending ? "loading" : query.isError ? "error" : "done";
   const from = searchParams.get("from")?.trim() ?? "";
   const to = searchParams.get("to")?.trim() ?? "";
   const date = searchParams.get("date")?.trim() ?? "";
-
-  useEffect(() => {
-    let cancelled = false;
-    const run = async () => {
-      if (!request) return;
-      try {
-        const data = await searchAvailableRoutes(request);
-        if (!cancelled) {
-          setRoutes(data.routes);
-          setStatus("done");
-        }
-      } catch {
-        if (!cancelled) setStatus("error");
-      }
-    };
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, [request, retryCount]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -119,8 +102,7 @@ export default function SearchResults() {
               <button
                 type="button"
                 onClick={() => {
-                  setStatus("loading");
-                  setRetryCount((c) => c + 1);
+                  void query.refetch();
                 }}
                 className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
               >

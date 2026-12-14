@@ -13,7 +13,8 @@ export class SearchApiError extends Error {
 }
 
 export async function searchAvailableRoutes(
-  request: SearchRoutesRequest
+  request: SearchRoutesRequest,
+  signal?: AbortSignal,
 ): Promise<SearchRoutesResponse> {
   if (API_MODE === "fixture") {
     return searchRoutesFixture(request);
@@ -25,8 +26,10 @@ export async function searchAvailableRoutes(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
+      signal,
     });
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     throw new SearchApiError("Network error. Please check your connection.");
   }
 

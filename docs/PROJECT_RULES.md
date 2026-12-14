@@ -40,26 +40,34 @@ The current source files include:
 
 ```text
 src/
-└── app/
-    ├── (public)/
-    │   └── page.tsx
-    ├── favicon.ico
-    ├── globals.css
-    └── layout.tsx
+├── app/
+│   ├── (public)/
+│   ├── (customer)/
+│   ├── (operator-auth)/
+│   ├── (operator)/
+│   ├── favicon.ico
+│   ├── globals.css
+│   └── layout.tsx
+├── components/
+├── features/
+│   ├── booking/
+│   ├── home/
+│   └── operator/
+└── lib/
+    ├── api/
+    ├── supabase/
+    └── utils/
 ```
 
-The following “directories exist but currently contain no implementation files:
+These planned directories currently contain no implementation files:
 
 ```text
-src/components/
-src/features/
 src/hooks/
-src/lib/
 src/config/
 src/types/
 ```
 
-They may be introduced when implementation requires them and the architecture is agreed. Do not assume files or reusable components already exist inside them.
+Introduce files there only when the architecture requires them. Do not assume files or reusable components already exist inside them.
 
 The `(public)` directory is a Next.js route group. Its name does not appear in the browser URL. The current homepage source maps to `/`.
 

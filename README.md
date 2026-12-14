@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WAYO Intercity
 
-## Getting Started
+WAYO's booking frontend and operator workspace use Next.js App Router, React, TypeScript, and Tailwind CSS.
 
-First, run the development server:
+API reads use TanStack Query for request cancellation, caching, retry behavior, and refresh. The shared `QueryClientProvider` lives in `src/components/providers/TanStackQueryProvider.tsx`; operator query keys and fetchers are in `src/features/operator/queries.ts`.
+
+## Local development
+
+1. Copy `.env.example` to `.env.local`.
+2. Set the Supabase project URL, publishable key, and Edge Functions URL. The auth client reads `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, matching `car-seat-booking`.
+3. In Supabase Auth, enable Google and add `http://localhost:3000/operator/auth/callback` to the redirect URL allowlist.
+4. Run the app:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000/operator/login` to sign in to the operator workspace. The signed-in Google account must have an active operator membership and the permissions required by the operator APIs.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Operator features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `/operator/dashboard` — vehicle and future booking counts.
+- `/operator/vehicles` — create, update, and remove vehicles.
+- `/operator/trips` — create, update, and remove one-time or weekly trip schedules.
+- `/operator/trips/[tripId]` — manage ordered stops and fares by seat and stop pair.
 
-## Learn More
+Operator writes go through the permission-checked Supabase Edge Functions. Location and vehicle-layout pickers read the Supabase Data API using the authenticated session. Review `docs/APP_ARCHITECTURE.md` for the API contracts and data-access notes.
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```

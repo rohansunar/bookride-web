@@ -4,7 +4,8 @@ import type { GetVehicleSeatsParams, VehicleSeat, VehicleSeatsData } from "./typ
 import { SearchApiError } from "./search";
 
 export async function getVehicleSeats(
-  params: GetVehicleSeatsParams
+  params: GetVehicleSeatsParams,
+  signal?: AbortSignal,
 ): Promise<VehicleSeatsData> {
   if (API_MODE === "fixture") {
     try {
@@ -26,8 +27,10 @@ export async function getVehicleSeats(
   try {
     response = await fetch(`${API_BASE_URL}/get-vehicle-seats?${query}`, {
       method: "GET",
+      signal,
     });
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     throw new SearchApiError("Network error. Please check your connection.");
   }
 

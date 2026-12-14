@@ -29,8 +29,14 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 | `/book/private` | `src/app/(customer)/book/private/page.tsx` | Private Cab **Coming Soon** screen | IMPLEMENTED (UI only — no API calls; Private Cab backend not available) |
 | `/book/seat` | `src/app/(customer)/book/seat/page.tsx` | Shared Cab seat selection (Figma `5:25`) | IMPLEMENTED — real seat map via `GET /get-vehicle-seats` (schema verified live); boarding/drop-off fields pending stops API; Continue disabled until stops contract exists |
 | `/book/pickup` | `src/app/(customer)/book/pickup/page.tsx` | Shared Cab pickup-point step (**preliminary UI**) | BLOCKED — superseded by boarding/drop-off fields on `/book/seat`; unreachable via normal UI |
+| `/operator/login` | `src/app/(operator-auth)/operator/login/page.tsx` | Google sign-in for operators | Supabase Auth Google OAuth | IMPLEMENTED — requires Supabase env configuration and an active operator membership for API access |
+| `/operator/auth/callback` | `src/app/(operator-auth)/operator/auth/callback/route.ts` | Exchanges Supabase OAuth code, provisions the operator, and refreshes the session | Supabase Auth + `provision_current_user_operator` | IMPLEMENTED |
+| `/operator/dashboard` | `src/app/(operator)/operator/dashboard/page.tsx` | Vehicle count and future booking count | `operator-vehicles`, `operator-vehicle-bookings` | IMPLEMENTED — future bookings are paginated and counted by service date in Asia/Kolkata |
+| `/operator/vehicles` | `src/app/(operator)/operator/vehicles/page.tsx` | Vehicle list and create, edit, delete forms | `operator-vehicles`; authenticated `vehicle_layouts` read | IMPLEMENTED — layout catalog access depends on Supabase Data API grants |
+| `/operator/trips` | `src/app/(operator)/operator/trips/page.tsx` | Vehicle trip schedules and create, edit, delete forms | `operator-trips`, `operator-vehicles` | IMPLEMENTED |
+| `/operator/trips/[tripId]` | `src/app/(operator)/operator/trips/[tripId]/page.tsx` | Ordered stops and seat fares management | `operator-trip-stops`, `operator-trip-fares`; authenticated `locations` read | IMPLEMENTED — locations are restricted by the configured RLS policy |
 
-The route groups `(public)`, `(customer)` and `(auth)` are omitted from browser URLs.
+The route groups `(public)`, `(customer)`, `(operator)` and `(operator-auth)` are omitted from browser URLs.
 
 The root layout is:
 
@@ -65,6 +71,14 @@ It wraps the application but is not a separate browser route.
 - Private Cab backend search is NOT available — do not reuse `search-available-routes` for private bookings.
 
 ## 4. Figma Screen Inventory
+
+### Operator route behavior
+
+- `/operator/login` starts Google OAuth through Supabase Auth and returns to `/operator/auth/callback`.
+- `src/proxy.ts` refreshes the Supabase cookie session and redirects unauthenticated operator pages to `/operator/login`. The callback provisions the signed-in user through the supplied `provision_current_user_operator` RPC. Protected Edge Functions remain the authorization boundary and check operator membership and permissions.
+- Dashboard vehicle count comes from `operator-vehicles`. Future booking count pages through `operator-vehicle-bookings` for each vehicle and counts bookings whose `service_date` is today or later in `Asia/Kolkata`.
+- Trips are created against an existing vehicle. Trip detail manages stops in order and fares per seat and stop pair.
+- This implementation uses the existing WAYO frontend tokens; operator screens have not been visually verified against Figma because the linked file was not accessible in the available browser tool.
 
 Figma file:
 
