@@ -1,7 +1,7 @@
 // DEMO / FIXTURE DATA — NOT backend records.
-// Boarding/drop-off stops and customer profile used only until the
-// customer-facing stops/profile APIs are documented. Do not submit
-// MOCK_PROFILE or these stops as real booking data.
+// Boarding/drop-off stops used only until the customer-facing
+// stops API is documented. Do not submit these stops as real
+// booking data.
 
 export const MOCK_STOPS: Record<string, string[]> = {
   Bengaluru: [
@@ -71,9 +71,3 @@ export const MOCK_STOPS: Record<string, string[]> = {
 export function mockStopsFor(city: string): string[] {
   return MOCK_STOPS[city.trim()] ?? [];
 }
-
-export const MOCK_PROFILE = {
-  name: "Demo Customer",
-  phone: "9876543210",
-  email: "demo@example.com",
-} as const;
