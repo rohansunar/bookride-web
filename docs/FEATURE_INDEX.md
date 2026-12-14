@@ -37,7 +37,8 @@ The source now contains:
 - Shared Cab seat step `/book/seat`, details step `/book/details`, demo summary `/book/summary`, demo payment-confirmation `/book/payment-confirmation`, My Bookings `/bookings` and demo Track Ride `/bookings/track`; `/book/pickup` remains a blocked placeholder.
 - Private Cab Coming Soon screen at `/book/private`.
 - Booking fixtures in `src/features/booking/mock-booking.ts` (demo stops) and `src/features/bookings/mock-bookings.ts` (demo bookings) — clearly labelled, kept separate from API types.
-- API layer in `src/lib/api/` (types, config, request function, fixtures, per-route response validation).
+- API layer in `src/lib/api/` (types, config, request function, fixtures, per-route response validation; 10s timeouts on live calls).
+- Home search validation in `src/features/home/search-validation.ts` (pure helpers, hybrid on-change/on-blur/on-submit timing) with vitest unit tests (`npm test`).
 - Shared `BottomNav` in `src/components/layout/`.
 - Development-only `ApiModeBadge` (`src/components/shared/`) showing Fixture/Live API mode.
 - Default Next.js starter homepage at `/` (unchanged).

@@ -1,56 +1,51 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { LOCATION_OPTIONS, LOCATIONS, type LocationOption } from "../mock-data";
+import { LOCATION_OPTIONS, type LocationOption } from "../mock-data";
+import {
+  ALL_TOUCHED,
+  EMPTY_TOUCHED,
+  MAX_LOCATION_LENGTH,
+  validateSearchForm,
+  type SearchFormTouched,
+} from "../search-validation";
 import { MAX_PASSENGERS } from "@/src/features/booking/search-request";
-import { addDaysLocal, isRealCalendarDate, todayLocal } from "@/src/lib/utils/date";
+import { todayLocal } from "@/src/lib/utils/date";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
 const INPUT_BOX =
   "min-h-12 rounded-3xl border border-line/80 bg-field/70 px-4 py-3.5";
-const MAX_LOCATION_LENGTH = 80;
-// Configurable advance-booking horizon (days) — pending backend rules.
-const MAX_ADVANCE_DAYS = Number(
-  process.env.NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS ?? "365"
-);
-
-const isKnownLocation = (value: string) => LOCATIONS.includes(value.trim());
-
-// Returns an error message, or "" when the date is acceptable.
-function travelDateError(value: string): string {
-  if (!value) return "Please select a travel date.";
-  if (!isRealCalendarDate(value))
-    return "Please enter a valid calendar date (YYYY-MM-DD).";
-  const today = todayLocal();
-  if (value < today) return "Travel date cannot be in the past.";
-  if (value > addDaysLocal(today, MAX_ADVANCE_DAYS))
-    return `Travel date must be within the next ${MAX_ADVANCE_DAYS} days.`;
-  return "";
-}
+const ERROR_TEXT = "text-[12px] font-medium leading-[17px] text-red-600";
 
 function LocationField({
   label,
   value,
   selected,
+  error,
   onChange,
   onSelect,
+  onBlurField,
   exclude,
   dot,
 }: {
   label: string;
   value: string;
   selected: boolean;
+  error?: string;
   onChange: (value: string) => void;
   onSelect: (option: LocationOption) => void;
+  onBlurField: () => void;
   exclude: string;
   dot: React.ReactNode;
 }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const inputId = `${listId}-input`;
+  const errorId = `${listId}-error`;
 
   const query = value.trim().toLowerCase();
   const suggestions = LOCATION_OPTIONS.filter(
@@ -96,6 +91,7 @@ function LocationField({
       <div className="relative min-w-0 flex-1">
         <p className={FIELD_LABEL}>{label}</p>
         <input
+          id={inputId}
           type="text"
           value={value}
           maxLength={MAX_LOCATION_LENGTH}
@@ -108,6 +104,7 @@ function LocationField({
           onBlur={() => {
             setOpen(false);
             setActiveIndex(-1);
+            onBlurField();
           }}
           onKeyDown={handleKeyDown}
           placeholder="Location"
@@ -119,12 +116,19 @@ function LocationField({
           aria-activedescendant={
             activeIndex >= 0 ? `${listId}-opt-${activeIndex}` : undefined
           }
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           autoComplete="off"
           className="w-full bg-transparent text-[14px] font-semibold leading-5 text-ink outline-none placeholder:font-medium placeholder:text-muted/60"
         />
-        {value !== "" && !selected && (
+        {value !== "" && !selected && !error && (
           <p className="mt-0.5 text-[11px] font-medium leading-[14px] text-amber-600">
             Select a suggestion to confirm this location.
+          </p>
+        )}
+        {error && (
+          <p id={errorId} className={`mt-0.5 ${ERROR_TEXT}`}>
+            {error}
           </p>
         )}
         {open && suggestions.length > 0 && (
@@ -175,45 +179,41 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
   const [toSelected, setToSelected] = useState(false);
   const [seats, setSeats] = useState(1);
   const [travelDate, setTravelDate] = useState(todayLocal);
-  const [dateError, setDateError] = useState("");
-  const [searchError, setSearchError] = useState("");
+  const [touched, setTouched] = useState<SearchFormTouched>(EMPTY_TOUCHED);
+  const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const isShared = mode === "shared";
+
+  const values = useMemo(
+    () => ({ from, to, fromSelected, toSelected, travelDate, seats }),
+    [from, to, fromSelected, toSelected, travelDate, seats]
+  );
+  const errors = useMemo(() => validateSearchForm(values), [values]);
+
+  // Hybrid display rule: an error is visible only after its field was
+  // touched (change/blur) or the form was submitted. Never on first load.
+  const visible = (field: keyof SearchFormTouched) =>
+    (touched[field] || submitted ? errors[field] : undefined) ?? undefined;
+
+  const touch = (field: keyof SearchFormTouched) =>
+    setTouched((t) => ({ ...t, [field]: true }));
 
   const handleSearch = () => {
     if (submitting) return;
 
     if (isShared) {
-      const origin = from.trim();
-      const destination = to.trim();
-      if (!fromSelected || !isKnownLocation(origin)) {
-        setSearchError("Please select a From location from the suggestions.");
-        return;
-      }
-      if (!toSelected || !isKnownLocation(destination)) {
-        setSearchError("Please select a To location from the suggestions.");
-        return;
-      }
-      if (origin.toLowerCase() === destination.toLowerCase()) {
-        setSearchError("From and To locations must be different.");
-        return;
-      }
-      const dateErr = travelDateError(travelDate);
-      if (dateErr) {
-        setDateError(dateErr);
-        setSearchError("");
-        return;
-      }
-      if (!Number.isInteger(seats) || seats < 1 || seats > MAX_PASSENGERS) {
-        setSearchError(`Please select between 1 and ${MAX_PASSENGERS} seats.`);
-        return;
-      }
+      // Submit is authoritative: mark everything touched and revalidate
+      // the complete form immediately before building the URL.
+      setTouched(ALL_TOUCHED);
+      setSubmitted(true);
+      const finalErrors = validateSearchForm(values);
+      if (Object.keys(finalErrors).length > 0) return;
 
       setSubmitting(true);
       const params = new URLSearchParams({
-        from: origin,
-        to: destination,
+        from: from.trim(),
+        to: to.trim(),
         date: travelDate,
         seats: String(seats),
       });
@@ -227,6 +227,11 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
     router.push("/book/private");
   };
 
+  const fromError = visible("from");
+  const toError = visible("to");
+  const dateError = visible("travelDate");
+  const seatsError = visible("passengers");
+
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-line/80 bg-white p-[21px] shadow-card">
       <div className="relative rounded-3xl border border-line/80 bg-field/70">
@@ -234,14 +239,20 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
           label="From"
           value={from}
           selected={fromSelected}
+          error={fromError}
           onChange={(v) => {
             setFrom(v);
             setFromSelected(false);
+            // Typing alone does not mark the field touched — the blur
+            // handler does, so errors don't flash on the first keystroke.
+            // Once touched (blur/select/submit), errors update live here.
           }}
           onSelect={(loc) => {
             setFrom(loc.name);
             setFromSelected(true);
+            touch("from");
           }}
+          onBlurField={() => touch("from")}
           exclude={to}
           dot={
             <span className="size-2.5 shrink-0 rounded-full bg-brand shadow-[0_0_0_4px_rgb(11_123_113/0.15)]" />
@@ -251,6 +262,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
           label="To"
           value={to}
           selected={toSelected}
+          error={toError}
           onChange={(v) => {
             setTo(v);
             setToSelected(false);
@@ -258,7 +270,9 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
           onSelect={(loc) => {
             setTo(loc.name);
             setToSelected(true);
+            touch("to");
           }}
+          onBlurField={() => touch("to")}
           exclude={from}
           dot={
             <span className="size-2.5 shrink-0 rounded-[6px] bg-accent shadow-[0_0_0_4px_rgb(245_158_11/0.15)]" />
@@ -276,6 +290,8 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
             setTo(from);
             setFromSelected(toSelected);
             setToSelected(fromSelected);
+            touch("from");
+            touch("to");
           }}
           className="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-t border-l border-r border-line/70 bg-white shadow-chip"
         >
@@ -293,15 +309,16 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
               value={travelDate}
               onChange={(e) => {
                 setTravelDate(e.target.value);
-                setDateError(travelDateError(e.target.value));
+                touch("travelDate");
               }}
               aria-label="Travel date"
-              aria-invalid={dateError !== ""}
+              aria-invalid={dateError ? true : undefined}
+              aria-describedby={dateError ? "travel-date-error" : undefined}
               className="w-full bg-transparent text-[14px] font-medium leading-5 text-ink outline-none"
             />
           </div>
           {dateError && (
-            <p className="mt-1 text-[12px] font-medium leading-[17px] text-red-600">
+            <p id="travel-date-error" className={`mt-1 ${ERROR_TEXT}`}>
               {dateError}
             </p>
           )}
@@ -314,7 +331,10 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
                 type="button"
                 aria-label="Decrease passengers"
                 disabled={seats <= 1}
-                onClick={() => setSeats((s) => Math.max(1, s - 1))}
+                onClick={() => {
+                  setSeats((s) => Math.max(1, s - 1));
+                  touch("passengers");
+                }}
                 className="grid size-8 place-items-center rounded-2xl border border-line bg-white text-[16px] font-bold leading-6 text-ink disabled:cursor-not-allowed disabled:opacity-40"
               >
                 -
@@ -329,24 +349,26 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
                 type="button"
                 aria-label="Increase passengers"
                 disabled={seats >= MAX_PASSENGERS}
-                onClick={() => setSeats((s) => Math.min(MAX_PASSENGERS, s + 1))}
+                onClick={() => {
+                  setSeats((s) => Math.min(MAX_PASSENGERS, s + 1));
+                  touch("passengers");
+                }}
                 className="grid size-8 place-items-center rounded-2xl border border-line bg-white text-[16px] font-bold leading-6 text-ink disabled:cursor-not-allowed disabled:opacity-40"
               >
                 +
               </button>
             </div>
-            <p className="mt-1 text-[11px] font-normal leading-[14px] text-muted">
-              Up to {MAX_PASSENGERS} passengers (temporary limit).
-            </p>
+            {seatsError ? (
+              <p className={`mt-1 ${ERROR_TEXT}`}>{seatsError}</p>
+            ) : (
+              <p className="mt-1 text-[11px] font-normal leading-[14px] text-muted">
+                Up to {MAX_PASSENGERS} passengers (temporary limit).
+              </p>
+            )}
           </div>
         )}
       </div>
 
-      {searchError && (
-        <p role="alert" className="text-[12px] font-medium leading-[17px] text-red-600">
-          {searchError}
-        </p>
-      )}
       {!isShared && (
         <p className="text-[12px] font-normal leading-[17px] text-muted">
           Private Cab booking is coming soon — this opens a preview page. No

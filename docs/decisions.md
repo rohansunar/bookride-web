@@ -37,6 +37,14 @@
 - **API hardening**: both live clients use `AbortSignal.timeout(10s)` with a distinct "Request timed out" error; existing field-level response validation retained; errors never expose server internals; fixture/live modes unchanged. No auth mechanism added — none documented.
 - **Home content honesty**: Popular Routes cards carry a "Demo" badge (illustrative fares/counts, not live availability); avatar alt text no longer implies a real identity; the header bookings icon links to `/bookings`.
 - Client-side validation is UX only — **backend remains authoritative** for all booking rules.
+
+## 2026-12-14 — Hybrid form validation (Home search)
+
+- Validation split into three layers: pure helpers (`src/features/home/search-validation.ts` — per-field + cross-field + whole-form, framework-free and unit-tested), the React component (touched/submitted state + display timing), and `buildSearchRequest` (independent revalidation of URL params — never trusts the form).
+- **Timing**: location errors appear on blur (typing alone doesn't mark touched — the amber "select a suggestion" hint covers in-progress typing; once touched, errors update live on change and clear immediately when corrected). Date/passenger fields mark touched on change. Submit marks ALL fields touched and revalidates everything before navigation.
+- **No validation library added** — the rule set is small, cross-field logic is trivial, and the helpers are pure functions already unit-tested with vitest (15 tests, `npm test`, `vitest.config.ts` added). Zod/RHF would add bundle weight without benefit at this scale; revisit if forms grow.
+- Accessibility: `aria-invalid` + `aria-describedby` link inputs to error messages; errors use consistent red styling near their fields; no errors on initial load; `role="alert"`-style submit feedback via visible errors; autocomplete keyboard nav preserved.
+- Interactive states verified via CDP-driven headless Chrome (initial, submit-errors, blur-error, date-error, seats-max, valid→navigation).
 - `/book/pickup` remains a blocked placeholder, unreachable via the normal UI. A `seat` query param is not accepted as proof of seat selection.
 
 ## 2026-12-13 — Operator workspace
