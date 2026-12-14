@@ -4,7 +4,7 @@
 
 This document records the verified frontend architecture and the planned architectural direction for WAYO.
 
-Client API reads use TanStack Query v5. The root layout mounts a shared `QueryClientProvider` with bounded retries and a short stale time. Query functions pass TanStack's `AbortSignal` to network requests so obsolete customer searches and operator reads can be canceled. Operator query keys and reusable fetchers are defined in `src/features/operator/queries.ts`; customer route search and seat availability use query keys scoped to their search parameters.
+Client API reads use TanStack Query v5. Operator writes use `useMutation` through `useOperatorMutation`, which invalidates all `["operator"]` queries after a successful save. The root layout mounts a shared `QueryClientProvider` with bounded retries and a short stale time. Query functions pass TanStack's `AbortSignal` to network requests so obsolete customer searches and operator reads can be canceled. Operator query keys and reusable fetchers are defined in `src/features/operator/queries.ts`; customer route search and seat availability use query keys scoped to their search parameters.
 
 It must distinguish the current starter implementation from future architecture.
 
@@ -81,7 +81,7 @@ The current source contains customer feature modules and the operator feature mo
 - `/operator/login` and `/operator/auth/callback` — Supabase Google OAuth entry and server-side callback, which exchanges the code, provisions the operator through `provision_current_user_operator`, and refreshes the session.
 - `/operator/dashboard` — vehicle count and future booking count.
 - `/operator/vehicles` — operator vehicle CRUD.
-- `/operator/trips` — one-time and recurring trip schedule CRUD.
+- `/operator/trips` — one-time and recurring trip schedule CRUD. It has no menu item; each vehicle opens it as `/operator/trips?vehicle_id=…`.
 - `/operator/trips/[tripId]` — ordered trip stops and per-seat stop-pair fare CRUD.
 
 ### API layer (`src/lib/api/`)

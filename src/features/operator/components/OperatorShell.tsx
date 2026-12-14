@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
@@ -10,7 +10,6 @@ import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
 const navItems = [
   { href: "/operator/dashboard", label: "Overview", icon: "⌂" },
   { href: "/operator/vehicles", label: "Vehicles", icon: "▣" },
-  { href: "/operator/trips", label: "Trips & fares", icon: "⇄" },
 ];
 
 export default function OperatorShell({
@@ -20,7 +19,6 @@ export default function OperatorShell({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [configError, setConfigError] = useState("");
@@ -68,52 +66,63 @@ export default function OperatorShell({
     router.replace("/operator/login");
   };
 
-  if (configError) {
-    return <main className="mx-auto max-w-xl p-6"><ErrorCard message={configError} /></main>;
-  }
-  if (!authReady || !user) {
-    return <div className="grid min-h-dvh place-items-center bg-surface text-sm text-muted">Checking operator access…</div>;
-  }
+  const accessPending = !authReady || !user;
+  const accessBlocked = accessPending || Boolean(configError);
 
   const displayName =
-    (typeof user.user_metadata.full_name === "string" && user.user_metadata.full_name) ||
-    user.email ||
+    (typeof user?.user_metadata.full_name === "string" && user.user_metadata.full_name) ||
+    user?.email ||
     "Operator";
 
   return (
-    <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
+    <>
+      <div inert={accessBlocked} aria-hidden={accessBlocked} className="min-h-dvh bg-surface lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
       <aside className="border-b border-line bg-white px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-b-0 lg:px-5 lg:py-7">
         <Link href="/operator/dashboard" className="flex items-center gap-3 px-2">
           <span className="grid size-10 place-items-center rounded-xl bg-brand text-lg font-bold text-white">W</span>
           <span><b className="block text-base text-ink">WAYO</b><small className="text-muted">Operator workspace</small></span>
         </Link>
-        <nav aria-label="Operator menu" className="mt-6 flex gap-2 overflow-x-auto lg:mt-9 lg:flex-col">
-          {navItems.map((item) => {
-            const active = pathname === item.href || (item.href === "/operator/trips" && pathname.startsWith("/operator/trips/"));
-            return (
-              <Link key={item.href} href={item.href} className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active ? "bg-brand-soft text-brand-dark" : "text-muted hover:bg-field"}`}>
-                <span aria-hidden="true" className="grid size-6 place-items-center text-base">{item.icon}</span>
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <Suspense fallback={<div className="mt-6 h-12 lg:mt-9" aria-hidden="true" />}>
+          <OperatorNavigation />
+        </Suspense>
         <div className="hidden lg:block lg:absolute lg:inset-x-5 lg:bottom-5">
           <div className="mb-3 rounded-xl bg-surface p-3">
             <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
-            <p className="truncate text-xs text-muted">{user.email}</p>
+            <p className="truncate text-xs text-muted">{user?.email}</p>
           </div>
           <button onClick={signOut} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-muted hover:bg-field">Sign out</button>
         </div>
-      </aside>
-      <div className="min-w-0">
-        <header className="flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden">
-          <div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{displayName}</p><p className="text-xs text-muted">Operator workspace</p></div>
-          <button onClick={signOut} className="rounded-lg px-3 py-2 text-sm font-semibold text-brand">Sign out</button>
-        </header>
-        {children}
+        </aside>
+        <div className="min-w-0">
+          <header className="flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden">
+            <div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{displayName}</p><p className="text-xs text-muted">Operator workspace</p></div>
+            <button onClick={signOut} className="rounded-lg px-3 py-2 text-sm font-semibold text-brand">Sign out</button>
+          </header>
+          {children}
+        </div>
       </div>
-    </div>
+      {accessBlocked && <div className="fixed inset-0 z-50 grid min-h-dvh place-items-center bg-surface px-6 text-sm text-muted">
+        {configError ? <div className="w-full max-w-xl"><ErrorCard message={configError} /></div> : "Checking operator access…"}
+      </div>}
+    </>
+  );
+}
+
+function OperatorNavigation() {
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label="Operator menu" className="mt-6 flex gap-2 overflow-x-auto lg:mt-9 lg:flex-col">
+      {navItems.map((item) => {
+        const active = pathname === item.href || (item.href === "/operator/vehicles" && pathname.startsWith("/operator/trips"));
+        return (
+          <Link key={item.href} href={item.href} className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active ? "bg-brand-soft text-brand-dark" : "text-muted hover:bg-field"}`}>
+            <span aria-hidden="true" className="grid size-6 place-items-center text-base">{item.icon}</span>
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 

@@ -71,7 +71,7 @@ Do not assume specific booking, cancellation, payment or tracking rules from the
 | Operator Google Login | Login | Operator-only Google sign-in | Supabase Auth Google provider | IMPLEMENTED at `/operator/login`; callback at `/operator/auth/callback`; API authorization remains server-enforced |
 | Vehicle Registration | Operator Driver & Vehicle Registration | Registration plate and seat layout selection | `operator-vehicles`; vehicle layout catalog read | IMPLEMENTED at `/operator/vehicles`; catalog access requires Supabase Data API read permission |
 | Vehicle Management | Operator Vehicles | Vehicle listing, creation, update and removal | `operator-vehicles` | IMPLEMENTED at `/operator/vehicles` |
-| Trip Management | Operator Home | Vehicle schedules; one-time and weekly recurring trips | `operator-trips` | IMPLEMENTED at `/operator/trips` |
+| Trip Management | Operator Home | Vehicle schedules; one-time and weekly recurring trips | `operator-trips` | IMPLEMENTED at `/operator/trips`, opened from "Manage stops & fares" on the vehicle list |
 | Trip Stops | Operator Home | Ordered locations with arrival/departure times | `operator-trip-stops`; location catalog read | IMPLEMENTED at `/operator/trips/[tripId]`; uses existing location catalog and RLS visibility |
 | Trip Fares | Operator Home | Fares by stop pair and passenger seat | `operator-trip-fares` | IMPLEMENTED at `/operator/trips/[tripId]` |
 

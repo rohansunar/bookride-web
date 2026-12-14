@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchOperatorDashboard, operatorQueryKeys } from "@/src/features/operator/queries";
 import { ErrorCard, PageHeader, RetryButton } from "@/src/features/operator/components/OperatorShell";
@@ -13,7 +14,7 @@ export default function OperatorDashboardPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-7 sm:py-9">
-      <PageHeader eyebrow="Operator workspace" title="Overview" description="A clear view of your vehicles and upcoming customer bookings." action={<span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-muted shadow-chip">{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date())}</span>} />
+      <PageHeader eyebrow="Operator workspace" title="Overview" description="A clear view of your vehicles and upcoming customer bookings." action={<Suspense fallback={<span className={dateBadgeClass} aria-hidden="true">&nbsp;</span>}><TodayBadge /></Suspense>} />
       {dashboard.isPending && <div className="grid gap-4 sm:grid-cols-2"><MetricSkeleton /><MetricSkeleton /></div>}
       {dashboard.isError && <><ErrorCard message={dashboard.error instanceof Error ? dashboard.error.message : "Unable to load operator dashboard."} /><RetryButton onClick={() => void dashboard.refetch()} /></>}
       {dashboard.isSuccess && (
@@ -36,6 +37,12 @@ export default function OperatorDashboardPage() {
     </main>
   );
 }
+
+function TodayBadge() {
+  return <span className={dateBadgeClass}>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date())}</span>;
+}
+
+const dateBadgeClass = "rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-muted shadow-chip";
 
 function Metric({ label, value, detail, icon }: { label: string; value: string; detail: string; icon: string }) {
   return <div className="rounded-2xl border border-line bg-white p-5 shadow-route sm:p-6"><div className="flex items-start justify-between"><div><p className="text-sm font-semibold text-muted">{label}</p><p className="mt-3 text-4xl font-bold tracking-tight text-ink">{value}</p></div><span className="grid size-11 place-items-center rounded-xl bg-brand-soft text-xl text-brand">{icon}</span></div><p className="mt-3 text-xs leading-5 text-muted">{detail}</p></div>;

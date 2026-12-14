@@ -33,7 +33,7 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 | `/operator/auth/callback` | `src/app/(operator-auth)/operator/auth/callback/route.ts` | Exchanges Supabase OAuth code, provisions the operator, and refreshes the session | Supabase Auth + `provision_current_user_operator` | IMPLEMENTED |
 | `/operator/dashboard` | `src/app/(operator)/operator/dashboard/page.tsx` | Vehicle count and future booking count | `operator-vehicles`, `operator-vehicle-bookings` | IMPLEMENTED — future bookings are paginated and counted by service date in Asia/Kolkata |
 | `/operator/vehicles` | `src/app/(operator)/operator/vehicles/page.tsx` | Vehicle list and create, edit, delete forms | `operator-vehicles`; authenticated `vehicle_layouts` read | IMPLEMENTED — layout catalog access depends on Supabase Data API grants |
-| `/operator/trips` | `src/app/(operator)/operator/trips/page.tsx` | Vehicle trip schedules and create, edit, delete forms | `operator-trips`, `operator-vehicles` | IMPLEMENTED |
+| `/operator/trips` | `src/app/(operator)/operator/trips/page.tsx` | Vehicle trip schedules and create, edit, delete forms; `?vehicle_id=` limits it to one vehicle | `operator-trips`, `operator-vehicles` | IMPLEMENTED |
 | `/operator/trips/[tripId]` | `src/app/(operator)/operator/trips/[tripId]/page.tsx` | Ordered stops and seat fares management | `operator-trip-stops`, `operator-trip-fares`; authenticated `locations` read | IMPLEMENTED — locations are restricted by the configured RLS policy |
 
 The route groups `(public)`, `(customer)`, `(operator)` and `(operator-auth)` are omitted from browser URLs.

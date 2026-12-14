@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
 import { getLocations, getVehicleLayouts, operatorRequest } from "./api";
 import type {
@@ -25,6 +26,18 @@ export async function getOperatorAccessToken(signal?: AbortSignal) {
   const token = data.session?.access_token;
   if (!token) throw new Error("Your session has ended. Sign in again to continue.");
   return token;
+}
+
+/** Runs an operator write, then refreshes every cached operator read. */
+export function useOperatorMutation<TVariables>(
+  request: (token: string, variables: TVariables) => Promise<unknown>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (variables: TVariables) =>
+      request(await getOperatorAccessToken(), variables),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: operatorQueryKeys.all }),
+  });
 }
 
 export async function fetchOperatorVehicles(signal?: AbortSignal) {

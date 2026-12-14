@@ -21,3 +21,9 @@
 - Operator writes use the supplied `operator-vehicles`, `operator-trips`, `operator-trip-stops`, and `operator-trip-fares` contracts. The dashboard counts future service dates by paging through `operator-vehicle-bookings` for each vehicle; `service_date` is compared in `Asia/Kolkata`.
 - Location and vehicle-layout pickers read the Supabase Data API catalogs. Locations are constrained by `locations_select` RLS. `vehicle_layouts` currently has no RLS policy in the supplied schema and only contains shared layout definitions; access still depends on the project's Data API grants.
 - Figma screens were not accessible through the available browser tool; the operator UI follows the existing WAYO frontend styles and responsive conventions pending visual review.
+
+## 2026-12-14 — Stops and fares are reached from Vehicles
+
+- "Trips & fares" was removed from the operator menu. Each vehicle row has "Manage stops & fares", which opens `/operator/trips?vehicle_id=…`; stops and fares are then managed per trip.
+- The dashboard's "Trips, stops & fares" quick link still opens the unfiltered trip list.
+- Operator reads and writes use TanStack `useQuery` and `useMutation`.
