@@ -51,6 +51,9 @@ export default function SeatSelection() {
   const backHref = resultsHref(new URLSearchParams(queryString));
   const viewStatus: Status = request && tripId ? status : "error";
 
+  // `seats` URL param = requested passenger count; the search API field
+  // is `minSeats` (minimum available seats). Exact-count selection is
+  // enforced in canContinue below.
   const maxSeats = request?.minSeats ?? 1;
 
   useEffect(() => {
@@ -112,8 +115,14 @@ export default function SeatSelection() {
 
   const boardingOptions = route ? mockStopsFor(route.trip_origin) : [];
   const dropoffOptions = route ? mockStopsFor(route.trip_destination) : [];
+  // `seats` (URL) = requested passenger count → API `minSeats` (search
+  // filter). The customer must select exactly that many seats — one per
+  // passenger — before continuing.
   const canContinue =
-    selected.size > 0 && boarding !== "" && dropoff !== "" && route !== null;
+    selected.size === maxSeats &&
+    boarding !== "" &&
+    dropoff !== "" &&
+    route !== null;
 
   const handleContinue = () => {
     if (!canContinue || !route) return;
@@ -139,6 +148,24 @@ export default function SeatSelection() {
     });
     router.push(`/book/details?${params.toString()}`);
   };
+
+  // If seat data reloads and a previously selected seat is now booked or
+  // no longer exists, drop it — the customer must re-pick from current
+  // availability. Render-phase adjustment (same pattern as the trip-change
+  // reset above); fare/count always derive from live selections.
+  const [prevSeatsData, setPrevSeatsData] = useState<VehicleSeatsData | null>(
+    null
+  );
+  if (seatsData && seatsData !== prevSeatsData) {
+    setPrevSeatsData(seatsData);
+    const available = new Set(
+      seatsData.seats.filter((s) => !s.booked).map((s) => s.seat_code)
+    );
+    setSelected((prev) => {
+      const next = new Set([...prev].filter((c) => available.has(c)));
+      return next.size === prev.size ? prev : next;
+    });
+  }
 
   const toggleSeat = (code: string) => {
     setSelected((prev) => {
@@ -331,9 +358,13 @@ export default function SeatSelection() {
             canContinue ? "bg-brand" : "cursor-not-allowed bg-brand/30"
           }`}
         >
-          {selected.size > 0
-            ? `Continue (${selected.size} ${selected.size === 1 ? "Seat" : "Seats"} • ${inr(totalFare)})`
-            : "Select a seat to continue"}
+          {selected.size === 0
+            ? `Select ${maxSeats} ${maxSeats === 1 ? "seat" : "seats"} to continue`
+            : selected.size < maxSeats
+              ? `Select ${maxSeats - selected.size} more ${
+                  maxSeats - selected.size === 1 ? "seat" : "seats"
+                } to continue`
+              : `Continue (${selected.size} ${selected.size === 1 ? "Seat" : "Seats"} • ${inr(totalFare)})`}
         </button>
       </footer>
     </div>
