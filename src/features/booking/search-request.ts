@@ -8,7 +8,13 @@ export function buildSearchRequest(
   const travelDate = params.get("date")?.trim() ?? "";
   const minSeats = Number.parseInt(params.get("seats") ?? "", 10);
 
-  if (!from || !to || !travelDate || Number.isNaN(minSeats) || minSeats < 1) {
+  if (
+    !from ||
+    !to ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(travelDate) ||
+    Number.isNaN(minSeats) ||
+    minSeats < 1
+  ) {
     return null;
   }
   return { from, to, travelDate, minSeats };

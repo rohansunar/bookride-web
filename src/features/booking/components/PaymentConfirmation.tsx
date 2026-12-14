@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import { parseBookingContext } from "../booking-context";
+import NoticeState from "@/src/components/shared/NoticeState";
 import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
-
-const REQUIRED = ["from", "to", "date", "seat_codes", "fare", "boarding", "dropoff"];
 
 const TITLE = "text-[18px] font-semibold leading-6 text-ink";
 const SECTION = "text-[16px] font-semibold leading-[22px] text-ink";
@@ -26,38 +26,32 @@ function Card({ children }: { children: React.ReactNode }) {
 
 export default function PaymentConfirmation() {
   const searchParams = useSearchParams();
-  const hasContext = REQUIRED.every((k) => searchParams.get(k));
+  const ctx = parseBookingContext(searchParams);
 
-  if (!hasContext) {
+  if (!ctx) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-surface px-4 text-center">
-        <p className="text-[14px] font-medium leading-5 text-muted">
-          Booking context is missing. Please start from seat selection.
-        </p>
-        <Link href="/home" className="text-[13px] font-semibold text-brand">
-          Back to Home
-        </Link>
-      </div>
+      <NoticeState
+        message="Booking context is missing. Please start from seat selection."
+        actionHref="/home"
+        actionLabel="Back to Home"
+      />
     );
   }
 
-  const from = searchParams.get("from") ?? "";
-  const to = searchParams.get("to") ?? "";
-  const date = searchParams.get("date") ?? "";
-  const seatCodes = (searchParams.get("seat_codes") ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const from = ctx.from;
+  const to = ctx.to;
+  const date = ctx.date;
+  const seatCodes = ctx.seatCodes;
   const seatsCount = seatCodes.length;
-  const fare = Number(searchParams.get("fare") ?? "0");
-  const boarding = searchParams.get("boarding") ?? "";
-  const dropoff = searchParams.get("dropoff") ?? "";
-  const vehicleName = searchParams.get("vehicle_name") ?? "";
-  const operatorName = searchParams.get("operator_name") ?? "";
-  const plateNo = searchParams.get("plate_no") ?? "";
-  const departsAt = searchParams.get("departs_at") ?? "";
-  const arrivesAt = searchParams.get("arrives_at") ?? "";
-  const durationMin = Number(searchParams.get("duration_min") ?? "0");
+  const fare = ctx.fare;
+  const boarding = ctx.boarding;
+  const dropoff = ctx.dropoff;
+  const vehicleName = ctx.vehicleName;
+  const operatorName = ctx.operatorName;
+  const plateNo = ctx.plateNo;
+  const departsAt = ctx.departsAt;
+  const arrivesAt = ctx.arrivesAt;
+  const durationMin = ctx.durationMin ?? 0;
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -137,13 +131,12 @@ export default function PaymentConfirmation() {
           </p>
         </Card>
 
-        <button
-          type="button"
-          disabled
-          className="flex min-h-[52px] w-full cursor-not-allowed items-center justify-center rounded-3xl bg-field px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-ink/50"
+        <Link
+          href="/bookings"
+          className="flex min-h-[52px] w-full items-center justify-center rounded-3xl bg-field px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-ink"
         >
           View My Bookings
-        </button>
+        </Link>
         <p className="text-center text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-muted">
           Boarding pass available after booking confirmation.
         </p>
@@ -151,13 +144,12 @@ export default function PaymentConfirmation() {
 
       <footer className="sticky bottom-0 border-t border-line bg-white px-4 pb-4 pt-4">
         <div className="mx-auto w-full max-w-[448px]">
-          <button
-            type="button"
-            disabled
-            className="flex min-h-[52px] w-full cursor-not-allowed items-center justify-center rounded-3xl bg-brand/40 px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white"
+          <Link
+            href={`/bookings/track?${searchParams.toString()}`}
+            className="flex min-h-[52px] w-full items-center justify-center rounded-3xl bg-brand px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white"
           >
             Open Boarding Pass &amp; Track Ride
-          </button>
+          </Link>
         </div>
       </footer>
       <ApiModeBadge />

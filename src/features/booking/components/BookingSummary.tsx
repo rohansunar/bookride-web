@@ -5,10 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import { parseBookingContext } from "../booking-context";
+import NoticeState from "@/src/components/shared/NoticeState";
 
 type CustomerDetails = { name: string; phone: string; email: string };
-
-const REQUIRED = ["from", "to", "date", "seat_codes", "fare", "boarding", "dropoff"];
 
 const SECTION_TITLE = "text-[14px] font-semibold leading-5 text-ink";
 const MUTED = "text-[12px] font-normal leading-[17px] text-muted";
@@ -44,38 +44,32 @@ export default function BookingSummary() {
     return () => clearTimeout(timer);
   }, []);
 
-  const hasContext = REQUIRED.every((k) => searchParams.get(k));
+  const ctx = parseBookingContext(searchParams);
 
-  if (!hasContext) {
+  if (!ctx) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-surface px-4 text-center">
-        <p className="text-[14px] font-medium leading-5 text-muted">
-          Booking context is missing. Please start from seat selection.
-        </p>
-        <Link href="/home" className="text-[13px] font-semibold text-brand">
-          Back to Home
-        </Link>
-      </div>
+      <NoticeState
+        message="Booking context is missing. Please start from seat selection."
+        actionHref="/home"
+        actionLabel="Back to Home"
+      />
     );
   }
 
-  const from = searchParams.get("from") ?? "";
-  const to = searchParams.get("to") ?? "";
-  const date = searchParams.get("date") ?? "";
-  const seatCodes = (searchParams.get("seat_codes") ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const from = ctx.from;
+  const to = ctx.to;
+  const date = ctx.date;
+  const seatCodes = ctx.seatCodes;
   const seatsCount = seatCodes.length;
-  const fare = Number(searchParams.get("fare") ?? "0");
-  const boarding = searchParams.get("boarding") ?? "";
-  const dropoff = searchParams.get("dropoff") ?? "";
-  const vehicleName = searchParams.get("vehicle_name") ?? "";
-  const operatorName = searchParams.get("operator_name") ?? "";
-  const plateNo = searchParams.get("plate_no") ?? "";
-  const departsAt = searchParams.get("departs_at") ?? "";
-  const arrivesAt = searchParams.get("arrives_at") ?? "";
-  const durationMin = Number(searchParams.get("duration_min") ?? "0");
+  const fare = ctx.fare;
+  const boarding = ctx.boarding;
+  const dropoff = ctx.dropoff;
+  const vehicleName = ctx.vehicleName;
+  const operatorName = ctx.operatorName;
+  const plateNo = ctx.plateNo;
+  const departsAt = ctx.departsAt;
+  const arrivesAt = ctx.arrivesAt;
+  const durationMin = ctx.durationMin ?? 0;
 
   const detailsQuery = searchParams.toString();
 

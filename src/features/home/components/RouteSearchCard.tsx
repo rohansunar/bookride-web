@@ -11,6 +11,13 @@ const INPUT_BOX =
   "min-h-12 rounded-3xl border border-line/80 bg-field/70 px-4 py-3.5";
 const isKnownLocation = (value: string) => LOCATIONS.includes(value.trim());
 
+// Local YYYY-MM-DD — matches the format backend search expects.
+function todayLocal(): string {
+  return new Date().toLocaleDateString("en-CA");
+}
+
+const MAX_SEATS = 8; // UI sanity cap pending backend passenger limits
+
 function LocationField({
   label,
   value,
@@ -131,9 +138,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [seats, setSeats] = useState(1);
-  const [travelDate, setTravelDate] = useState(() =>
-    new Date().toLocaleDateString("en-CA")
-  );
+  const [travelDate, setTravelDate] = useState(todayLocal);
   const [searchError, setSearchError] = useState("");
 
   const handleSearch = () => {
@@ -153,6 +158,14 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
     }
     if (!travelDate) {
       setSearchError("Please select a travel date.");
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate) || travelDate < todayLocal()) {
+      setSearchError("Please select a current or future travel date.");
+      return;
+    }
+    if (seats > MAX_SEATS) {
+      setSearchError(`Please select up to ${MAX_SEATS} seats.`);
       return;
     }
     const params = new URLSearchParams({
@@ -210,6 +223,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
           <div className={`${INPUT_BOX} flex items-center`}>
             <input
               type="date"
+              min={todayLocal()}
               value={travelDate}
               onChange={(e) => setTravelDate(e.target.value)}
               aria-label="Travel date"
@@ -235,7 +249,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
               <button
                 type="button"
                 aria-label="Increase passengers"
-                onClick={() => setSeats((s) => s + 1)}
+                onClick={() => setSeats((s) => Math.min(MAX_SEATS, s + 1))}
                 className="grid size-8 place-items-center rounded-2xl border border-line bg-white text-[16px] font-bold leading-6 text-ink"
               >
                 +

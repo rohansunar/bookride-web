@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import BottomNav from "@/src/components/layout/BottomNav";
 import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
+import NoticeState from "@/src/components/shared/NoticeState";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
@@ -67,6 +67,27 @@ export default function BookingDetails() {
   const [email, setEmail] = useState<string>("");
   const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
 
+  // Restore previously entered demo details when navigating back so the
+  // user doesn't retype them. sessionStorage is tab-scoped demo data only.
+  // Deferred a tick to avoid setState during the effect body (hydration-safe).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const raw = sessionStorage.getItem("wayo_booking_details");
+        if (!raw) return;
+        const saved = JSON.parse(raw) as Partial<
+          Record<"name" | "phone" | "email", string>
+        >;
+        if (typeof saved.name === "string") setName(saved.name);
+        if (typeof saved.phone === "string") setPhone(saved.phone);
+        if (typeof saved.email === "string") setEmail(saved.email);
+      } catch {
+        // ignore malformed stored data
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
   const handleSubmit = () => {
     const next: typeof errors = {};
     if (!name.trim()) next.name = "Please enter your full name.";
@@ -89,14 +110,11 @@ export default function BookingDetails() {
 
   if (!hasContext) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-surface px-4 text-center">
-        <p className="text-[14px] font-medium leading-5 text-muted">
-          Please complete seat and stop selection first.
-        </p>
-        <Link href="/home" className="text-[13px] font-semibold text-brand">
-          Back to Home
-        </Link>
-      </div>
+      <NoticeState
+        message="Please complete seat and stop selection first."
+        actionHref="/home"
+        actionLabel="Back to Home"
+      />
     );
   }
 
