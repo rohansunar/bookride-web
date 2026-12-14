@@ -130,6 +130,12 @@ export default function SeatSelection() {
       fare: String(totalFare),
       boarding,
       dropoff,
+      vehicle_name: route.vehicle_name,
+      operator_name: route.operator_name,
+      plate_no: route.plate_no,
+      departs_at: route.trip_departs_at,
+      arrives_at: route.trip_arrives_at,
+      duration_min: String(route.travel_time_minutes),
     });
     router.push(`/book/details?${params.toString()}`);
   };

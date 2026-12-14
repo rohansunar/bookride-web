@@ -3,7 +3,7 @@ import BookingSummary from "@/src/features/booking/components/BookingSummary";
 import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
 
 export const metadata = {
-  title: "Booking Summary | WAYO Intercity",
+  title: "Trip Summary & Pay | WAYO Intercity",
 };
 
 export default function SummaryPage() {

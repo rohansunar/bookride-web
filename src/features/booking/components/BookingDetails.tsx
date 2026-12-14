@@ -6,7 +6,6 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import BottomNav from "@/src/components/layout/BottomNav";
 import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
-import { MOCK_PROFILE } from "../mock-booking";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
@@ -26,6 +25,12 @@ const BOOKING_KEYS = [
   "fare",
   "boarding",
   "dropoff",
+  "vehicle_name",
+  "operator_name",
+  "plate_no",
+  "departs_at",
+  "arrives_at",
+  "duration_min",
 ];
 
 function bookingQuery(params: URLSearchParams) {
@@ -57,9 +62,9 @@ export default function BookingDetails() {
     (k) => searchParams.get(k)
   );
 
-  const [name, setName] = useState<string>(MOCK_PROFILE.name);
-  const [phone, setPhone] = useState<string>(MOCK_PROFILE.phone);
-  const [email, setEmail] = useState<string>(MOCK_PROFILE.email);
+  const [name, setName] = useState<string>("");
+  const [phone, setPhone] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
   const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
 
   const handleSubmit = () => {
