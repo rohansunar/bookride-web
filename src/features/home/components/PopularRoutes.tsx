@@ -62,9 +62,15 @@ export default function PopularRoutes({ mode }: { mode: BookingMode }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-[16px] font-semibold leading-[22px] text-ink">
-          Popular Routes
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[16px] font-semibold leading-[22px] text-ink">
+            Popular Routes
+          </h2>
+          {/* Illustrative demo content — not verified live fares/counts. */}
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase leading-[13px] tracking-[0.3px] text-amber-700">
+            Demo
+          </span>
+        </div>
         <span className="text-[11px] font-semibold tracking-[0.3px] text-brand">
           {caption}
         </span>

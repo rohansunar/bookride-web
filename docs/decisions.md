@@ -25,4 +25,16 @@
 - Bottom nav keeps all four items visible: Home and Bookings are enabled links; Boarding and Profile render visibly disabled (`aria-disabled`, `opacity-50`, `cursor-not-allowed`, "Coming soon" tooltip) and never navigate.
 - Home search validation: travel date must be `YYYY-MM-DD` and not in the past (`min` attribute + submit check against local today); seats capped at 8 (UI sanity limit pending backend passenger rules). `buildSearchRequest` also rejects malformed dates.
 - Missing/invalid booking-context screens across `/book/details`, `/book/summary`, `/book/payment-confirmation` and `/bookings/track` share the `NoticeState` component (`src/components/shared/`) for consistent wording, spacing and link styling.
+
+## 2026-12-14 — Home page validation & security hardening
+
+- **Location selection is explicit**: From/To count as chosen only when picked from the suggestion list (`fromSelected`/`toSelected` flags). Any manual edit clears the flag; typed-but-unselected text is rejected at submit with an inline hint. Suggestions come from `LOCATION_OPTIONS` (`{id, name}`) in `mock-data.ts` — fixture ids are placeholders for a future locations API that must supply canonical ids + names. Empty suggestion lists show a "No matching locations" status; inputs are capped at 80 chars.
+- **Strict date validation**: `isRealCalendarDate` (`src/lib/utils/date.ts`) rejects impossible dates (e.g. Feb 30) using local-time construction — no UTC shift. Today-or-future enforced via local `todayLocal()`; `min` attribute set; validated on change AND before navigation. Max advance booking is configurable via `NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS` (default 365) pending backend rules.
+- **Passenger count**: `MAX_PASSENGERS = 8` in `search-request.ts` is a temporary frontend policy pending backend confirmation. Stepper disables at bounds; revalidated before navigation. `seats` maps to API `minSeats` (availability filter), not a booking count.
+- **`buildSearchRequest` independently revalidates** hand-edited `/book/search` URLs: non-empty distinct locations, real calendar date, seats integer 1–8.
+- **Booking modes**: only Shared/Private exist. Private Cab CTA is labelled "Private Cab — Coming Soon" and navigates only to the `/book/private` preview — no private search flow. `RouteSearchCard` remounts on mode switch (`key={mode}`) so validation state never leaks.
+- **Submission safety**: `submitting` flag blocks duplicate navigation; params go through `URLSearchParams` (proper encoding); no PII/credentials in URLs.
+- **API hardening**: both live clients use `AbortSignal.timeout(10s)` with a distinct "Request timed out" error; existing field-level response validation retained; errors never expose server internals; fixture/live modes unchanged. No auth mechanism added — none documented.
+- **Home content honesty**: Popular Routes cards carry a "Demo" badge (illustrative fares/counts, not live availability); avatar alt text no longer implies a real identity; the header bookings icon links to `/bookings`.
+- Client-side validation is UX only — **backend remains authoritative** for all booking rules.
 - `/book/pickup` remains a blocked placeholder, unreachable via the normal UI. A `seat` query param is not accepted as proof of seat selection.

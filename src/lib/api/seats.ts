@@ -1,7 +1,10 @@
 import { API_BASE_URL, API_MODE } from "./config";
 import { vehicleSeatsFixture } from "./fixtures";
 import type { GetVehicleSeatsParams, VehicleSeat, VehicleSeatsData } from "./types";
-import { SearchApiError } from "./search";
+import { isTimeoutError, SearchApiError } from "./search";
+
+// 10s ceiling so a hung backend can't leave the UI loading forever.
+const REQUEST_TIMEOUT_MS = 10_000;
 
 export async function getVehicleSeats(
   params: GetVehicleSeatsParams
@@ -26,8 +29,12 @@ export async function getVehicleSeats(
   try {
     response = await fetch(`${API_BASE_URL}/get-vehicle-seats?${query}`, {
       method: "GET",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      throw new SearchApiError("Request timed out. Please try again.");
+    }
     throw new SearchApiError("Network error. Please check your connection.");
   }
 
