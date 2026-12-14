@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function HomeHeader() {
   return (
@@ -7,7 +8,7 @@ export default function HomeHeader() {
         <div className="relative size-11 rounded-full border border-line shadow-[0_0_0_2px_white,0_1px_2px_rgb(0_0_0/0.05)]">
           <Image
             src="/images/avatar.jpg"
-            alt="Ananya Sharma"
+            alt="Profile photo"
             fill
             sizes="44px"
             className="rounded-full object-cover"
@@ -22,14 +23,18 @@ export default function HomeHeader() {
           </h1>
         </div>
       </div>
-      <div className="grid size-10 place-items-center rounded-full border border-line/80 bg-white p-px shadow-chip">
+      <Link
+        href="/bookings"
+        aria-label="My Bookings"
+        className="grid size-10 place-items-center rounded-full border border-line/80 bg-white p-px shadow-chip"
+      >
         <Image
           src="/icons/bookings.svg"
-          alt="My Bookings"
+          alt=""
           width={20}
           height={20}
         />
-      </div>
+      </Link>
     </header>
   );
 }

@@ -50,7 +50,7 @@ NOTE: From/To location suggestions on Home currently use **temporary fixture lis
 
 | Feature | Figma reference | Design observations | Backend dependency | Current status |
 |---|---|---|---|---|
-| Home | Home (`1:635`, `6:364`) | Customer landing with booking-mode tabs, route search, popular routes, bottom nav | Route-search API + **locations API (missing)** | IMPLEMENTED (UI); Shared Cab search submit functional; Private Cab CTA → Coming Soon; locations are temporary fixtures; pickup selection moved to post-seat step |
+| Home | Home (`1:635`, `6:364`) | Customer landing with booking-mode tabs, route search, popular routes, bottom nav | Route-search API + **locations API (missing)** | IMPLEMENTED (UI); Shared Cab search hardened (explicit suggestion selection, strict calendar-date + advance-window validation, seats 1–8, duplicate-submit guard); Private Cab CTA labelled "Coming Soon" → `/book/private` preview; Popular Routes marked "Demo"; header bookings icon → `/bookings`; locations are temporary fixtures |
 | Login | Login | Login interface | Authentication API | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Shared Cab Search Results | Shared Cab Booking (`1:191`) | Ride cards with times, duration, vehicle, seats-left, CTA | `POST /search-available-routes` | IMPLEMENTED (fixture mode default; live mode via env) |
 | Private Cab Booking | Private Cab Booking | Vehicle selection: Hatchback, Sedan, Premium SUV and Tempo Traveller; sticky bottom action | Private Cab search API — NOT AVAILABLE | Coming Soon screen IMPLEMENTED at `/book/private` (no API calls, no results); vehicle-selection design NOT IMPLEMENTED |

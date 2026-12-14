@@ -1,7 +1,10 @@
 import { API_BASE_URL, API_MODE } from "./config";
 import { vehicleSeatsFixture } from "./fixtures";
 import type { GetVehicleSeatsParams, VehicleSeat, VehicleSeatsData } from "./types";
-import { SearchApiError } from "./search";
+import { isTimeoutError, SearchApiError } from "./search";
+
+// 10s ceiling so a hung backend can't leave the UI loading forever.
+const REQUEST_TIMEOUT_MS = 10_000;
 
 export async function getVehicleSeats(
   params: GetVehicleSeatsParams,

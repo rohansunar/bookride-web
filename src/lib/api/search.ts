@@ -2,6 +2,17 @@ import { API_BASE_URL, API_MODE } from "./config";
 import { searchRoutesFixture } from "./fixtures";
 import type { RouteResult, SearchRoutesRequest, SearchRoutesResponse } from "./types";
 
+// 10s ceiling so a hung backend can't leave the UI loading forever.
+const REQUEST_TIMEOUT_MS = 10_000;
+
+export function isTimeoutError(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    (err as { name?: string }).name === "TimeoutError"
+  );
+}
+
 export class SearchApiError extends Error {
   constructor(
     message = "Unable to search routes right now.",
