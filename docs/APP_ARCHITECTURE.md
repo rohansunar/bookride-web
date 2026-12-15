@@ -90,7 +90,7 @@ The current ZIP contains no implemented feature modules, shared component files,
 
 ### Known API gaps
 
-- No locations/cities endpoint documented — From/To autocomplete currently uses a **temporary fixture list** (`src/features/home/mock-data.ts`), not backend data.
+- No locations/cities endpoint documented or verified — From/To autocomplete currently uses a **temporary fixture list** (`src/features/home/mock-data.ts` → `LOCATION_OPTIONS`), not backend data. Required contract: active locations with canonical `id` + `name`.
 - Boarding/drop-off stop selection uses demo fixtures (`mockStopsFor` in `mock-booking.ts`) because no customer endpoint lists stop names/IDs — the UI is clearly labelled "Demo stops (mock data)". Real stops integration remains pending the customer stops API contract.
 - `get-vehicle-seats` response schema was verified live (see `seats.ts`) — seat selection and per-seat pricing are functional. No seat-hold/reservation or booking-creation endpoint is documented, so `/book/summary` and `/book/payment-confirmation` are labelled demo states and no payment is processed.
 - No customer bookings list API — `/bookings` renders labelled demo fixtures (`mock-bookings.ts`). No tracking/location/ETA API — `/bookings/track` shows an explicit tracking-unavailable state with no fabricated map/GPS/ETA.

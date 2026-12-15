@@ -1,13 +1,15 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { LOCATION_OPTIONS, type LocationOption } from "../mock-data";
 import {
   ALL_TOUCHED,
   EMPTY_TOUCHED,
   MAX_LOCATION_LENGTH,
+  isKnownLocation,
+  parseSeatsParam,
   validateSearchForm,
   type SearchFormTouched,
 } from "../search-validation";
@@ -48,9 +50,10 @@ function LocationField({
   const errorId = `${listId}-error`;
 
   const query = value.trim().toLowerCase();
+  const excludeName = exclude.trim().toLowerCase();
   const suggestions = LOCATION_OPTIONS.filter(
     (loc) =>
-      loc.name !== exclude.trim() &&
+      loc.name.toLowerCase() !== excludeName &&
       (query === "" || loc.name.toLowerCase().includes(query))
   );
   const showEmpty = open && query !== "" && suggestions.length === 0;
@@ -119,7 +122,7 @@ function LocationField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           autoComplete="off"
-          className="w-full bg-transparent text-[14px] font-semibold leading-5 text-ink outline-none placeholder:font-medium placeholder:text-muted/60"
+          className="w-full bg-transparent text-[14px] font-semibold leading-5 text-ink outline-none placeholder:font-medium placeholder:text-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         />
         {value !== "" && !selected && !error && (
           <p className="mt-0.5 text-[11px] font-medium leading-[14px] text-amber-600">
@@ -171,17 +174,59 @@ function LocationField({
 
 export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }) {
   const router = useRouter();
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  // A location counts as chosen ONLY when picked from the suggestion list.
-  // Any manual edit clears the flag until another suggestion is selected.
-  const [fromSelected, setFromSelected] = useState(false);
-  const [toSelected, setToSelected] = useState(false);
-  const [seats, setSeats] = useState(1);
-  const [travelDate, setTravelDate] = useState(todayLocal);
-  const [touched, setTouched] = useState<SearchFormTouched>(EMPTY_TOUCHED);
+  const searchParams = useSearchParams();
+  // Prefill from URL params (e.g. "Edit Search" from /book/search). Values
+  // are only trusted as text — locations still count as selected ONLY if
+  // they match a known fixture location.
+  const paramFrom = searchParams.get("from")?.trim() ?? "";
+  const paramTo = searchParams.get("to")?.trim() ?? "";
+  const paramDate = searchParams.get("date")?.trim() ?? "";
+  // Invalid restored values (0, 9, -3, "abc") are preserved as NaN/out-of-
+  // range numbers so passengersError flags them — never silently clamped.
+  const initSeats = parseSeatsParam(searchParams.get("seats"));
+  const hasSearchParams = ["from", "to", "date", "seats"].some((k) =>
+    searchParams.has(k)
+  );
+
+  const initFromSelected = isKnownLocation(paramFrom);
+  const initToSelected = isKnownLocation(paramTo);
+  const initDate = paramDate || todayLocal();
+  // On restoration, mark touched ONLY the fields whose restored value
+  // actually fails validation — valid restores show no errors, fresh
+  // /home (no params) stays completely clean.
+  const initTouched = (() => {
+    if (!hasSearchParams) return EMPTY_TOUCHED;
+    const errs = validateSearchForm({
+      from: paramFrom,
+      to: paramTo,
+      fromSelected: initFromSelected,
+      toSelected: initToSelected,
+      travelDate: initDate,
+      seats: initSeats,
+    });
+    return {
+      from: Boolean(errs.from),
+      to: Boolean(errs.to),
+      travelDate: Boolean(errs.travelDate),
+      passengers: Boolean(errs.passengers),
+    };
+  })();
+
+  const [from, setFrom] = useState(paramFrom);
+  const [to, setTo] = useState(paramTo);
+  // A location counts as chosen ONLY when picked from the suggestion list
+  // (or restored from a prior valid search param). Any manual edit clears
+  // the flag until another suggestion is selected.
+  const [fromSelected, setFromSelected] = useState(initFromSelected);
+  const [toSelected, setToSelected] = useState(initToSelected);
+  const [seats, setSeats] = useState(initSeats);
+  const [travelDate, setTravelDate] = useState(initDate);
+  const [touched, setTouched] = useState<SearchFormTouched>(initTouched);
   const [submitted, setSubmitted] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  // isPending is tied to the router.push transition lifecycle: it resets
+  // when navigation commits AND when this page's state is restored by
+  // back/forward navigation — unlike a manual flag that stays stuck true.
+  const [isPending, startTransition] = useTransition();
 
   const isShared = mode === "shared";
 
@@ -200,7 +245,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
     setTouched((t) => ({ ...t, [field]: true }));
 
   const handleSearch = () => {
-    if (submitting) return;
+    if (isPending) return;
 
     if (isShared) {
       // Submit is authoritative: mark everything touched and revalidate
@@ -210,21 +255,30 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
       const finalErrors = validateSearchForm(values);
       if (Object.keys(finalErrors).length > 0) return;
 
-      setSubmitting(true);
       const params = new URLSearchParams({
         from: from.trim(),
         to: to.trim(),
         date: travelDate,
         seats: String(seats),
       });
-      router.push(`/book/search?${params.toString()}`);
+      const query = params.toString();
+      // Persist the criteria on the /home history entry itself (native
+      // History API — Next.js syncs it with useSearchParams, no
+      // navigation or refetch). Browser Back then always lands on a URL
+      // that can restore the form, even if the page segment is remounted
+      // instead of state-preserved.
+      window.history.replaceState(null, "", `/home?${query}`);
+      startTransition(() => {
+        router.push(`/book/search?${query}`);
+      });
       return;
     }
 
     // Private Cab is Coming Soon — navigate to its preview page only;
     // there is no private search flow to submit to.
-    setSubmitting(true);
-    router.push("/book/private");
+    startTransition(() => {
+      router.push("/book/private");
+    });
   };
 
   const fromError = visible("from");
@@ -314,7 +368,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
               aria-label="Travel date"
               aria-invalid={dateError ? true : undefined}
               aria-describedby={dateError ? "travel-date-error" : undefined}
-              className="w-full bg-transparent text-[14px] font-medium leading-5 text-ink outline-none"
+              className="w-full bg-transparent text-[14px] font-medium leading-5 text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             />
           </div>
           {dateError && (
@@ -330,9 +384,11 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
               <button
                 type="button"
                 aria-label="Decrease passengers"
+                aria-describedby={seatsError ? "passengers-error" : undefined}
                 disabled={seats <= 1}
                 onClick={() => {
-                  setSeats((s) => Math.max(1, s - 1));
+                  // NaN (invalid restored param) recovers to a valid count.
+                  setSeats((s) => Math.max(1, (Number.isNaN(s) ? 2 : s) - 1));
                   touch("passengers");
                 }}
                 className="grid size-8 place-items-center rounded-2xl border border-line bg-white text-[16px] font-bold leading-6 text-ink disabled:cursor-not-allowed disabled:opacity-40"
@@ -343,14 +399,19 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
                 className="text-[16px] font-semibold leading-[22px] text-ink"
                 aria-live="polite"
               >
-                {seats} {seats === 1 ? "Seat" : "Seats"}
+                {Number.isNaN(seats)
+                  ? "—"
+                  : `${seats} ${seats === 1 ? "Seat" : "Seats"}`}
               </span>
               <button
                 type="button"
                 aria-label="Increase passengers"
+                aria-describedby={seatsError ? "passengers-error" : undefined}
                 disabled={seats >= MAX_PASSENGERS}
                 onClick={() => {
-                  setSeats((s) => Math.min(MAX_PASSENGERS, s + 1));
+                  setSeats((s) =>
+                    Math.min(MAX_PASSENGERS, (Number.isNaN(s) ? 0 : s) + 1)
+                  );
                   touch("passengers");
                 }}
                 className="grid size-8 place-items-center rounded-2xl border border-line bg-white text-[16px] font-bold leading-6 text-ink disabled:cursor-not-allowed disabled:opacity-40"
@@ -359,7 +420,9 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
               </button>
             </div>
             {seatsError ? (
-              <p className={`mt-1 ${ERROR_TEXT}`}>{seatsError}</p>
+              <p id="passengers-error" className={`mt-1 ${ERROR_TEXT}`}>
+                {seatsError}
+              </p>
             ) : (
               <p className="mt-1 text-[11px] font-normal leading-[14px] text-muted">
                 Up to {MAX_PASSENGERS} passengers (temporary limit).
@@ -378,7 +441,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
       <button
         type="button"
         onClick={handleSearch}
-        disabled={submitting}
+        disabled={isPending}
         className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Image src="/icons/search.svg" alt="" width={20} height={20} />
