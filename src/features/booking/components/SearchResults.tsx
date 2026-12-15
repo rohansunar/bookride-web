@@ -49,6 +49,12 @@ export default function SearchResults() {
   const from = searchParams.get("from")?.trim() ?? "";
   const to = searchParams.get("to")?.trim() ?? "";
   const date = searchParams.get("date")?.trim() ?? "";
+  const seatsParam = Number.parseInt(searchParams.get("seats") ?? "", 10);
+  const seatsCount =
+    Number.isInteger(seatsParam) && seatsParam >= 1 ? seatsParam : 0;
+  // Carries the original search params so Home can restore From/To/date/
+  // passengers when the customer chooses to edit and search again.
+  const homeHref = `/home${queryString ? `?${queryString}` : ""}`;
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -56,7 +62,7 @@ export default function SearchResults() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
-              href="/home"
+              href={homeHref}
               aria-label="Back to Home"
               className="grid size-10 place-items-center rounded-full border border-line/60 bg-field p-px"
             >
@@ -109,10 +115,7 @@ export default function SearchResults() {
                 Retry
               </button>
             )}
-            <Link
-              href="/home"
-              className="text-[13px] font-semibold text-brand"
-            >
+            <Link href={homeHref} className="text-[13px] font-semibold text-brand">
               Back to Home
             </Link>
           </div>
@@ -121,16 +124,19 @@ export default function SearchResults() {
         {viewStatus === "done" && routes.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <p className="text-[14px] font-medium leading-5 text-muted">
-              No shared rides found for this route and date.
+              No shared rides found for {from} → {to}
+              {date ? ` on ${formatTravelDate(date)}` : ""}.
             </p>
             <p className="text-[12px] leading-[17px] text-muted/70">
-              Try a different date or route.
+              {seatsCount > 0
+                ? `Your search required at least ${seatsCount} available seat${seatsCount === 1 ? "" : "s"}. Try fewer passengers, a different date, or another route.`
+                : "Try a different date or route."}
             </p>
             <Link
-              href="/home"
-              className="mt-2 text-[13px] font-semibold text-brand"
+              href={homeHref}
+              className="mt-2 rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
             >
-              Back to Home
+              Edit Search
             </Link>
           </div>
         )}

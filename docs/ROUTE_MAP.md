@@ -63,7 +63,8 @@ It wraps the application but is not a separate browser route.
 ### `/book/search` details
 
 - Requires query params `from`, `to`, `date` (YYYY-MM-DD), `seats`. Missing/invalid params show an error state.
-- Fetches `POST {API_BASE_URL}/search-available-routes` in live mode (10s `AbortSignal.timeout`, field-level response validation, generic user-facing errors), or local fixtures in fixture mode (default).
+- Empty state names route/date and required seat count, with an **Edit Search** action → `/home?{from,to,date,seats}` which prefills the Home form (params trusted as text only; locations must match known locations to count as selected). On Home, invalid restored `seats` params are shown honestly (0/9/-3 display + passenger error, malformed → "—" + error) via `parseSeatsParam` — never silently clamped.
+- Fetches `POST {API_BASE_URL}/search-available-routes` in live mode (10s `AbortSignal.timeout`, field-level response validation, generic user-facing errors) — **contract verified live 2026-12-15** — or local fixtures in fixture mode (default). `.env.local` currently sets `NEXT_PUBLIC_WAYO_API_MODE=live`.
 - Env: `NEXT_PUBLIC_WAYO_API_MODE` (`fixture` default | `live`), `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
 - The "Select Seats & Boarding Point" CTA on each ride card links to `/book/seat`.
 - `/book/seat` calls `GET /get-vehicle-seats` with `vehicle_id`, `trip_id`, `from_stop_order`, `to_stop_order`, `travel_date` (from the selected search result, not raw URL params). Verified live response: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows: string[][], from_stop_order, to_stop_order, seats: [{seat_code, booked, total_price}]}}`.

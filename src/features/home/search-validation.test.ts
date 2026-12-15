@@ -3,6 +3,7 @@ import {
   ALL_TOUCHED,
   EMPTY_TOUCHED,
   locationError,
+  parseSeatsParam,
   passengersError,
   travelDateError,
   validateSearchForm,
@@ -14,6 +15,7 @@ import {
   todayLocal,
 } from "@/src/lib/utils/date";
 import { MAX_PASSENGERS } from "@/src/features/booking/search-request";
+import { buildSearchRequest } from "@/src/features/booking/search-request";
 
 const validValues: SearchFormValues = {
   from: "Darjeeling",
@@ -105,6 +107,48 @@ describe("validateSearchForm", () => {
   it("clears the pair error once locations differ", () => {
     const errors = validateSearchForm(validValues);
     expect(errors.to).toBeUndefined();
+  });
+});
+
+describe("buildSearchRequest (independent URL revalidation)", () => {
+  const q = (s: string) => new URLSearchParams(s);
+  it("builds a request from valid params", () => {
+    expect(
+      buildSearchRequest(q("from=A&to=B&date=2026-12-20&seats=2"))
+    ).toEqual({ from: "A", to: "B", travelDate: "2026-12-20", minSeats: 2 });
+  });
+  it("rejects hand-edited invalid params", () => {
+    expect(buildSearchRequest(q("from=&to=B&date=2026-12-20&seats=1"))).toBeNull();
+    expect(buildSearchRequest(q("from=A&to=a&date=2026-12-20&seats=1"))).toBeNull();
+    expect(buildSearchRequest(q("from=A&to=B&date=2026-02-30&seats=1"))).toBeNull();
+    expect(buildSearchRequest(q("from=A&to=B&date=2026-12-20&seats=0"))).toBeNull();
+    expect(buildSearchRequest(q("from=A&to=B&date=2026-12-20&seats=9"))).toBeNull();
+    expect(buildSearchRequest(q("from=A&to=B&date=2026-12-20&seats=abc"))).toBeNull();
+    // Non-integer strings must not be silently truncated by parseInt.
+    expect(buildSearchRequest(q("from=A&to=B&date=2026-12-20&seats=2.9"))).toBeNull();
+    expect(buildSearchRequest(q("from=A&to=B&date=2026-12-20&seats=3abc"))).toBeNull();
+  });
+});
+
+describe("parseSeatsParam (URL restoration)", () => {
+  it("defaults to 1 when the param is missing", () => {
+    expect(parseSeatsParam(null)).toBe(1);
+  });
+  it("restores valid integers 1..8 as-is", () => {
+    for (const v of ["1", "4", "8"]) expect(parseSeatsParam(v)).toBe(Number(v));
+  });
+  it("preserves out-of-policy integers so validation can flag them", () => {
+    expect(parseSeatsParam("0")).toBe(0);
+    expect(parseSeatsParam("9")).toBe(9);
+    expect(parseSeatsParam("-3")).toBe(-3);
+    expect(passengersError(parseSeatsParam("9"))).toBeDefined();
+    expect(passengersError(parseSeatsParam("0"))).toBeDefined();
+  });
+  it("returns NaN for malformed values", () => {
+    for (const v of ["abc", "3.5", "", "  ", "1e2", "0x10"]) {
+      expect(Number.isNaN(parseSeatsParam(v))).toBe(true);
+      expect(passengersError(parseSeatsParam(v))).toBeDefined();
+    }
   });
 });
 

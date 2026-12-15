@@ -9,9 +9,13 @@ import { addDaysLocal, isRealCalendarDate, todayLocal } from "@/src/lib/utils/da
 
 export const MAX_LOCATION_LENGTH = 80;
 // Configurable advance-booking horizon (days) — pending backend rules.
-export const MAX_ADVANCE_DAYS = Number(
+// Falls back to 365 if the env var is missing or not a finite number.
+const configuredAdvanceDays = Number(
   process.env.NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS ?? "365"
 );
+export const MAX_ADVANCE_DAYS = Number.isFinite(configuredAdvanceDays)
+  ? configuredAdvanceDays
+  : 365;
 
 export interface SearchFormValues {
   from: string;
@@ -50,7 +54,8 @@ export const ALL_TOUCHED: SearchFormTouched = {
   passengers: true,
 };
 
-const isKnownLocation = (value: string) => LOCATIONS.includes(value.trim());
+export const isKnownLocation = (value: string) =>
+  LOCATIONS.includes(value.trim());
 
 // A location is valid only when it was explicitly picked from the
 // suggestion list AND still matches a known location.
@@ -81,6 +86,18 @@ export function passengersError(seats: number): string | undefined {
   if (!Number.isInteger(seats) || seats < 1 || seats > MAX_PASSENGERS)
     return `Please select between 1 and ${MAX_PASSENGERS} seats.`;
   return undefined;
+}
+
+// Parse the `seats` URL param for form restoration.
+// - missing param            -> default 1 (documented policy)
+// - strict integer (any sign)-> kept AS-IS so out-of-policy values like
+//   0, 9, -3 surface a validation error instead of being silently changed
+// - malformed ("3.5", "abc")-> NaN, also a validation error
+export function parseSeatsParam(raw: string | null): number {
+  if (raw === null) return 1;
+  const trimmed = raw.trim();
+  if (!/^-?\d+$/.test(trimmed)) return Number.NaN;
+  return Number(trimmed);
 }
 
 // Whole-form validation — submit-time authoritative. Cross-field rule:

@@ -15,7 +15,10 @@ export function buildSearchRequest(
   const from = params.get("from")?.trim() ?? "";
   const to = params.get("to")?.trim() ?? "";
   const travelDate = params.get("date")?.trim() ?? "";
-  const minSeats = Number.parseInt(params.get("seats") ?? "", 10);
+  // Strict integer parse — parseInt would silently accept "2.9"->2 and
+  // "3abc"->3, bypassing the integer-only passenger policy.
+  const seatsRaw = params.get("seats")?.trim() ?? "";
+  const minSeats = /^-?\d+$/.test(seatsRaw) ? Number(seatsRaw) : Number.NaN;
 
   if (
     !from ||
