@@ -47,8 +47,8 @@ It wraps the application but is not a separate browser route.
 
 - Post-login customer Home per product decision; **not protected yet** — no auth mechanism exists.
 - Shared Cab search submits to `/book/search?from=&to=&date=&seats=`. **No pickup field is collected or sent** — pickup selection moved to a post-seat-selection step (`/book/pickup`).
-- Search validation: From/To must match the fixture location list (case-insensitive, must differ); travel date must be `YYYY-MM-DD` and not past (input `min` = today + submit check); seats 1–8 (UI cap).
-- From/To autocomplete uses **temporary fixture locations** (`src/features/home/mock-data.ts`) — not backend data; only values from that list can be submitted. A locations API is required to make this production-ready.
+- Search validation (Home form, hybrid timing — see `search-validation.ts`): From/To must be **explicitly picked from suggestions** — typed-but-unselected text shows an error on blur and is rejected at submit; locations must match the fixture list and differ; travel date must be a real calendar date (`YYYY-MM-DD`, no Feb 30), today-or-future, within `NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS` (default 365); seats integer 1–8 (`MAX_PASSENGERS`, temporary UI policy). Errors appear on blur/change once touched and all at once on submit; `buildSearchRequest` revalidates independently on `/book/search`. Unit tests: `npm test` (vitest).
+- From/To autocomplete uses **temporary fixture locations** (`src/features/home/mock-data.ts` → `LOCATION_OPTIONS` `{id, name}`) — not backend data; only picked suggestions can be submitted. A locations API must supply canonical ids + names to replace fixtures.
 - Private Cab CTA navigates to `/book/private` (Coming Soon screen). It performs **no API calls** and shows no results.
 - Booking flow: `/book/search` → ride card CTA → `/book/seat?…&trip_id=&vehicle_id=&from_stop_order=&to_stop_order=` → seat map (real `get-vehicle-seats` data) → seat + boarding/drop-off selection (demo stops) → `/book/details` → `/book/summary` (demo preview). `/book/pickup` remains a blocked placeholder.
 - Bottom nav: Home → `/home` and Bookings → `/bookings` are enabled (Bookings stays active on `/bookings/track`); Boarding and Profile are visibly disabled placeholders (`aria-disabled` + reduced opacity, no navigation).
@@ -56,7 +56,8 @@ It wraps the application but is not a separate browser route.
 ### `/book/search` details
 
 - Requires query params `from`, `to`, `date` (YYYY-MM-DD), `seats`. Missing/invalid params show an error state.
-- Fetches `POST {API_BASE_URL}/search-available-routes` in live mode, or local fixtures in fixture mode (default).
+- Empty state names route/date and required seat count, with an **Edit Search** action → `/home?{from,to,date,seats}` which prefills the Home form (params trusted as text only; locations must match known locations to count as selected). On Home, invalid restored `seats` params are shown honestly (0/9/-3 display + passenger error, malformed → "—" + error) via `parseSeatsParam` — never silently clamped.
+- Fetches `POST {API_BASE_URL}/search-available-routes` in live mode (10s `AbortSignal.timeout`, field-level response validation, generic user-facing errors) — **contract verified live 2026-12-15** — or local fixtures in fixture mode (default). `.env.local` currently sets `NEXT_PUBLIC_WAYO_API_MODE=live`.
 - Env: `NEXT_PUBLIC_WAYO_API_MODE` (`fixture` default | `live`), `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
 - The "Select Seats & Boarding Point" CTA on each ride card links to `/book/seat`.
 - `/book/seat` calls `GET /get-vehicle-seats` with `vehicle_id`, `trip_id`, `from_stop_order`, `to_stop_order`, `travel_date` (from the selected search result, not raw URL params). Verified live response: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows: string[][], from_stop_order, to_stop_order, seats: [{seat_code, booked, total_price}]}}`.

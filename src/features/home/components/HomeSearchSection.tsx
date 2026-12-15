@@ -62,7 +62,9 @@ export default function HomeSearchSection() {
       </div>
 
       <Suspense>
-        <RouteSearchCard mode={mode} />
+        {/* key remounts the form on mode switch so validation state never
+            leaks between Shared and Private modes. */}
+        <RouteSearchCard key={mode} mode={mode} />
       </Suspense>
       <PopularRoutes mode={mode} />
     </div>

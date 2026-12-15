@@ -25,4 +25,61 @@
 - Bottom nav keeps all four items visible: Home and Bookings are enabled links; Boarding and Profile render visibly disabled (`aria-disabled`, `opacity-50`, `cursor-not-allowed`, "Coming soon" tooltip) and never navigate.
 - Home search validation: travel date must be `YYYY-MM-DD` and not in the past (`min` attribute + submit check against local today); seats capped at 8 (UI sanity limit pending backend passenger rules). `buildSearchRequest` also rejects malformed dates.
 - Missing/invalid booking-context screens across `/book/details`, `/book/summary`, `/book/payment-confirmation` and `/bookings/track` share the `NoticeState` component (`src/components/shared/`) for consistent wording, spacing and link styling.
+
+## 2026-12-14 — Home page validation & security hardening
+
+- **Location selection is explicit**: From/To count as chosen only when picked from the suggestion list (`fromSelected`/`toSelected` flags). Any manual edit clears the flag; typed-but-unselected text is rejected at submit with an inline hint. Suggestions come from `LOCATION_OPTIONS` (`{id, name}`) in `mock-data.ts` — fixture ids are placeholders for a future locations API that must supply canonical ids + names. Empty suggestion lists show a "No matching locations" status; inputs are capped at 80 chars.
+- **Strict date validation**: `isRealCalendarDate` (`src/lib/utils/date.ts`) rejects impossible dates (e.g. Feb 30) using local-time construction — no UTC shift. Today-or-future enforced via local `todayLocal()`; `min` attribute set; validated on change AND before navigation. Max advance booking is configurable via `NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS` (default 365) pending backend rules.
+- **Passenger count**: `MAX_PASSENGERS = 8` in `search-request.ts` is a temporary frontend policy pending backend confirmation. Stepper disables at bounds; revalidated before navigation. `seats` maps to API `minSeats` (availability filter), not a booking count.
+- **`buildSearchRequest` independently revalidates** hand-edited `/book/search` URLs: non-empty distinct locations, real calendar date, seats integer 1–8.
+- **Booking modes**: only Shared/Private exist. Private Cab CTA is labelled "Private Cab — Coming Soon" and navigates only to the `/book/private` preview — no private search flow. `RouteSearchCard` remounts on mode switch (`key={mode}`) so validation state never leaks.
+- **Submission safety**: `submitting` flag blocks duplicate navigation; params go through `URLSearchParams` (proper encoding); no PII/credentials in URLs.
+- **API hardening**: both live clients use `AbortSignal.timeout(10s)` with a distinct "Request timed out" error; existing field-level response validation retained; errors never expose server internals; fixture/live modes unchanged. No auth mechanism added — none documented.
+- **Home content honesty**: Popular Routes cards carry a "Demo" badge (illustrative fares/counts, not live availability); avatar alt text no longer implies a real identity; the header bookings icon links to `/bookings`.
+- Client-side validation is UX only — **backend remains authoritative** for all booking rules.
+
+## 2026-12-14 — Hybrid form validation (Home search)
+
+- Validation split into three layers: pure helpers (`src/features/home/search-validation.ts` — per-field + cross-field + whole-form, framework-free and unit-tested), the React component (touched/submitted state + display timing), and `buildSearchRequest` (independent revalidation of URL params — never trusts the form).
+- **Timing**: location errors appear on blur (typing alone doesn't mark touched — the amber "select a suggestion" hint covers in-progress typing; once touched, errors update live on change and clear immediately when corrected). Date/passenger fields mark touched on change. Submit marks ALL fields touched and revalidates everything before navigation.
+- **No validation library added** — the rule set is small, cross-field logic is trivial, and the helpers are pure functions already unit-tested with vitest (15 tests, `npm test`, `vitest.config.ts` added). Zod/RHF would add bundle weight without benefit at this scale; revisit if forms grow.
+- Accessibility: `aria-invalid` + `aria-describedby` link inputs to error messages; errors use consistent red styling near their fields; no errors on initial load; `role="alert"`-style submit feedback via visible errors; autocomplete keyboard nav preserved.
+- Interactive states verified via CDP-driven headless Chrome (initial, submit-errors, blur-error, date-error, seats-max, valid→navigation).
+
+## 2026-12-15 — Live Supabase integration verified
+
+- `.env.local` created (gitignored via `.env*`) with `NEXT_PUBLIC_WAYO_API_MODE=live` + the documented functions base URL. Only public `NEXT_PUBLIC_*` config; no secrets in browser code.
+- **`POST /search-available-routes` verified live**: request `{from,to,travelDate,minSeats}` → `{routes:[{trip_id,operator_id,operator_name,vehicle_id,vehicle_name,plate_no,trip_origin,trip_destination,trip_departs_at,trip_arrives_at,from_stop_order,to_stop_order,travel_date,travel_time_minutes,available_seat_count}]}`. End-to-end UI test returned a real route (Darjeeling→Siliguri, "Swift Desire"/"Himalayan Valley Travels"); unsupported city pairs return an honest empty state.
+- **No customer-facing locations endpoint is documented or verified** — autocomplete remains on fixture `LOCATION_OPTIONS`. Required future contract: function returning active locations with canonical `id` + display `name` (shape already matches `LocationOption`). Do not substitute the operator stops API.
+- `get-vehicle-seats` live call with fixture IDs correctly errors — real seat data requires real `trip_id`/`vehicle_id` from live search results (already the flow).
+
+## 2026-12-15 — Search retry & no-results UX fixes
+
+- **Root cause of stuck Search button**: `submitting` was a `useState` flag set before `router.push`; Next.js App Router preserves client state when restoring a page via back/forward navigation, so the flag stayed `true` forever. Fixed by replacing it with `useTransition`'s `isPending` — tied to the navigation lifecycle, it resets when navigation commits and is `false` when the page state is later restored.
+- Home `RouteSearchCard` now prefills From/To/date/seats from URL params on mount (`/home?from=…&to=…&date=…&seats=…`). Prefilled locations count as selected only if they match a known fixture location (`isKnownLocation` exported from `search-validation.ts`). Preserved component state still covers back/forward returns; params cover fresh mounts (e.g. "Edit Search").
+- `/book/search` empty state now names the route/date, states the required seat count ("at least N available seats"), and offers an **Edit Search** action linking to `/home?{original params}`. The backend response has no field distinguishing "no routes" from "no routes with enough seats" — the copy covers both without inventing availability. Header back arrow and error-state link also carry the params.
+- Verified via CDP journey (live mode): seats=8 → honest empty state → Edit Search restores all values → seats=2 → real results ("Swift Desire", 4 seats left) → browser Back → button enabled, values preserved → resubmit works. Network failure (CDP `Fetch.failRequest`) and malformed JSON (`Fetch.fulfillRequest`) both show the error state; Retry recovers. `seats` param still maps to backend `minSeats` only — never auto-reduced.
+
+## 2026-12-15 — Guaranteed Home search-state restoration
+
+- On valid Shared Cab submit, `window.history.replaceState` rewrites the `/home` history entry to `/home?from&to&date&seats` before `router.push` to results (Next.js native History API integration — verified: `history.length` grows by exactly 1, zero `/home` RSC/document requests, no duplicate entries). Browser Back therefore always lands on a param-carrying URL, so the form restores **even if the page segment remounts** instead of being state-preserved. URL-only; no localStorage/sessionStorage.
+- Restoration touched-state is per-field: initial `touched` is computed by running `validateSearchForm` on the restored values — only fields that actually fail show errors. Valid restores are silent; fresh `/home` (no params) stays clean; incomplete params (e.g. `?from=` only) flag just the missing field.
+- Prefilled locations count as selected only via `isKnownLocation`; seats params outside 1–8 fall back to 1 (never silently kept out-of-policy); date param used as-is so invalid dates surface validation errors rather than being silently replaced.
+- All `/book/search` exit links (Edit Search, header back, error state) carry the same params.
+
+## 2026-12-15 — Production-readiness audit fixes
+
+- **Invalid `seats` URL param no longer silently clamps**: `parseSeatsParam` (pure, in `search-validation.ts`) preserves explicit integers as-is (0, 9, -3 → validation error shown, value displayed honestly) and returns `NaN` for malformed values ("3.5", "abc" → "—" display + error). Missing param still defaults to 1. Steppers recover `NaN` to a valid count. Verified live: `seats=9`→"9 Seats"+error, `seats=abc`→"—"+error, `seats=3`→clean.
+- Passenger error now associated via `aria-describedby="passengers-error"` on both stepper buttons.
+- New `src/lib/api/search.test.ts`: 7 unit tests with mocked fetch — contract payload, success, empty, non-2xx (no server-detail leakage), malformed JSON, invalid structure, network error, timeout mapping. Total suite: 28 tests.
+- Audit evidence: CWV measured on dev server (LCP/FCP ≈1.2s, CLS 0 — dev-mode numbers, production expected better); a11y probe clean (labels, combobox semantics, describedby resolution, nav disabled states); live API matrix re-verified incl. real 10s timeout→error (~14s observed). Cross-browser: Chromium only — Safari remote automation disabled on this machine; mobile browsers untested.
+
+## 2026-12-15 — Devil's-advocate review fixes
+
+- `buildSearchRequest` now strict-parses `seats` (`/^-?\d+$/`) — `parseInt` previously accepted `2.9`→2 and `3abc`→3, bypassing the integer-only policy on hand-edited `/book/search` URLs. Verified live: both now rejected.
+- `MAX_ADVANCE_DAYS` falls back to 365 when the env var is non-numeric (previously `NaN` silently disabled the advance-window check).
+- Keyboard focus indicator restored on location/date inputs (`focus-visible` brand outline) — `outline-none` had removed all focus visibility.
+- Autocomplete opposite-endpoint exclusion is now case-insensitive.
+- `.gitignore` now excludes root-level `/*.png` verification screenshots.
+- Production CWV (`next start`, localhost): LCP 180ms, FCP 180ms, CLS 0.052, TTFB ~26ms, 233KB transfer / 24 requests — single local run, not field data.
 - `/book/pickup` remains a blocked placeholder, unreachable via the normal UI. A `seat` query param is not accepted as proof of seat selection.

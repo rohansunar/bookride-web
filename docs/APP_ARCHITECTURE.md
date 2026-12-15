@@ -75,13 +75,13 @@ The current ZIP contains no implemented feature modules, shared component files,
 
 - `types.ts` — `SearchRoutesRequest`, `RouteResult`, `SearchRoutesResponse` matching `APIs (1).md`.
 - `config.ts` — `API_BASE_URL` (`NEXT_PUBLIC_WAYO_API_BASE_URL`, defaults to the documented Supabase functions URL) and `API_MODE` (`NEXT_PUBLIC_WAYO_API_MODE=live` enables live calls; default `fixture`). Live mode never falls back to fixtures — backend failures surface as errors.
-- `search.ts` — `searchAvailableRoutes()` POSTs to `/search-available-routes`; no auth headers (none documented for this endpoint). Validates every route object field-by-field; malformed responses throw a normalized `SearchApiError`.
-- `seats.ts` — `getVehicleSeats()` GETs `/get-vehicle-seats` with the five documented query params. Response schema verified against a live call: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows, from_stop_order, to_stop_order, seats[{seat_code, booked, total_price}]}}`. Field-level validation; fixture mode returns sample data.
+- `search.ts` — `searchAvailableRoutes()` POSTs to `/search-available-routes`; no auth headers (none documented for this endpoint). 10s `AbortSignal.timeout` (distinct "Request timed out" error via `isTimeoutError`); validates every route object field-by-field; malformed responses throw a normalized `SearchApiError` with generic user-facing messages (no server internals leaked).
+- `seats.ts` — `getVehicleSeats()` GETs `/get-vehicle-seats` with the five documented query params; same 10s timeout and validation style. Response schema verified against a live call: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows, from_stop_order, to_stop_order, seats[{seat_code, booked, total_price}]}}`. Field-level validation; fixture mode returns sample data.
 - `fixtures.ts` — sample Darjeeling→Siliguri route + sample seat map from the API doc/verified response; returns empty/unavailable for other queries.
 
 ### Feature modules
 
-- `src/features/home/` — HomeHeader, HomeSearchSection, RouteSearchCard, PopularRoutes, `mock-data.ts` (**temporary** location list — NOT backend data; replace when a locations API is supplied). Pickup selection was removed from the homepage; it now belongs to the post-seat `/book/pickup` step.
+- `src/features/home/` — HomeHeader (bookings icon → `/bookings`), HomeSearchSection (Shared/Private tabs; remounts search card per mode), RouteSearchCard (hybrid validation — touched/submitted timing over pure helpers), `search-validation.ts` (framework-free field/cross-field/form validators, unit-tested), PopularRoutes (static cards marked "Demo"), `mock-data.ts` (**temporary** `LOCATIONS`/`LOCATION_OPTIONS` — NOT backend data; replace when a locations API supplying canonical ids is supplied). Pickup selection was removed from the homepage; it now belongs to the post-seat `/book/pickup` step.
 - `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, SeatMap, BookingDetails, BookingSummary, PaymentConfirmation, PickupSelection (placeholder), `search-request.ts` (shared query-param → request builder with date/seats validation), `booking-context.ts` (`parseBookingContext` — validated booking params shared by summary/payment/track pages), `mock-booking.ts` (demo stops only — fixtures, never mixed into API types/responses).
 - `src/features/bookings/` — MyBookings, TrackRide, `mock-bookings.ts` (demo bookings only — fixtures, never mixed into API types/responses).
 - `src/components/layout/BottomNav.tsx` — shared customer bottom nav (Home → `/home`, Bookings → `/bookings` active on nested routes; Boarding/Profile placeholders).
@@ -90,7 +90,7 @@ The current ZIP contains no implemented feature modules, shared component files,
 
 ### Known API gaps
 
-- No locations/cities endpoint documented — From/To autocomplete currently uses a **temporary fixture list** (`src/features/home/mock-data.ts`), not backend data.
+- No locations/cities endpoint documented or verified — From/To autocomplete currently uses a **temporary fixture list** (`src/features/home/mock-data.ts` → `LOCATION_OPTIONS`), not backend data. Required contract: active locations with canonical `id` + `name`.
 - Boarding/drop-off stop selection uses demo fixtures (`mockStopsFor` in `mock-booking.ts`) because no customer endpoint lists stop names/IDs — the UI is clearly labelled "Demo stops (mock data)". Real stops integration remains pending the customer stops API contract.
 - `get-vehicle-seats` response schema was verified live (see `seats.ts`) — seat selection and per-seat pricing are functional. No seat-hold/reservation or booking-creation endpoint is documented, so `/book/summary` and `/book/payment-confirmation` are labelled demo states and no payment is processed.
 - No customer bookings list API — `/bookings` renders labelled demo fixtures (`mock-bookings.ts`). No tracking/location/ETA API — `/bookings/track` shows an explicit tracking-unavailable state with no fabricated map/GPS/ETA.
