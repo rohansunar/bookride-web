@@ -101,8 +101,11 @@ function isVehicleSeatsData(value: unknown): value is VehicleSeatsData {
         typeof s === "object" &&
         s !== null &&
         typeof (s as VehicleSeat).seat_code === "string" &&
+        (s as VehicleSeat).seat_code !== "" &&
         typeof (s as VehicleSeat).booked === "boolean" &&
-        typeof (s as VehicleSeat).total_price === "number"
+        typeof (s as VehicleSeat).total_price === "number" &&
+        Number.isFinite((s as VehicleSeat).total_price) &&
+        (s as VehicleSeat).total_price > 0
     )
   );
 }

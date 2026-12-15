@@ -49,6 +49,10 @@ export default function SeatSelection() {
   const query = useQuery({
     queryKey: ["customer", "ride-seats", request, tripId],
     enabled: Boolean(request && tripId),
+    // Availability can change while the page is open; refetch on focus so
+    // stale seat data is refreshed (selections are pruned below if seats
+    // became booked).
+    refetchOnWindowFocus: true,
     queryFn: async ({ signal }) => {
       const data = await searchAvailableRoutes(request!, signal);
       const match = data.routes.find((item) => item.trip_id === tripId) ?? null;
@@ -86,9 +90,18 @@ export default function SeatSelection() {
     [selected, seatByCode]
   );
   const totalFare = selectedSeats.reduce((sum, s) => sum + (s?.total_price ?? 0), 0);
-  const minFare = seatsData
-    ? Math.min(...seatsData.seats.map((s) => s.total_price))
+  const availableSeats = useMemo(
+    () => (seatsData?.seats ?? []).filter((s) => !s.booked),
+    [seatsData]
+  );
+  const minFare = availableSeats.length
+    ? Math.min(...availableSeats.map((s) => s.total_price))
     : null;
+  // Bookable seats fewer than the requested passenger count is a dead end:
+  // exact-count selection can never complete, so surface it honestly
+  // instead of leaving an unreachable Continue button.
+  const insufficientSeats =
+    seatsData !== null && availableSeats.length < maxSeats;
 
   const boardingOptions = route ? mockStopsFor(route.trip_origin) : [];
   const dropoffOptions = route ? mockStopsFor(route.trip_destination) : [];
@@ -155,6 +168,18 @@ export default function SeatSelection() {
       return next;
     });
   };
+
+  const ctaLabel = insufficientSeats
+    ? availableSeats.length === 0
+      ? "No seats available"
+      : `Only ${availableSeats.length} seat${availableSeats.length === 1 ? "" : "s"} available`
+    : selected.size === 0
+      ? `Select ${maxSeats} ${maxSeats === 1 ? "seat" : "seats"} to continue`
+      : selected.size < maxSeats
+        ? `Select ${maxSeats - selected.size} more ${
+            maxSeats - selected.size === 1 ? "seat" : "seats"
+          } to continue`
+        : `Continue (${selected.size} ${selected.size === 1 ? "Seat" : "Seats"} • ${inr(totalFare)})`;
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -266,6 +291,19 @@ export default function SeatSelection() {
               onToggle={toggleSeat}
             />
 
+            {insufficientSeats && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center">
+                <p className="text-[13px] font-medium leading-5 text-amber-900">
+                  {availableSeats.length === 0
+                    ? "No seats are available on this ride right now."
+                    : `Only ${availableSeats.length} seat${availableSeats.length === 1 ? "" : "s"} available — fewer than the ${maxSeats} passenger${maxSeats === 1 ? "" : "s"} you requested.`}
+                </p>
+                <p className="mt-1 text-[12px] leading-[17px] text-amber-800">
+                  Go back and reduce the passenger count or choose another ride.
+                </p>
+              </div>
+            )}
+
             {route && (
               <p className="text-center text-[12px] font-normal leading-[17px] text-muted">
                 {route.trip_origin} → {route.trip_destination} •{" "}
@@ -334,13 +372,7 @@ export default function SeatSelection() {
             canContinue ? "bg-brand" : "cursor-not-allowed bg-brand/30"
           }`}
         >
-          {selected.size === 0
-            ? `Select ${maxSeats} ${maxSeats === 1 ? "seat" : "seats"} to continue`
-            : selected.size < maxSeats
-              ? `Select ${maxSeats - selected.size} more ${
-                  maxSeats - selected.size === 1 ? "seat" : "seats"
-                } to continue`
-              : `Continue (${selected.size} ${selected.size === 1 ? "Seat" : "Seats"} • ${inr(totalFare)})`}
+          {ctaLabel}
         </button>
       </footer>
     </div>

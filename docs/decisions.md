@@ -97,3 +97,12 @@
 - "Trips & fares" was removed from the operator menu. Each vehicle row has "Manage stops & fares", which opens `/operator/trips?vehicle_id=…`; stops and fares are then managed per trip.
 - The dashboard's "Trips, stops & fares" quick link still opens the unfiltered trip list.
 - Operator reads and writes use TanStack `useQuery` and `useMutation`.
+
+## 2026-12-15 — Live seat-booking audit & hardening (feature/live-seat-booking)
+
+- `get-vehicle-seats` live endpoint confirmed broken: HTTP 500 `"Unable to retrieve vehicle seat layout."` for every well-formed request (valid and bogus IDs alike, multiple dates). Param validation (400s) works, so the failure is inside backend layout retrieval — root cause needs Edge Function source/logs, not available in this repo. No backend files exist in this repository; no Supabase MCP access.
+- `seats.ts` validation hardened: `seat_code` must be non-empty, `total_price` must be finite and > 0 (previously `NaN`/negative/`Infinity` passed, risking "₹NaN" fares and silent `parseBookingContext` rejection). Empty `seats[]` remains valid at the API layer and is handled by the UI.
+- `SeatSelection` now detects `availableSeats < requested passengers` and shows an explicit shortfall notice + honest CTA label instead of an unreachable Continue. `minFare` is computed over bookable seats only and guards the empty case (previously `Math.min(...[])` → `Infinity` → "Seats from ₹Infinity"). `refetchOnWindowFocus` enabled so availability refreshes when the customer returns to the tab; stale selections are still pruned on data change.
+- New `src/lib/api/seats.test.ts`: 9 tests — contract params, cancellation forwarding, 500 mapping, malformed JSON, missing vehicle wrapper, invalid prices/seat fields, empty seats, malformed `seat_rows`.
+- Booking safety unchanged and documented: selecting a seat does NOT reserve it; no seat-hold/booking/payment endpoints exist — `/book/summary` and `/book/payment-confirmation` remain labelled demo states.
+- Private Cab remains an honest "Coming Soon" page (`PrivateComingSoon`) — no seat flow imposed, no invented vehicle types/pricing.
