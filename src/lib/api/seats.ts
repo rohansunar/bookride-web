@@ -1,13 +1,16 @@
+
 import { API_BASE_URL, API_MODE } from "./config";
 import { vehicleSeatsFixture } from "./fixtures";
-import type { GetVehicleSeatsParams, VehicleSeat, VehicleSeatsData } from "./types";
-import { isTimeoutError, SearchApiError } from "./search";
-
-// 10s ceiling so a hung backend can't leave the UI loading forever.
-const REQUEST_TIMEOUT_MS = 10_000;
+import type {
+  GetVehicleSeatsParams,
+  VehicleSeat,
+  VehicleSeatsData,
+} from "./types";
+import { isTimeoutError, requestSignal, SearchApiError } from "./search";
 
 export async function getVehicleSeats(
-  params: GetVehicleSeatsParams
+  params: GetVehicleSeatsParams,
+  signal?: AbortSignal
 ): Promise<VehicleSeatsData> {
   if (API_MODE === "fixture") {
     try {
@@ -26,15 +29,24 @@ export async function getVehicleSeats(
   });
 
   let response: Response;
+
   try {
-    response = await fetch(`${API_BASE_URL}/get-vehicle-seats?${query}`, {
-      method: "GET",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    response = await fetch(
+      `${API_BASE_URL}/get-vehicle-seats?${query}`,
+      {
+        method: "GET",
+        signal: requestSignal(signal),
+      }
+    );
   } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
     if (isTimeoutError(err)) {
       throw new SearchApiError("Request timed out. Please try again.");
     }
+
     throw new SearchApiError("Network error. Please check your connection.");
   }
 
@@ -43,6 +55,7 @@ export async function getVehicleSeats(
   }
 
   let data: unknown;
+
   try {
     data = await response.json();
   } catch {
@@ -50,17 +63,25 @@ export async function getVehicleSeats(
   }
 
   const vehicle = (data as { vehicle?: unknown })?.vehicle;
+
   if (!isVehicleSeatsData(vehicle)) {
     throw new SearchApiError("Unexpected response from server.");
   }
+
   return vehicle;
 }
 
 function isVehicleSeatsData(value: unknown): value is VehicleSeatsData {
   if (typeof value !== "object" || value === null) return false;
+
   const v = value as Record<string, unknown>;
-  const str = (k: string) => typeof v[k] === "string" && v[k] !== "";
-  const num = (k: string) => typeof v[k] === "number" && Number.isFinite(v[k]);
+
+  const str = (k: string) =>
+    typeof v[k] === "string" && v[k] !== "";
+
+  const num = (k: string) =>
+    typeof v[k] === "number" && Number.isFinite(v[k]);
+
   return (
     str("trip_id") &&
     str("vehicle_id") &&
@@ -70,7 +91,9 @@ function isVehicleSeatsData(value: unknown): value is VehicleSeatsData {
     num("to_stop_order") &&
     Array.isArray(v.seat_rows) &&
     v.seat_rows.every(
-      (row) => Array.isArray(row) && row.every((c) => typeof c === "string")
+      (row) =>
+        Array.isArray(row) &&
+        row.every((c) => typeof c === "string")
     ) &&
     Array.isArray(v.seats) &&
     v.seats.every(

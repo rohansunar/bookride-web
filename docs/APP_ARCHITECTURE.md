@@ -4,6 +4,8 @@
 
 This document records the verified frontend architecture and the planned architectural direction for WAYO.
 
+Client API reads use TanStack Query v5. Operator writes use `useMutation` through `useOperatorMutation`, which invalidates all `["operator"]` queries after a successful save. The root layout mounts a shared `QueryClientProvider` with bounded retries and a short stale time. Query functions pass TanStack's `AbortSignal` to network requests so obsolete customer searches and operator reads can be canceled. Operator query keys and reusable fetchers are defined in `src/features/operator/queries.ts`; customer route search and seat availability use query keys scoped to their search parameters.
+
 It must distinguish the current starter implementation from future architecture.
 
 Do not treat proposed folders, features, routes or integrations as existing code.
@@ -45,15 +47,26 @@ wayo-frontend/
 │   ├── images/
 │   └── icons/
 └── src/
-    └── app/
-        ├── (public)/
-        │   └── page.tsx
-        ├── favicon.ico
-        ├── globals.css
-        └── layout.tsx
+    ├── app/
+    │   ├── (public)/
+    │   ├── (customer)/
+    │   ├── (operator-auth)/
+    │   ├── (operator)/
+    │   ├── favicon.ico
+    │   ├── globals.css
+    │   └── layout.tsx
+    ├── components/
+    ├── features/
+    │   ├── booking/
+    │   ├── home/
+    │   └── operator/
+    └── lib/
+        ├── api/
+        ├── supabase/
+        └── utils/
 ```
 
-The current ZIP contains no implemented feature modules, shared component files, API client, custom hooks or shared application types.
+The current source contains customer feature modules and the operator feature module described below. Other planned areas remain unimplemented unless listed in the route inventory.
 
 ## 4. Current Implementation Status
 
@@ -70,6 +83,11 @@ The current ZIP contains no implemented feature modules, shared component files,
 - `/bookings` — `src/app/(customer)/bookings/page.tsx`: My Bookings (Figma `1:502`). Upcoming/Completed/Cancelled tabs over demo booking fixtures (`src/features/bookings/mock-bookings.ts` — `DEMO_BOOKINGS`, labelled demo IDs, no bookings API). Card actions deep-link into `/bookings/track` and `/book/summary` via `demoBookingQuery()`.
 - `/bookings/track` — `src/app/(customer)/bookings/track/page.tsx`: Track Ride (Figma `1:419`) in honest demo state — boarding-pass placeholder (no QR until a real booking exists), operator/vehicle/seat card, static itinerary, explicit "tracking unavailable" banner. No map, GPS, driver location, ETA or progress is fabricated.
 - `/book/pickup` — `src/app/(customer)/book/pickup/page.tsx`: blocked placeholder page, unreachable via normal UI (superseded by boarding/drop-off fields on `/book/seat`).
+- `/operator/login` and `/operator/auth/callback` — Supabase Google OAuth entry and server-side callback, which exchanges the code, provisions the operator through `provision_current_user_operator`, and refreshes the session.
+- `/operator/dashboard` — vehicle count and future booking count.
+- `/operator/vehicles` — operator vehicle CRUD.
+- `/operator/trips` — one-time and recurring trip schedule CRUD. It has no menu item; each vehicle opens it as `/operator/trips?vehicle_id=…`.
+- `/operator/trips/[tripId]` — ordered trip stops and per-seat stop-pair fare CRUD.
 
 ### API layer (`src/lib/api/`)
 
@@ -78,6 +96,19 @@ The current ZIP contains no implemented feature modules, shared component files,
 - `search.ts` — `searchAvailableRoutes()` POSTs to `/search-available-routes`; no auth headers (none documented for this endpoint). 10s `AbortSignal.timeout` (distinct "Request timed out" error via `isTimeoutError`); validates every route object field-by-field; malformed responses throw a normalized `SearchApiError` with generic user-facing messages (no server internals leaked).
 - `seats.ts` — `getVehicleSeats()` GETs `/get-vehicle-seats` with the five documented query params; same 10s timeout and validation style. Response schema verified against a live call: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows, from_stop_order, to_stop_order, seats[{seat_code, booked, total_price}]}}`. Field-level validation; fixture mode returns sample data.
 - `fixtures.ts` — sample Darjeeling→Siliguri route + sample seat map from the API doc/verified response; returns empty/unavailable for other queries.
+- `src/lib/supabase/browser.ts`, `server.ts`, and `proxy.ts` — Supabase SSR clients use cookie-based session storage and the `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` settings, matching `car-seat-booking`.
+- `src/proxy.ts` refreshes sessions and redirects unauthenticated `/operator/*` requests to `/operator/login`; the login and callback routes remain public.
+- `src/features/operator/api.ts` — typed operator Edge Function requests and read-only location/layout catalog queries.
+
+### Operator API contracts
+
+- `operator-vehicles`: `GET` list; `POST` create; `PATCH`/`DELETE` with `vehicle_id`. Vehicle create/update fields are `plate_no`, `vehicle_layout_id`, and optional `status` (`draft` or `pending`).
+- `operator-trips`: `GET` by `vehicle_id`; `POST` with `vehicle_id`, `departs_at`, `arrives_at`, `operating_days`, and `time_zone`; `PATCH`/`DELETE` with `trip_id`. One-time trips use timestamps and null `operating_days`; weekly trips use null timestamps and unique ISO weekdays 1–7.
+- `operator-trip-stops`: `GET` with `vehicle_id` and `trip_id`; `POST` with those IDs plus `location_id` and the applicable timestamp or time fields; `PATCH`/`DELETE` also use `stop_id`. The backend appends new stops and permits deletion of the final stop only.
+- `operator-trip-fares`: `GET` with vehicle/trip IDs returns the seat fare grid; `POST` creates a price; `PATCH` updates a price; `DELETE` removes it. Fare writes identify a seat and a `from_stop_order`/`to_stop_order` pair.
+- `operator-vehicle-bookings`: paginated `GET` by `vehicle_id`, `limit`, and `offset`. The dashboard counts future `service_date` values for all pages, comparing in `Asia/Kolkata`.
+- `locations` and `vehicle_layouts` are read through the authenticated Supabase Data API because no operator catalog Edge Functions are present. Location reads follow the supplied RLS policy. Layouts are shared catalog data, and the supplied schema does not enable RLS for that table; the project must grant the required Data API read access.
+- The supplied `platform-admin-dashboard` is not used for operator counts because it is platform-admin scoped.
 
 ### Feature modules
 
@@ -301,13 +332,7 @@ The data fetching, caching and shared-state strategy remains to be confirmed.
 
 The Figma inventory includes a Login screen and customer/operator experiences.
 
-The following are not established by the frontend source:
-- Authentication transport.
-- Session persistence.
-- Role model.
-- Driver login policy.
-- Route access rules.
-- Operator permission details.
+The operator workspace uses Supabase Auth Google OAuth and an SSR cookie-based browser client. Supabase Edge Functions validate bearer JWTs and active operator membership/permissions. The operator shell redirects users without a session to `/operator/login`; the shell does not replace backend authorization. Customer authentication, driver login policy, and customer route access remain unimplemented.
 
 Frontend route handling is not sufficient authorization. The backend must validate the authenticated identity and permissions for protected operations.
 

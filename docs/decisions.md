@@ -83,3 +83,17 @@
 - `.gitignore` now excludes root-level `/*.png` verification screenshots.
 - Production CWV (`next start`, localhost): LCP 180ms, FCP 180ms, CLS 0.052, TTFB ~26ms, 233KB transfer / 24 requests — single local run, not field data.
 - `/book/pickup` remains a blocked placeholder, unreachable via the normal UI. A `seat` query param is not accepted as proof of seat selection.
+
+## 2026-12-13 — Operator workspace
+
+- Operator routes use `/operator/login`, `/operator/auth/callback`, `/operator/dashboard`, `/operator/vehicles`, `/operator/trips`, and `/operator/trips/[tripId]`.
+- Google OAuth follows the `car-seat-booking` Supabase SSR flow: server callback exchanges the code, calls `provision_current_user_operator`, and refreshes the session so the operator claim is present. Browser/server/proxy clients use `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Add the local site and `/operator/auth/callback` URL to the Supabase Auth redirect allowlist. Edge Function JWT and operator permission checks remain authoritative.
+- Operator writes use the supplied `operator-vehicles`, `operator-trips`, `operator-trip-stops`, and `operator-trip-fares` contracts. The dashboard counts future service dates by paging through `operator-vehicle-bookings` for each vehicle; `service_date` is compared in `Asia/Kolkata`.
+- Location and vehicle-layout pickers read the Supabase Data API catalogs. Locations are constrained by `locations_select` RLS. `vehicle_layouts` currently has no RLS policy in the supplied schema and only contains shared layout definitions; access still depends on the project's Data API grants.
+- Figma screens were not accessible through the available browser tool; the operator UI follows the existing WAYO frontend styles and responsive conventions pending visual review.
+
+## 2026-12-14 — Stops and fares are reached from Vehicles
+
+- "Trips & fares" was removed from the operator menu. Each vehicle row has "Manage stops & fares", which opens `/operator/trips?vehicle_id=…`; stops and fares are then managed per trip.
+- The dashboard's "Trips, stops & fares" quick link still opens the unfiltered trip list.
+- Operator reads and writes use TanStack `useQuery` and `useMutation`.

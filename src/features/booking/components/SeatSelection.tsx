@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { searchAvailableRoutes } from "@/src/lib/api/search";
 import { getVehicleSeats } from "@/src/lib/api/seats";
-import type { RouteResult, VehicleSeatsData } from "@/src/lib/api/types";
+import type { VehicleSeatsData } from "@/src/lib/api/types";
 import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
 import { mockStopsFor } from "../mock-booking";
 import { buildSearchRequest } from "../search-request";
@@ -34,13 +35,9 @@ function inr(amount: number) {
 export default function SeatSelection() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<Status>("loading");
-  const [route, setRoute] = useState<RouteResult | null>(null);
-  const [seatsData, setSeatsData] = useState<VehicleSeatsData | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [boarding, setBoarding] = useState("");
   const [dropoff, setDropoff] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
 
   const queryString = searchParams.toString();
   const request = useMemo(
@@ -49,49 +46,29 @@ export default function SeatSelection() {
   );
   const tripId = searchParams.get("trip_id")?.trim() ?? "";
   const backHref = resultsHref(new URLSearchParams(queryString));
-  const viewStatus: Status = request && tripId ? status : "error";
+  const query = useQuery({
+    queryKey: ["customer", "ride-seats", request, tripId],
+    enabled: Boolean(request && tripId),
+    queryFn: async ({ signal }) => {
+      const data = await searchAvailableRoutes(request!, signal);
+      const match = data.routes.find((item) => item.trip_id === tripId) ?? null;
+      if (!match) return { route: null, seatsData: null };
+      const seatsData = await getVehicleSeats({ vehicle_id: match.vehicle_id, trip_id: match.trip_id, from_stop_order: match.from_stop_order, to_stop_order: match.to_stop_order, travel_date: match.travel_date }, signal);
+      return { route: match, seatsData };
+    },
+  });
+  const route = query.data?.route ?? null;
+  const seatsData = query.data?.seatsData ?? null;
+  const viewStatus: Status = !request || !tripId ? "error" : query.isPending ? "loading" : query.isError ? "error" : "done";
 
   // `seats` URL param = requested passenger count; the search API field
   // is `minSeats` (minimum available seats). Exact-count selection is
   // enforced in canContinue below.
   const maxSeats = request?.minSeats ?? 1;
 
-  useEffect(() => {
-    let cancelled = false;
-    const run = async () => {
-      if (!request || !tripId) return;
-      try {
-        const data = await searchAvailableRoutes(request);
-        const match = data.routes.find((r) => r.trip_id === tripId);
-        if (!match) {
-          if (!cancelled) {
-            setRoute(null);
-            setStatus("done");
-          }
-          return;
-        }
-        const seats = await getVehicleSeats({
-          vehicle_id: match.vehicle_id,
-          trip_id: match.trip_id,
-          from_stop_order: match.from_stop_order,
-          to_stop_order: match.to_stop_order,
-          travel_date: match.travel_date,
-        });
-        if (!cancelled) {
-          setRoute(match);
-          setSeatsData(seats);
-          setStatus("done");
-        }
-      } catch {
-        if (!cancelled) setStatus("error");
-      }
-    };
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, [request, tripId, retryCount]);
-
+  // Fetching/loading/error/retry is owned by React Query (`query` above).
+  // The render-phase reset below clears seat/stop selections whenever the
+  // resolved trip changes — e.g. after a cache refresh returns new data.
   const [prevTripId, setPrevTripId] = useState<string | null>(null);
   if (route && route.trip_id !== prevTripId) {
     setPrevTripId(route.trip_id);
@@ -228,8 +205,7 @@ export default function SeatSelection() {
               <button
                 type="button"
                 onClick={() => {
-                  setStatus("loading");
-                  setRetryCount((c) => c + 1);
+                  void query.refetch();
                 }}
                 className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
               >
