@@ -27,6 +27,7 @@ function LocationField({
   value,
   selected,
   error,
+  placeholder,
   onChange,
   onSelect,
   onBlurField,
@@ -37,6 +38,7 @@ function LocationField({
   value: string;
   selected: boolean;
   error?: string;
+  placeholder: string;
   onChange: (value: string) => void;
   onSelect: (option: LocationOption) => void;
   onBlurField: () => void;
@@ -110,7 +112,7 @@ function LocationField({
             onBlurField();
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Location"
+          placeholder={placeholder}
           aria-label={label}
           role="combobox"
           aria-expanded={open && suggestions.length > 0}
@@ -294,6 +296,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
           value={from}
           selected={fromSelected}
           error={fromError}
+          placeholder="Enter pickup location"
           onChange={(v) => {
             setFrom(v);
             setFromSelected(false);
@@ -317,6 +320,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
           value={to}
           selected={toSelected}
           error={toError}
+          placeholder="Where do you want to go?"
           onChange={(v) => {
             setTo(v);
             setToSelected(false);

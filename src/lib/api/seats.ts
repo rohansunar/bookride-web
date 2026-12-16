@@ -1,5 +1,5 @@
 
-import { API_BASE_URL, API_MODE } from "./config";
+import { API_BASE_URL, API_MODE, FIXTURE_MODE_ALLOWED } from "./config";
 import { vehicleSeatsFixture } from "./fixtures";
 import type {
   GetVehicleSeatsParams,
@@ -13,6 +13,13 @@ export async function getVehicleSeats(
   signal?: AbortSignal
 ): Promise<VehicleSeatsData> {
   if (API_MODE === "fixture") {
+    // Fixture responses are test-only — never return mock data in a
+    // real application runtime.
+    if (!FIXTURE_MODE_ALLOWED) {
+      throw new SearchApiError(
+        "Fixture mode is only available in automated tests."
+      );
+    }
     try {
       return vehicleSeatsFixture(params);
     } catch {

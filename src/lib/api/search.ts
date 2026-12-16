@@ -1,5 +1,5 @@
 
-import { API_BASE_URL, API_MODE } from "./config";
+import { API_BASE_URL, API_MODE, FIXTURE_MODE_ALLOWED } from "./config";
 import { searchRoutesFixture } from "./fixtures";
 import type {
   RouteResult,
@@ -55,6 +55,13 @@ export async function searchAvailableRoutes(
   signal?: AbortSignal
 ): Promise<SearchRoutesResponse> {
   if (API_MODE === "fixture") {
+    // Fixture responses are test-only. Outside automated tests this is a
+    // configuration error — never silently return mock data.
+    if (!FIXTURE_MODE_ALLOWED) {
+      throw new SearchApiError(
+        "Fixture mode is only available in automated tests."
+      );
+    }
     return searchRoutesFixture(request);
   }
 
