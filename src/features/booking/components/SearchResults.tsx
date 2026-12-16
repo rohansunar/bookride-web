@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { searchAvailableRoutes } from "@/src/lib/api/search";
 import { formatTravelDate } from "@/src/lib/utils/format";
@@ -60,15 +59,7 @@ export default function SearchResults() {
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="sticky top-0 z-10 border-b border-line/80 bg-white/95 px-4 pb-[15px] pt-3.5 backdrop-blur">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link
-              href={homeHref}
-              aria-label="Back to Home"
-              className="grid size-10 place-items-center rounded-full border border-line/60 bg-field p-px"
-            >
-              <Image src="/icons/arrow-left.svg" alt="" width={20} height={20} />
-            </Link>
-            <div className="flex flex-col">
+          <div className="flex flex-col">
               <h1 className="text-[16px] font-semibold leading-[22px] text-ink">
                 {from} → {to}
               </h1>
@@ -79,7 +70,6 @@ export default function SearchResults() {
               </p>
             </div>
           </div>
-        </div>
       </header>
 
       <main className="flex flex-1 flex-col gap-4 px-4 pb-[133px] pt-5">
@@ -109,9 +99,6 @@ export default function SearchResults() {
                 Retry
               </button>
             )}
-            <Link href={homeHref} className="text-[13px] font-semibold text-brand">
-              Back to Home
-            </Link>
           </div>
         )}
 
