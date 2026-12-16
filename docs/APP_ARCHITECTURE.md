@@ -80,6 +80,7 @@ The current source contains customer feature modules and the operator feature mo
 - `/book/pickup` — `src/app/(customer)/book/pickup/page.tsx`: blocked placeholder page, unreachable via normal UI (superseded by boarding/drop-off fields on `/book/seat`).
 - `/operator/login` and `/operator/auth/callback` — Supabase Google OAuth entry and server-side callback, which exchanges the code, provisions the operator through `provision_current_user_operator`, and refreshes the session.
 - `/operator/dashboard` — vehicle count and future booking count.
+- `/operator/bookings` — booking data combined across operator vehicles with date and payment status filters, ten-row pagination, and submitted payment review actions. The dashboard shows the same list.
 - `/operator/vehicles` — operator vehicle CRUD.
 - `/operator/trips` — one-time and recurring trip schedule CRUD. It has no menu item; each vehicle opens it as `/operator/trips?vehicle_id=…`.
 - `/operator/trips/[tripId]` — ordered trip stops and per-seat stop-pair fare CRUD.
@@ -98,10 +99,10 @@ The current source contains customer feature modules and the operator feature mo
 ### Operator API contracts
 
 - `operator-vehicles`: `GET` list; `POST` create; `PATCH`/`DELETE` with `vehicle_id`. Vehicle create/update fields are `plate_no`, `vehicle_layout_id`, and optional `status` (`draft` or `pending`).
-- `operator-trips`: `GET` by `vehicle_id`; `POST` with `vehicle_id`, `departs_at`, `arrives_at`, `operating_days`, and `time_zone`; `PATCH`/`DELETE` with `trip_id`. One-time trips use timestamps and null `operating_days`; weekly trips use null timestamps and unique ISO weekdays 1–7.
+- `operator-trips`: `GET` by `vehicle_id`; `POST` with `vehicle_id`, `operating_days`, and `time_zone`; `PATCH`/`DELETE` with `trip_id`. Trip rows do not store departure or arrival timestamps. One-time trips use null `operating_days`; their stop timestamps are entered in trip stops. Weekly trips use unique ISO weekdays 1–7 and stop-local times.
 - `operator-trip-stops`: `GET` with `vehicle_id` and `trip_id`; `POST` with those IDs plus `location_id` and the applicable timestamp or time fields; `PATCH`/`DELETE` also use `stop_id`. The backend appends new stops and permits deletion of the final stop only.
 - `operator-trip-fares`: `GET` with vehicle/trip IDs returns the seat fare grid; `POST` creates a price; `PATCH` updates a price; `DELETE` removes it. Fare writes identify a seat and a `from_stop_order`/`to_stop_order` pair.
-- `operator-vehicle-bookings`: paginated `GET` by `vehicle_id`, `limit`, and `offset`. The dashboard counts future `service_date` values for all pages, comparing in `Asia/Kolkata`.
+- `operator-vehicle-bookings`: paginated `GET` by `vehicle_id`, `limit`, and `offset`; `PATCH` with `vehicle_id`, `booking_id`, and `payment_decision` (`confirm` or `reject`) reviews a submitted payment. `bookings.payment_review` permission is required for writes. The dashboard counts future service dates and submitted payments across all pages.
 - `locations` and `vehicle_layouts` are read through the authenticated Supabase Data API because no operator catalog Edge Functions are present. Location reads follow the supplied RLS policy. Layouts are shared catalog data, and the supplied schema does not enable RLS for that table; the project must grant the required Data API read access.
 - The supplied `platform-admin-dashboard` is not used for operator counts because it is platform-admin scoped.
 

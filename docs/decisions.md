@@ -16,9 +16,9 @@
 
 ## 2026-12-13 — Operator workspace
 
-- Operator routes use `/operator/login`, `/operator/auth/callback`, `/operator/dashboard`, `/operator/vehicles`, `/operator/trips`, and `/operator/trips/[tripId]`.
+- Operator routes use `/operator/login`, `/operator/auth/callback`, `/operator/dashboard`, `/operator/bookings`, `/operator/vehicles`, `/operator/trips`, and `/operator/trips/[tripId]`.
 - Google OAuth follows the `car-seat-booking` Supabase SSR flow: server callback exchanges the code, calls `provision_current_user_operator`, and refreshes the session so the operator claim is present. Browser/server/proxy clients use `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Add the local site and `/operator/auth/callback` URL to the Supabase Auth redirect allowlist. Edge Function JWT and operator permission checks remain authoritative.
-- Operator writes use the supplied `operator-vehicles`, `operator-trips`, `operator-trip-stops`, and `operator-trip-fares` contracts. The dashboard counts future service dates by paging through `operator-vehicle-bookings` for each vehicle; `service_date` is compared in `Asia/Kolkata`.
+- Operator writes use the supplied `operator-vehicles`, `operator-trips`, `operator-trip-stops`, and `operator-trip-fares` contracts. Booking payments use the `payment_status` enum (`not_submitted`, `submitted`, `verified`, `rejected`); operators with `bookings.payment_review` may verify or reject submitted payments through `operator-vehicle-bookings`. The dashboard counts future service dates and submitted payments by paging bookings for each vehicle.
 - Location and vehicle-layout pickers read the Supabase Data API catalogs. Locations are constrained by `locations_select` RLS. `vehicle_layouts` currently has no RLS policy in the supplied schema and only contains shared layout definitions; access still depends on the project's Data API grants.
 - Figma screens were not accessible through the available browser tool; the operator UI follows the existing WAYO frontend styles and responsive conventions pending visual review.
 

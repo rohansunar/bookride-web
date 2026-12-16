@@ -26,8 +26,6 @@ export type OperatorTrip = {
   operator_id: string;
   vehicle_id: string;
   driver_user_id: string | null;
-  departs_at: string | null;
-  arrives_at: string | null;
   operating_days: number[] | null;
   time_zone: string;
   status: "draft" | "scheduled" | "completed" | "cancelled";
@@ -44,7 +42,7 @@ export type OperatorStop = {
   departs_time: string | null;
 };
 
-export type OperatorLocation = { id: string; name: string; city: string };
+export type OperatorLocation = { id: string; name: string };
 
 export type TripFareRoute = {
   from_stop_order: number;
@@ -57,6 +55,33 @@ export type TripFareData = {
   fares: TripFareRoute[];
 };
 
-export type OperatorBooking = { id: string; service_date: string };
+export type BookingPaymentStatus = "not_submitted" | "submitted" | "verified" | "rejected";
+export type BookingStatus = "pending" | "confirmed" | "cancelled";
+
+export type OperatorBooking = {
+  id: string;
+  booking_number: number | string;
+  service_date: string;
+  status: BookingStatus;
+  payment_status: BookingPaymentStatus;
+  upi_transaction_id: string | null;
+  total_amount: number | string;
+  created_at: string;
+  customer: { name: string; email: string | null; phone: string | null } | null;
+  pickup: { location: { name: string } | null } | null;
+  dropoff: { location: { name: string } | null } | null;
+  seats: Array<{ seat_code: string; segment_no: number; active: boolean }>;
+  trip: { vehicle_id: string };
+};
+
+export type OperatorBookingListItem = OperatorBooking & {
+  vehicle: Pick<OperatorVehicle, "id" | "plate_no">;
+};
+
+export type ReviewBookingPaymentInput = {
+  vehicleId: string;
+  bookingId: string;
+  decision: "confirm" | "reject";
+};
 
 export type ApiError = Error & { status?: number };

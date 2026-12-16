@@ -64,8 +64,7 @@ export async function operatorRequest<T>(
 export async function getLocations(signal?: AbortSignal): Promise<OperatorLocation[]> {
   const { data, error } = await getSupabaseBrowserClient()
     .from("locations")
-    .select("id,name,city")
-    .order("city")
+    .select("id,name")
     .order("name")
     .abortSignal(signal ?? new AbortController().signal);
   if (error) throw new Error(error.message);

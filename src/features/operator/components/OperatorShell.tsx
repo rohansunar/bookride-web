@@ -9,6 +9,7 @@ import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
 
 const navItems = [
   { href: "/operator/dashboard", label: "Overview", icon: "⌂" },
+  { href: "/operator/bookings", label: "Bookings", icon: "▦" },
   { href: "/operator/vehicles", label: "Vehicles", icon: "▣" },
 ];
 

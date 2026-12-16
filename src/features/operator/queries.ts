@@ -3,9 +3,11 @@ import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
 import { getLocations, getVehicleLayouts, operatorRequest } from "./api";
 import type {
   OperatorBooking,
+  OperatorBookingListItem,
   OperatorStop,
   OperatorTrip,
   OperatorVehicle,
+  ReviewBookingPaymentInput,
   TripFareData,
   VehicleLayout,
 } from "./types";
@@ -16,6 +18,7 @@ export const operatorQueryKeys = {
   vehicles: ["operator", "vehicles"] as const,
   layouts: ["operator", "vehicle-layouts"] as const,
   trips: ["operator", "trips"] as const,
+  bookings: ["operator", "bookings"] as const,
   trip: (tripId: string) => ["operator", "trip", tripId] as const,
 };
 
@@ -62,45 +65,98 @@ export async function fetchOperatorDashboard(signal?: AbortSignal) {
     { signal },
   );
   const today = dateInIndia();
-  let futureBookings = 0;
+  let bookings: OperatorBooking[] = [];
   let bookingError: string | null = null;
 
   try {
-    for (const vehicle of vehicles) {
-      let offset = 0;
-      let readCount = 0;
-      while (true) {
-        const page = await operatorRequest<{
-          bookings: OperatorBooking[];
-          total: number;
-          pagination: { limit: number; offset: number };
-        }>("operator-vehicle-bookings", token, {
-          query: { vehicle_id: vehicle.id, limit: 100, offset },
-          signal,
-        });
-        futureBookings += page.bookings.filter(
-          (booking) => booking.service_date >= today,
-        ).length;
-        readCount += page.bookings.length;
-        offset += page.pagination.limit;
-        if (!page.bookings.length || readCount >= page.total) break;
-      }
-    }
+    bookings = await loadOperatorBookings(token, vehicles, signal);
   } catch (error) {
     if (signal?.aborted) throw error;
     bookingError = error instanceof Error ? error.message : "Upcoming bookings are unavailable.";
   }
 
-  return { vehicles, futureBookings: bookingError ? null : futureBookings, bookingError };
+  return {
+    vehicles,
+    futureBookings: bookingError
+      ? null
+      : bookings.filter((booking) => booking.service_date >= today).length,
+    pendingPayments: bookingError
+      ? null
+      : bookings.filter((booking) => booking.payment_status === "submitted").length,
+    bookings: withVehicleDetails(bookings, vehicles),
+    bookingError,
+  };
 }
 
-export async function fetchOperatorTrips(signal?: AbortSignal) {
+export async function fetchOperatorBookings(signal?: AbortSignal): Promise<OperatorBookingListItem[]> {
   const token = await getOperatorAccessToken(signal);
   const { vehicles } = await operatorRequest<{ vehicles: OperatorVehicle[] }>(
     "operator-vehicles",
     token,
     { signal },
   );
+  const bookings = await loadOperatorBookings(token, vehicles, signal);
+  return withVehicleDetails(bookings, vehicles);
+}
+
+function withVehicleDetails(
+  bookings: OperatorBooking[],
+  vehicles: OperatorVehicle[],
+): OperatorBookingListItem[] {
+  const vehicleById = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
+  return bookings.flatMap((booking) => {
+    const vehicle = vehicleById.get(booking.trip.vehicle_id);
+    return vehicle ? [{ ...booking, vehicle: { id: vehicle.id, plate_no: vehicle.plate_no } }] : [];
+  }).sort((left, right) => right.created_at.localeCompare(left.created_at));
+}
+
+export async function reviewBookingPayment(
+  token: string,
+  input: ReviewBookingPaymentInput,
+) {
+  return operatorRequest<{ booking: { id: string; payment_status: "verified" | "rejected" } }>(
+    "operator-vehicle-bookings",
+    token,
+    {
+      method: "PATCH",
+      query: { vehicle_id: input.vehicleId, booking_id: input.bookingId },
+      body: { payment_decision: input.decision },
+    },
+  );
+}
+
+async function loadOperatorBookings(
+  token: string,
+  vehicles: OperatorVehicle[],
+  signal?: AbortSignal,
+): Promise<OperatorBooking[]> {
+  const bookings: OperatorBooking[] = [];
+  for (const vehicle of vehicles) {
+    let offset = 0;
+    let readCount = 0;
+    while (true) {
+      const page = await operatorRequest<{
+        bookings: OperatorBooking[];
+        total: number;
+        pagination: { limit: number; offset: number };
+      }>("operator-vehicle-bookings", token, {
+        query: { vehicle_id: vehicle.id, limit: 100, offset },
+        signal,
+      });
+      bookings.push(...page.bookings);
+      readCount += page.bookings.length;
+      offset += page.pagination.limit;
+      if (!page.bookings.length || readCount >= page.total) break;
+    }
+  }
+  return bookings;
+}
+
+export async function fetchOperatorTrips(
+  vehicles: OperatorVehicle[],
+  signal?: AbortSignal,
+) {
+  const token = await getOperatorAccessToken(signal);
   const tripGroups = await Promise.all(
     vehicles.map((vehicle) =>
       operatorRequest<{ trips: OperatorTrip[] }>("operator-trips", token, {

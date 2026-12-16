@@ -1,0 +1,65 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import OperatorBookingsList from "@/src/features/operator/components/OperatorBookingsList";
+import {
+  ErrorCard,
+  PageHeader,
+  RetryButton,
+} from "@/src/features/operator/components/OperatorShell";
+import {
+  fetchOperatorBookings,
+  operatorQueryKeys,
+} from "@/src/features/operator/queries";
+
+export default function OperatorBookingsPage() {
+  const bookingsQuery = useQuery({
+    queryKey: operatorQueryKeys.bookings,
+    queryFn: ({ signal }) => fetchOperatorBookings(signal),
+  });
+
+  return (
+    <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-7 sm:py-9">
+      <PageHeader
+        eyebrow="Operator workspace"
+        title="Bookings"
+        description="Review customer journeys and submitted payments."
+      />
+      {bookingsQuery.isPending && <BookingsSkeleton />}
+      {bookingsQuery.isError && (
+        <>
+          <ErrorCard message={bookingsQuery.error.message} />
+          <RetryButton onClick={() => void bookingsQuery.refetch()} />
+        </>
+      )}
+      {bookingsQuery.isSuccess && bookingsQuery.data.length === 0 && <EmptyBookings />}
+      {bookingsQuery.isSuccess && bookingsQuery.data.length > 0 && (
+        <OperatorBookingsList bookings={bookingsQuery.data} />
+      )}
+    </main>
+  );
+}
+
+function BookingsSkeleton() {
+  return (
+    <div className="animate-pulse space-y-3" aria-label="Loading bookings">
+      {[0, 1, 2].map((item) => (
+        <div key={item} className="rounded-2xl border border-line bg-white p-5">
+          <div className="h-5 w-48 rounded bg-field" />
+          <div className="mt-4 h-4 w-72 max-w-full rounded bg-field" />
+          <div className="mt-3 h-4 w-56 max-w-full rounded bg-field" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EmptyBookings() {
+  return (
+    <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-14 text-center">
+      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-soft text-xl text-brand">▦</span>
+      <h2 className="mt-4 font-bold text-ink">No bookings yet</h2>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-muted">New bookings for your vehicles will appear here.</p>
+    </div>
+  );
+}

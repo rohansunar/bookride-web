@@ -65,7 +65,8 @@ Do not assume specific booking, cancellation, payment or tracking rules from the
 
 | Feature | Figma reference | Design observations | Backend dependency | Current status |
 |---|---|---|---|---|
-| Operator Home | Operator Home | Operator landing/dashboard with vehicle and future booking counts | `operator-vehicles`, paginated `operator-vehicle-bookings` | IMPLEMENTED at `/operator/dashboard` |
+| Operator Home | Operator Home | Operator dashboard with vehicle, future booking, and payment-review counts | `operator-vehicles`, paginated `operator-vehicle-bookings` | IMPLEMENTED at `/operator/dashboard` |
+| Operator Booking List | NEEDS CONFIRMATION | Booking details, service-date and payment-status filters, pagination, and submitted-payment review actions | `operator-vehicle-bookings` GET/PATCH; `bookings.payment_review` permission | IMPLEMENTED on `/operator/dashboard` and `/operator/bookings` |
 | Operator Profile | Operator Profile | Operator profile interface | Operator profile API | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Driver Registration | Operator Driver & Vehicle Registration | Driver registration interface | Driver management API | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Operator Google Login | Login | Operator-only Google sign-in | Supabase Auth Google provider | IMPLEMENTED at `/operator/login`; callback at `/operator/auth/callback`; API authorization remains server-enforced |
