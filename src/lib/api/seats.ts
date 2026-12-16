@@ -1,5 +1,4 @@
-import { API_BASE_URL, API_MODE } from "./config";
-import { vehicleSeatsFixture } from "./fixtures";
+import { API_BASE_URL } from "./config";
 import type { GetVehicleSeatsParams, VehicleSeat, VehicleSeatsData } from "./types";
 import { isTimeoutError, SearchApiError } from "./search";
 
@@ -10,14 +9,6 @@ export async function getVehicleSeats(
   params: GetVehicleSeatsParams,
   signal?: AbortSignal,
 ): Promise<VehicleSeatsData> {
-  if (API_MODE === "fixture") {
-    try {
-      return vehicleSeatsFixture(params);
-    } catch {
-      throw new SearchApiError("No seat data available for this ride.");
-    }
-  }
-
   const query = new URLSearchParams({
     vehicle_id: params.vehicle_id,
     trip_id: params.trip_id,
@@ -30,10 +21,15 @@ export async function getVehicleSeats(
   try {
     response = await fetch(`${API_BASE_URL}/get-vehicle-seats?${query}`, {
       method: "GET",
-      signal,
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+        : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
+    if (isTimeoutError(error)) {
+      throw new SearchApiError("Request timed out. Please try again.");
+    }
     throw new SearchApiError("Network error. Please check your connection.");
   }
 
@@ -78,7 +74,9 @@ function isVehicleSeatsData(value: unknown): value is VehicleSeatsData {
         s !== null &&
         typeof (s as VehicleSeat).seat_code === "string" &&
         typeof (s as VehicleSeat).booked === "boolean" &&
-        typeof (s as VehicleSeat).total_price === "number"
+        ((s as VehicleSeat).total_price === null ||
+          (typeof (s as VehicleSeat).total_price === "number" &&
+            Number.isFinite((s as VehicleSeat).total_price)))
     )
   );
 }

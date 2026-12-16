@@ -24,7 +24,7 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 | Browser URL | Source file | Current content | Status |
 |---|---|---|---|
 | `/` | `src/app/(public)/page.tsx` | WAYO Home search screen (Figma `1:635`/`6:364`) | IMPLEMENTED (UI milestone; unprotected, search-only) |
-| `/book/search` | `src/app/(customer)/book/search/page.tsx` | Shared Cab search results (Figma `1:191`) | IMPLEMENTED (UI + route-search API/fixture integration) |
+| `/book/search` | `src/app/(customer)/book/search/page.tsx` | Shared Cab search results (Figma `1:191`) | IMPLEMENTED (UI + live route-search API) |
 | `/book/private` | `src/app/(customer)/book/private/page.tsx` | Private Cab **Coming Soon** screen | IMPLEMENTED (UI only — no API calls; Private Cab backend not available) |
 | `/book/seat` | `src/app/(customer)/book/seat/page.tsx` | Shared Cab seat selection (Figma `5:25`) | IMPLEMENTED — real seat map via `GET /get-vehicle-seats` (schema verified live); boarding/drop-off selects use labelled demo stops (`mock-booking.ts`) pending stops API; Continue → `/book/details` |
 | `/book/details` | `src/app/(customer)/book/details/page.tsx` | Add Your Details form (Figma `1:573`) | IMPLEMENTED (UI + client validation; fields start empty; details stored in sessionStorage only — no submit API) |
@@ -63,8 +63,8 @@ It wraps the application but is not a separate browser route.
 
 - Requires query params `from`, `to`, `date` (YYYY-MM-DD), `seats`. Missing/invalid params show an error state.
 - Empty state names route/date and required seat count, with an **Edit Search** action → `/?{from,to,date,seats}` which prefills the root search form (params trusted as text only; locations must match known locations to count as selected). On the root search page, invalid restored `seats` params are shown honestly (0/9/-3 display + passenger error, malformed → "—" + error) via `parseSeatsParam` — never silently clamped.
-- Fetches `POST {API_BASE_URL}/search-available-routes` in live mode (10s `AbortSignal.timeout`, field-level response validation, generic user-facing errors) — **contract verified live 2026-12-15** — or local fixtures in fixture mode (default). `.env.local` currently sets `NEXT_PUBLIC_WAYO_API_MODE=live`.
-- Env: `NEXT_PUBLIC_WAYO_API_MODE` (`fixture` default | `live`), `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
+- Root search submits `POST {API_BASE_URL}/search-available-routes` before navigating to `/book/search`. Results reuse the TanStack Query response cached by the root form; opening a results URL directly fetches the same POST from the results page. Request timeout, field-level response validation, and generic user-facing errors are handled; no fixture fallback is used.
+- Env: `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
 - The "Select Seats & Boarding Point" CTA on each ride card links to `/book/seat`.
 - `/book/seat` calls `GET /get-vehicle-seats` with `vehicle_id`, `trip_id`, `from_stop_order`, `to_stop_order`, `travel_date` (from the selected search result, not raw URL params). Verified live response: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows: string[][], from_stop_order, to_stop_order, seats: [{seat_code, booked, total_price}]}}`.
 - Seat map positions derive from `seat_rows` ("D" = driver, non-bookable). Available seats are selectable up to the searched passenger count; booked seats are disabled; selected seats accumulate `total_price` for the CTA fare.

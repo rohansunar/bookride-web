@@ -31,7 +31,7 @@ export interface SearchRoutesResponse {
 export interface VehicleSeat {
   seat_code: string;
   booked: boolean;
-  total_price: number;
+  total_price: number | null;
 }
 
 export interface VehicleSeatsData {

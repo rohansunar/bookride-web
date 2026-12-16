@@ -58,9 +58,9 @@ export default function RideResultCard({
 
       <Link
         href={seatHref}
-        className="flex min-h-12 w-full items-center justify-center rounded-3xl bg-brand py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-[0_4px_7px_rgb(11_123_113/0.18)]"
+        className="flex min-h-10 w-full items-center justify-center rounded-3xl bg-red-600 py-2 px-4 text-[12px] font-semibold leading-[16px] tracking-[0.1px] text-white shadow-[0_4px_7px_rgb(220_38_38/0.25)]"
       >
-        Select Seats &amp; Boarding Point
+        View Seat
       </Link>
     </article>
   );

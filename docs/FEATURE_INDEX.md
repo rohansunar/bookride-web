@@ -51,9 +51,9 @@ NOTE: From/To location suggestions on Home currently use **temporary fixture lis
 
 | Feature | Figma reference | Design observations | Backend dependency | Current status |
 |---|---|---|---|---|
-| Home | Home (`1:635`, `6:364`) | Customer landing with booking-mode tabs, route search, popular routes, bottom nav | Route-search API + **locations API (missing)** | IMPLEMENTED (UI); Shared Cab search hardened (explicit suggestion selection, strict calendar-date + advance-window validation, seats 1–8, duplicate-submit guard); Private Cab CTA labelled "Coming Soon" → `/book/private` preview; Popular Routes marked "Demo"; header bookings icon → `/bookings`; locations are temporary fixtures |
+| Home | Home (`1:635`, `6:364`) | Customer landing with booking-mode tabs, route search, bottom nav | Route-search API + **public locations API (missing)** | IMPLEMENTED (UI); Shared Cab search uses the live documented endpoint (no sample route fallback); validation remains in place; Private Cab CTA labelled "Coming Soon" → `/book/private` preview; header bookings icon → `/bookings`; temporary location list remains until a public locations API contract is supplied |
 | Login | Login | Login interface | Authentication API | DESIGN AVAILABLE; NOT IMPLEMENTED |
-| Shared Cab Search Results | Shared Cab Booking (`1:191`) | Ride cards with times, duration, vehicle, seats-left, CTA | `POST /search-available-routes` | IMPLEMENTED (fixture mode default; live mode via env) |
+| Shared Cab Search Results | Shared Cab Booking (`1:191`) | Ride cards with times, duration, vehicle, seats-left, CTA | `POST /search-available-routes` | IMPLEMENTED (live API only; no fixture fallback) |
 | Private Cab Booking | Private Cab Booking | Vehicle selection: Hatchback, Sedan, Premium SUV and Tempo Traveller; sticky bottom action | Private Cab search API — NOT AVAILABLE | Coming Soon screen IMPLEMENTED at `/book/private` (no API calls, no results); vehicle-selection design NOT IMPLEMENTED |
 | Shared Cab Booking (seat selection) | Shared Cab Booking (`1:191`), Seat Selection (`5:25`) | Seat map with legend, vehicle art, boarding/drop-off fields, sticky Continue CTA | `GET /get-vehicle-seats` — **schema verified live**; stops/boarding-point API NOT documented | IMPLEMENTED — real seat selection works (fixture + live); `seats` param = passenger count = exact seats required; stale selections pruned on availability change; boarding/drop-off selects use labelled demo stops (`mock-booking.ts`) pending stops API; Continue → `/book/details` |
 | Add Your Details | Add Your Details (`1:573`) | Name/phone/email form, teal Continue CTA, bottom nav | Customer details submit API — NOT documented | IMPLEMENTED (UI + validation; empty fields, no prefill; sessionStorage only, no submit) |
@@ -192,14 +192,14 @@ Mark a feature TESTED only after the relevant tests have actually been executed 
 | Root layout | Present; Plus Jakarta Sans font, WAYO metadata |
 | WAYO design tokens | Implemented in `src/app/globals.css` `@theme` |
 | Home screen (`/`) | Implemented (UI milestone; unprotected) |
-| Shared Cab search (`/book/search`) | Implemented; fixture mode default, live mode via env |
+| Shared Cab search (`/book/search`) | Implemented; always uses the live route-search API |
 | Shared Cab seat step (`/book/seat`) | Implemented — real seat map via `get-vehicle-seats`; boarding/drop-off selects use labelled demo stops pending stops API |
 | Shared Cab details step (`/book/details`) | Implemented — Figma `1:573` form with validation; empty fields; no backend submit |
 | Shared Cab summary (`/book/summary`) | Implemented matching Figma `1:311` Trip Summary & Pay; demo-labelled, payment CTA disabled pending booking/payment APIs |
 | Shared Cab payment confirmation (`/book/payment-confirmation`) | Implemented matching Figma `4:10` layout in demo/pending state; all payment/booking actions disabled pending backend APIs |
 | Shared Cab pickup/boarding step | Implemented as demo-stop selects on `/book/seat`; real stops API still pending; `/book/pickup` is an unreachable placeholder |
 | Private Cab (`/book/private`) | Coming Soon screen implemented; backend unavailable |
-| API client (`src/lib/api/`) | Present: types, config, search request, fixtures |
+| API client (`src/lib/api/`) | Present: types, config, live route search and seat availability clients |
 | Customer feature implementation | Partial (Home + Shared Cab search only) |
 | Operator feature implementation | Not found |
 | Shared component library | Partial (`BottomNav` in `src/components/layout/`) |

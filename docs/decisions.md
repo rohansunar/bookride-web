@@ -103,3 +103,13 @@
 
 - Removed the `/home` route. The WAYO Home search experience now renders at `/` in `src/app/(public)/page.tsx`.
 - Updated Home navigation, search restoration/edit links, booking fallback links, and operator login links to use `/`.
+
+## 2026-12-17 — Customer search uses live route APIs
+
+- Route search and seat availability now call their documented live APIs only. Removed the runtime fixture fallback and the sample route/seat fixture module; API errors surface in the existing error states.
+- Removed the static Popular Routes sample cards from the root search page.
+- The API reference has no public customer locations endpoint. The locations table policy requires authentication, so From/To autocomplete remains on the old temporary list pending a public endpoint contract with canonical IDs and display names.
+
+## 2026-12-17 — Submit route search from the root page
+
+- The root search form calls `POST /search-available-routes` before navigating to `/book/search`. Search results reuse the matching TanStack Query cache entry, avoiding a duplicate POST on normal client navigation. Directly opened results URLs still fetch through the same POST endpoint.

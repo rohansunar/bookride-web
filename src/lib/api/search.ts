@@ -1,5 +1,4 @@
-import { API_BASE_URL, API_MODE } from "./config";
-import { searchRoutesFixture } from "./fixtures";
+import { API_BASE_URL } from "./config";
 import type { RouteResult, SearchRoutesRequest, SearchRoutesResponse } from "./types";
 
 // 10s ceiling so a hung backend can't leave the UI loading forever.
@@ -27,20 +26,21 @@ export async function searchAvailableRoutes(
   request: SearchRoutesRequest,
   signal?: AbortSignal,
 ): Promise<SearchRoutesResponse> {
-  if (API_MODE === "fixture") {
-    return searchRoutesFixture(request);
-  }
-
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/search-available-routes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
-      signal,
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+        : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
+    if (isTimeoutError(error)) {
+      throw new SearchApiError("Request timed out. Please try again.");
+    }
     throw new SearchApiError("Network error. Please check your connection.");
   }
 

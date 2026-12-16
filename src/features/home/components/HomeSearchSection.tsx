@@ -2,8 +2,10 @@
 
 import { Suspense, useState } from "react";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import RouteSearchCard from "./RouteSearchCard";
-import PopularRoutes from "./PopularRoutes";
+import SearchResults from "@/src/features/booking/components/SearchResults";
+import { buildSearchRequest } from "@/src/features/booking/search-request";
 
 type BookingMode = "shared" | "private";
 
@@ -22,12 +24,43 @@ const TABS: { mode: BookingMode; label: string; icon: string; iconActive: string
   },
 ];
 
-export default function HomeSearchSection() {
+function SearchSummary({ onEdit }: { onEdit: () => void }) {
+  const searchParams = useSearchParams();
+  const from = searchParams.get("from")?.trim() ?? "";
+  const to = searchParams.get("to")?.trim() ?? "";
+
+  return (
+    <section className="flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-white px-4 py-3 shadow-card">
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.4px] text-muted">
+          Route
+        </p>
+        <p className="truncate text-[14px] font-semibold leading-5 text-ink">
+          {from} <span aria-hidden="true">→</span> {to}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onEdit}
+        className="shrink-0 rounded-full border border-line px-4 py-2 text-[12px] font-semibold text-brand"
+      >
+        Edit
+      </button>
+    </section>
+  );
+}
+
+function HomeSearchContent() {
   const [mode, setMode] = useState<BookingMode>("shared");
+  const searchParams = useSearchParams();
+  const [showResults, setShowResults] = useState(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    return !params.has("edit") && Boolean(buildSearchRequest(params));
+  });
 
   return (
     <div className="flex flex-col gap-6 px-4">
-      <div
+      {!showResults && <div
         role="tablist"
         aria-label="Booking mode"
         className="flex gap-1.5 rounded-3xl border border-line/70 bg-line/70 p-[7px]"
@@ -59,14 +92,28 @@ export default function HomeSearchSection() {
             </button>
           );
         })}
-      </div>
+      </div>}
 
-      <Suspense>
-        {/* key remounts the form on mode switch so validation state never
-            leaks between Shared and Private modes. */}
-        <RouteSearchCard key={mode} mode={mode} />
-      </Suspense>
-      <PopularRoutes mode={mode} />
+      {showResults ? (
+        <>
+          <SearchSummary onEdit={() => setShowResults(false)} />
+          <SearchResults />
+        </>
+      ) : (
+        <RouteSearchCard
+          key={mode}
+          mode={mode}
+          onSearchResults={() => setShowResults(true)}
+        />
+      )}
     </div>
+  );
+}
+
+export default function HomeSearchSection() {
+  return (
+    <Suspense>
+      <HomeSearchContent />
+    </Suspense>
   );
 }

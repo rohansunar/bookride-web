@@ -19,7 +19,7 @@ function withParams(params: URLSearchParams, path: string, keys: string[]) {
 export default function PickupSelection() {
   const searchParams = useSearchParams();
   const seatHref = withParams(searchParams, "/book/seat", CONTEXT_KEYS);
-  const resultsHref = withParams(searchParams, "/book/search", [
+  const resultsHref = withParams(searchParams, "/", [
     "from",
     "to",
     "date",

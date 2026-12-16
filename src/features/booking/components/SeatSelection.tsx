@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { searchAvailableRoutes } from "@/src/lib/api/search";
 import { getVehicleSeats } from "@/src/lib/api/seats";
+import type { VehicleSeatsData } from "@/src/lib/api/types";
 import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
 import { mockStopsFor } from "../mock-booking";
 import { buildSearchRequest } from "../search-request";
@@ -24,7 +25,7 @@ function resultsHref(params: URLSearchParams) {
     const value = params.get(key);
     if (value) clean.set(key, value);
   }
-  return `/book/search?${clean.toString()}`;
+  return `/?${clean.toString()}`;
 }
 
 function inr(amount: number) {
@@ -75,9 +76,10 @@ export default function SeatSelection() {
     [selected, seatByCode]
   );
   const totalFare = selectedSeats.reduce((sum, s) => sum + (s?.total_price ?? 0), 0);
-  const minFare = seatsData
-    ? Math.min(...seatsData.seats.map((s) => s.total_price))
-    : null;
+  const seatFares = (seatsData?.seats ?? [])
+    .map((seat) => seat.total_price)
+    .filter((fare): fare is number => fare !== null);
+  const minFare = seatFares.length > 0 ? Math.min(...seatFares) : null;
 
   const boardingOptions = route ? mockStopsFor(route.trip_origin) : [];
   const dropoffOptions = route ? mockStopsFor(route.trip_destination) : [];
@@ -125,7 +127,9 @@ export default function SeatSelection() {
   if (seatsData && seatsData !== prevSeatsData) {
     setPrevSeatsData(seatsData);
     const available = new Set(
-      seatsData.seats.filter((s) => !s.booked).map((s) => s.seat_code)
+      seatsData.seats
+        .filter((s) => !s.booked && s.total_price !== null)
+        .map((s) => s.seat_code)
     );
     setSelected((prev) => {
       const next = new Set([...prev].filter((c) => available.has(c)));
@@ -134,6 +138,8 @@ export default function SeatSelection() {
   }
 
   const toggleSeat = (code: string) => {
+    const seat = seatByCode.get(code);
+    if (!seat || seat.booked || seat.total_price === null) return;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(code)) {

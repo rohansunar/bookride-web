@@ -79,12 +79,6 @@ export default function SearchResults() {
               </p>
             </div>
           </div>
-          <Link
-            href={`/book/private${queryString ? `?${queryString}` : ""}`}
-            className="rounded-full bg-field px-[13px] py-[7px] text-[11px] font-semibold leading-[14px] tracking-[0.3px] text-ink"
-          >
-            Private Cab
-          </Link>
         </div>
       </header>
 

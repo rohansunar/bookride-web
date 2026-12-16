@@ -35,9 +35,10 @@ function SeatButton({
   disabled: boolean;
   onToggle: (code: string) => void;
 }) {
+  const unavailable = seat.booked || seat.total_price === null;
   const base =
     "flex h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl border p-1 transition-colors";
-  const state = seat.booked
+  const state = unavailable
     ? "border-line bg-[#cbd5e1]"
     : selected
       ? "border-brand bg-brand"
@@ -45,21 +46,28 @@ function SeatButton({
   return (
     <button
       type="button"
-      disabled={seat.booked || disabled}
+      disabled={unavailable || disabled}
       aria-pressed={selected}
-      aria-label={`Seat ${seat.seat_code}${seat.booked ? " (booked)" : ""}`}
+      aria-label={`Seat ${seat.seat_code}${seat.booked ? " (booked)" : seat.total_price === null ? " (fare unavailable)" : ""}`}
+      title={
+        seat.booked
+          ? "Booked"
+          : seat.total_price === null
+            ? "Fare unavailable"
+            : undefined
+      }
       onClick={() => onToggle(seat.seat_code)}
-      className={`${base} ${state} ${seat.booked ? "cursor-not-allowed" : "cursor-pointer"}`}
+      className={`${base} ${state} ${unavailable ? "cursor-not-allowed" : "cursor-pointer"}`}
     >
       <span
         className={`h-1.5 w-5 rounded-full ${
-          selected ? "bg-white/80" : seat.booked ? "bg-[#64748b66]" : "bg-[#cbd5e1]"
+          selected ? "bg-white/80" : unavailable ? "bg-[#64748b66]" : "bg-[#cbd5e1]"
         }`}
         aria-hidden
       />
       <span
         className={`text-[11px] font-semibold leading-[11px] tracking-[0.3px] ${
-          selected ? "text-white" : seat.booked ? "text-muted" : "text-ink"
+          selected ? "text-white" : unavailable ? "text-muted" : "text-ink"
         }`}
       >
         {seat.seat_code}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, useTransition } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LOCATION_OPTIONS, type LocationOption } from "../mock-data";
@@ -14,6 +15,7 @@ import {
   type SearchFormTouched,
 } from "../search-validation";
 import { MAX_PASSENGERS } from "@/src/features/booking/search-request";
+import { searchAvailableRoutes } from "@/src/lib/api/search";
 import { todayLocal } from "@/src/lib/utils/date";
 
 const FIELD_LABEL =
@@ -172,8 +174,15 @@ function LocationField({
   );
 }
 
-export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }) {
+export default function RouteSearchCard({
+  mode,
+  onSearchResults,
+}: {
+  mode: "shared" | "private";
+  onSearchResults?: () => void;
+}) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   // Prefill from URL params (e.g. "Edit Search" from /book/search). Values
   // are only trusted as text — locations still count as selected ONLY if
@@ -223,6 +232,8 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
   const [travelDate, setTravelDate] = useState(initDate);
   const [touched, setTouched] = useState<SearchFormTouched>(initTouched);
   const [submitted, setSubmitted] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
   // isPending is tied to the router.push transition lifecycle: it resets
   // when navigation commits AND when this page's state is restored by
   // back/forward navigation — unlike a manual flag that stays stuck true.
@@ -244,8 +255,8 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
   const touch = (field: keyof SearchFormTouched) =>
     setTouched((t) => ({ ...t, [field]: true }));
 
-  const handleSearch = () => {
-    if (isPending) return;
+  const handleSearch = async () => {
+    if (isPending || isSearching) return;
 
     if (isShared) {
       // Submit is authoritative: mark everything touched and revalidate
@@ -262,15 +273,42 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
         seats: String(seats),
       });
       const query = params.toString();
+
+      const searchRequest = {
+        from: from.trim(),
+        to: to.trim(),
+        travelDate,
+        minSeats: seats,
+      };
+      setSearchError("");
+      setIsSearching(true);
+      try {
+        // Submit the search from the root page as a POST. The results page
+        // reads this same TanStack Query entry, so it does not repeat the
+        // request during the client-side navigation.
+        await queryClient.fetchQuery({
+          queryKey: ["customer", "route-search", searchRequest],
+          queryFn: ({ signal }) => searchAvailableRoutes(searchRequest, signal),
+          staleTime: 0,
+          retry: false,
+        });
+      } catch (error) {
+        setSearchError(
+          error instanceof Error
+            ? error.message
+            : "We couldn't search rides right now. Please try again."
+        );
+        setIsSearching(false);
+        return;
+      }
+      setIsSearching(false);
+
       // Persist the criteria on the / history entry itself (native
-      // History API — Next.js syncs it with useSearchParams, no
-      // navigation or refetch). Browser Back then always lands on a URL
-      // that can restore the form, even if the page segment is remounted
-      // instead of state-preserved.
+      // History API — Next.js syncs it with useSearchParams). Browser Back
+      // then lands on a URL that can restore the form, even if the page
+      // segment is remounted instead of state-preserved.
       window.history.replaceState(null, "", `/?${query}`);
-      startTransition(() => {
-        router.push(`/book/search?${query}`);
-      });
+      onSearchResults?.();
       return;
     }
 
@@ -438,15 +476,22 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
           private search is available yet.
         </p>
       )}
+      {searchError && (
+        <p role="alert" className={ERROR_TEXT}>
+          {searchError}
+        </p>
+      )}
       <button
         type="button"
         onClick={handleSearch}
-        disabled={isPending}
+        disabled={isPending || isSearching}
         className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Image src="/icons/search.svg" alt="" width={20} height={20} />
         {isShared
-          ? "Search Shared Cabs"
+          ? isSearching
+            ? "Searching…"
+            : "Search"
           : "Private Cab — Coming Soon"}
       </button>
     </section>
