@@ -32,7 +32,7 @@ export default function PaymentConfirmation() {
     return (
       <NoticeState
         message="Booking context is missing. Please start from seat selection."
-        actionHref="/home"
+        actionHref="/"
         actionLabel="Back to Home"
       />
     );

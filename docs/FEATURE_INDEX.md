@@ -32,7 +32,7 @@ Record design availability separately from implementation status.
 The source now contains:
 - Next.js root layout with Plus Jakarta Sans and WAYO metadata.
 - WAYO design tokens in `src/app/globals.css`.
-- Home screen at `/home` (customer route group).
+- Home screen at `/` (customer route group).
 - Shared Cab search results at `/book/search`.
 - Shared Cab seat step `/book/seat`, details step `/book/details`, demo summary `/book/summary`, demo payment-confirmation `/book/payment-confirmation`, My Bookings `/bookings` and demo Track Ride `/bookings/track`; `/book/pickup` remains a blocked placeholder.
 - Private Cab Coming Soon screen at `/book/private`.
@@ -191,7 +191,7 @@ Mark a feature TESTED only after the relevant tests have actually been executed 
 | Next.js application setup | Present |
 | Root layout | Present; Plus Jakarta Sans font, WAYO metadata |
 | WAYO design tokens | Implemented in `src/app/globals.css` `@theme` |
-| Home screen (`/home`) | Implemented (UI milestone; unprotected) |
+| Home screen (`/`) | Implemented (UI milestone; unprotected) |
 | Shared Cab search (`/book/search`) | Implemented; fixture mode default, live mode via env |
 | Shared Cab seat step (`/book/seat`) | Implemented — real seat map via `get-vehicle-seats`; boarding/drop-off selects use labelled demo stops pending stops API |
 | Shared Cab details step (`/book/details`) | Implemented — Figma `1:573` form with validation; empty fields; no backend submit |

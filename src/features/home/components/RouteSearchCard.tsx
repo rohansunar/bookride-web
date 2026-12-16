@@ -193,7 +193,7 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
   const initDate = paramDate || todayLocal();
   // On restoration, mark touched ONLY the fields whose restored value
   // actually fails validation — valid restores show no errors, fresh
-  // /home (no params) stays completely clean.
+  // / (no params) stays completely clean.
   const initTouched = (() => {
     if (!hasSearchParams) return EMPTY_TOUCHED;
     const errs = validateSearchForm({
@@ -262,12 +262,12 @@ export default function RouteSearchCard({ mode }: { mode: "shared" | "private" }
         seats: String(seats),
       });
       const query = params.toString();
-      // Persist the criteria on the /home history entry itself (native
+      // Persist the criteria on the / history entry itself (native
       // History API — Next.js syncs it with useSearchParams, no
       // navigation or refetch). Browser Back then always lands on a URL
       // that can restore the form, even if the page segment is remounted
       // instead of state-preserved.
-      window.history.replaceState(null, "", `/home?${query}`);
+      window.history.replaceState(null, "", `/?${query}`);
       startTransition(() => {
         router.push(`/book/search?${query}`);
       });

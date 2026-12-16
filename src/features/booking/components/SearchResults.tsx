@@ -54,7 +54,7 @@ export default function SearchResults() {
     Number.isInteger(seatsParam) && seatsParam >= 1 ? seatsParam : 0;
   // Carries the original search params so Home can restore From/To/date/
   // passengers when the customer chooses to edit and search again.
-  const homeHref = `/home${queryString ? `?${queryString}` : ""}`;
+  const homeHref = `/${queryString ? `?${queryString}` : ""}`;
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">

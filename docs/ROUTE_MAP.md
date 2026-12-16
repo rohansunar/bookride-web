@@ -23,8 +23,7 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 
 | Browser URL | Source file | Current content | Status |
 |---|---|---|---|
-| `/` | `src/app/(public)/page.tsx` | Default Next.js starter page | SOURCE EXISTS; WAYO functionality NOT IMPLEMENTED |
-| `/home` | `src/app/(customer)/home/page.tsx` | WAYO Home screen (Figma `1:635`/`6:364`) | IMPLEMENTED (UI milestone; unprotected, search-only) |
+| `/` | `src/app/(public)/page.tsx` | WAYO Home search screen (Figma `1:635`/`6:364`) | IMPLEMENTED (UI milestone; unprotected, search-only) |
 | `/book/search` | `src/app/(customer)/book/search/page.tsx` | Shared Cab search results (Figma `1:191`) | IMPLEMENTED (UI + route-search API/fixture integration) |
 | `/book/private` | `src/app/(customer)/book/private/page.tsx` | Private Cab **Coming Soon** screen | IMPLEMENTED (UI only — no API calls; Private Cab backend not available) |
 | `/book/seat` | `src/app/(customer)/book/seat/page.tsx` | Shared Cab seat selection (Figma `5:25`) | IMPLEMENTED — real seat map via `GET /get-vehicle-seats` (schema verified live); boarding/drop-off selects use labelled demo stops (`mock-booking.ts`) pending stops API; Continue → `/book/details` |
@@ -50,7 +49,7 @@ The root layout is:
 
 It wraps the application but is not a separate browser route.
 
-### `/home` details
+### `/` details
 
 - Post-login customer Home per product decision; **not protected yet** — no auth mechanism exists.
 - Shared Cab search submits to `/book/search?from=&to=&date=&seats=`. **No pickup field is collected or sent** — pickup selection moved to a post-seat-selection step (`/book/pickup`).
@@ -58,12 +57,12 @@ It wraps the application but is not a separate browser route.
 - From/To autocomplete uses **temporary fixture locations** (`src/features/home/mock-data.ts` → `LOCATION_OPTIONS` `{id, name}`) — not backend data; only picked suggestions can be submitted. A locations API must supply canonical ids + names to replace fixtures.
 - Private Cab CTA navigates to `/book/private` (Coming Soon screen). It performs **no API calls** and shows no results.
 - Booking flow: `/book/search` → ride card CTA → `/book/seat?…&trip_id=&vehicle_id=&from_stop_order=&to_stop_order=` → seat map (real `get-vehicle-seats` data) → seat + boarding/drop-off selection (demo stops) → `/book/details` → `/book/summary` (demo preview). `/book/pickup` remains a blocked placeholder.
-- Bottom nav: Home → `/home` and Bookings → `/bookings` are enabled (Bookings stays active on `/bookings/track`); Boarding and Profile are visibly disabled placeholders (`aria-disabled` + reduced opacity, no navigation).
+- Bottom nav: Home → `/` and Bookings → `/bookings` are enabled (Bookings stays active on `/bookings/track`); Boarding and Profile are visibly disabled placeholders (`aria-disabled` + reduced opacity, no navigation).
 
 ### `/book/search` details
 
 - Requires query params `from`, `to`, `date` (YYYY-MM-DD), `seats`. Missing/invalid params show an error state.
-- Empty state names route/date and required seat count, with an **Edit Search** action → `/home?{from,to,date,seats}` which prefills the Home form (params trusted as text only; locations must match known locations to count as selected). On Home, invalid restored `seats` params are shown honestly (0/9/-3 display + passenger error, malformed → "—" + error) via `parseSeatsParam` — never silently clamped.
+- Empty state names route/date and required seat count, with an **Edit Search** action → `/?{from,to,date,seats}` which prefills the root search form (params trusted as text only; locations must match known locations to count as selected). On the root search page, invalid restored `seats` params are shown honestly (0/9/-3 display + passenger error, malformed → "—" + error) via `parseSeatsParam` — never silently clamped.
 - Fetches `POST {API_BASE_URL}/search-available-routes` in live mode (10s `AbortSignal.timeout`, field-level response validation, generic user-facing errors) — **contract verified live 2026-12-15** — or local fixtures in fixture mode (default). `.env.local` currently sets `NEXT_PUBLIC_WAYO_API_MODE=live`.
 - Env: `NEXT_PUBLIC_WAYO_API_MODE` (`fixture` default | `live`), `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
 - The "Select Seats & Boarding Point" CTA on each ride card links to `/book/seat`.
@@ -111,7 +110,7 @@ It wraps the application but is not a separate browser route.
 ### `/book/private` details
 
 - **Coming Soon screen only.** Accepts `from`, `to`, `date` params and displays them as "search details"; makes no API calls and shows no rides, prices or vehicle availability.
-- Buttons: "Search Shared Cabs" (→ `/book/search` with the same params when present, else `/home`) and "Back to Home".
+- Buttons: "Search Shared Cabs" (→ `/book/search` with the same params when present, else `/`) and "Back to Home".
 - Private Cab backend search is NOT available — do not reuse `search-available-routes` for private bookings.
 
 ## 4. Figma Screen Inventory

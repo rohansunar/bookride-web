@@ -72,8 +72,7 @@ The current source contains customer feature modules and the operator feature mo
 
 ### Implemented routes
 
-- `/` — `src/app/(public)/page.tsx`: default Next.js starter page (unchanged).
-- `/home` — `src/app/(customer)/home/page.tsx`: WAYO Home screen. Temporary UI milestone; **not protected** (no auth exists). Shared Cab search navigates to `/book/search` with query params.
+- `/` — `src/app/(public)/page.tsx`: WAYO Home search screen. Temporary UI milestone; **not protected** (no auth exists). Shared Cab search navigates to `/book/search` with query params.
 - `/book/search` — `src/app/(customer)/book/search/page.tsx`: Shared Cab search results. Client-side fetch via `src/lib/api/`.
 - `/book/private` — `src/app/(customer)/book/private/page.tsx`: Private Cab **Coming Soon** screen (`PrivateComingSoon`). Makes no API calls; Private Cab backend is not available.
 - `/book/seat` — `src/app/(customer)/book/seat/page.tsx`: Shared Cab seat selection (Figma `5:25`). Fetches the trip via route search, then real seat data via `get-vehicle-seats`; seat map layout derives from `seat_rows`. Boarding/drop-off selects appear after ≥1 seat is selected using **demo stops** from `mock-booking.ts` (labelled mock data — no customer stops API documented). Continue requires seat + both stops and navigates to `/book/details` with full booking context in query params; no reservation is created.
@@ -116,7 +115,7 @@ The current source contains customer feature modules and the operator feature mo
 - `src/features/home/` — HomeHeader (bookings icon → `/bookings`), HomeSearchSection (Shared/Private tabs; remounts search card per mode), RouteSearchCard (hybrid validation — touched/submitted timing over pure helpers), `search-validation.ts` (framework-free field/cross-field/form validators, unit-tested), PopularRoutes (static cards marked "Demo"), `mock-data.ts` (**temporary** `LOCATIONS`/`LOCATION_OPTIONS` — NOT backend data; replace when a locations API supplying canonical ids is supplied). Pickup selection was removed from the homepage; it now belongs to the post-seat `/book/pickup` step.
 - `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, SeatMap, BookingDetails, BookingSummary, PaymentConfirmation, PickupSelection (placeholder), `search-request.ts` (shared query-param → request builder with date/seats validation), `booking-context.ts` (`parseBookingContext` — validated booking params shared by summary/payment/track pages), `mock-booking.ts` (demo stops only — fixtures, never mixed into API types/responses).
 - `src/features/bookings/` — MyBookings, TrackRide, `mock-bookings.ts` (demo bookings only — fixtures, never mixed into API types/responses).
-- `src/components/layout/BottomNav.tsx` — shared customer bottom nav (Home → `/home`, Bookings → `/bookings` active on nested routes; Boarding/Profile placeholders).
+- `src/components/layout/BottomNav.tsx` — shared customer bottom nav (Home → `/`, Bookings → `/bookings` active on nested routes; Boarding/Profile placeholders).
 - `src/components/shared/ApiModeBadge.tsx` — development-only indicator showing Fixture/Live API mode; renders nothing in production builds (`NODE_ENV` check).
 - `src/components/shared/NoticeState.tsx` — shared centered notice (message + action link) for missing/invalid booking-context screens across the booking flow.
 
@@ -139,9 +138,9 @@ The root layout currently:
 
 ### `src/app/(public)/page.tsx`
 
-The homepage currently renders default Next.js starter content.
+The root page renders the WAYO home search experience.
 
-It is the only page source currently present in the uploaded project.
+It is the customer entry page.
 
 The `(public)` route group does not appear in the browser URL. The page maps to `/`.
 

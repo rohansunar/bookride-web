@@ -42,7 +42,7 @@ export default function OperatorLoginPage() {
   return (
     <main className="grid min-h-dvh bg-white lg:grid-cols-2">
       <section className="flex min-h-[42vh] flex-col justify-between bg-brand px-6 py-8 text-white sm:px-10 lg:min-h-dvh lg:px-16 lg:py-12">
-        <Link href="/home" aria-label="WAYO customer home" className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-white/15 text-xl font-bold">W</span><span className="text-lg font-bold tracking-wide">WAYO</span></Link>
+        <Link href="/" aria-label="WAYO customer home" className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-white/15 text-xl font-bold">W</span><span className="text-lg font-bold tracking-wide">WAYO</span></Link>
         <div className="max-w-lg py-10"><p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-white/70">Operator workspace</p><h1 className="text-3xl font-bold leading-tight sm:text-5xl">Your rides, routes, and bookings in one place.</h1><p className="mt-4 max-w-md text-sm leading-6 text-white/80 sm:text-base">Sign in with the Google account connected to your WAYO operator membership.</p></div>
         <p className="text-xs text-white/60">Secure access for approved WAYO operators</p>
       </section>
@@ -55,7 +55,7 @@ export default function OperatorLoginPage() {
             <GoogleMark />{loading ? "Connecting to Google…" : "Continue with Google"}
           </button>
           <p className="mt-5 text-center text-xs leading-5 text-muted">Access is limited to accounts with an active operator membership and the required permissions.</p>
-          <Link href="/home" className="mt-8 block text-center text-sm font-semibold text-brand hover:underline">Back to WAYO</Link>
+          <Link href="/" className="mt-8 block text-center text-sm font-semibold text-brand hover:underline">Back to WAYO</Link>
         </div>
       </section>
     </main>

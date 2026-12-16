@@ -12,7 +12,7 @@ export default function PrivateComingSoon() {
   const hasDetails = Boolean(from && to && date);
   const sharedSearchHref = hasDetails
     ? `/book/search?${new URLSearchParams({ from, to, date, seats: "1" }).toString()}`
-    : "/home";
+    : "/";
 
   return (
     <div className="flex min-h-dvh flex-col items-center bg-surface px-4 py-10">
@@ -65,7 +65,7 @@ export default function PrivateComingSoon() {
             Search Shared Cabs
           </Link>
           <Link
-            href="/home"
+            href="/"
             className="flex min-h-[52px] w-full items-center justify-center rounded-3xl border border-line/80 bg-white px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-ink"
           >
             Back to Home

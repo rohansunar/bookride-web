@@ -112,7 +112,7 @@ export default function BookingDetails() {
     return (
       <NoticeState
         message="Please complete seat and stop selection first."
-        actionHref="/home"
+        actionHref="/"
         actionLabel="Back to Home"
       />
     );

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 
 const NAV_ITEMS = [
-  { label: "Home", icon: "/icons/nav-home.svg", href: "/home", implemented: true },
+  { label: "Home", icon: "/icons/nav-home.svg", href: "/", implemented: true },
   { label: "Bookings", icon: "/icons/nav-bookings.svg", href: "/bookings", implemented: true },
   { label: "Boarding", icon: "/icons/nav-boarding.svg", href: null, implemented: false },
   { label: "Profile", icon: "/icons/nav-profile.svg", href: null, implemented: false },
@@ -23,7 +23,8 @@ export default function BottomNav() {
         {NAV_ITEMS.map((item) => {
           const active =
             item.href !== null &&
-            (pathname === item.href || pathname.startsWith(`${item.href}/`));
+            (pathname === item.href ||
+              (item.href !== "/" && pathname.startsWith(`${item.href}/`)));
           const content = (
             <>
               <Image src={item.icon} alt="" width={22} height={22} />

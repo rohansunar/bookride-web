@@ -2,7 +2,7 @@
 
 ## 2026-09 — Home route and navigation placeholders
 
-- Home lives at `/home` via the `(customer)` route group; post-login screen, currently unprotected (no auth exists).
+- Home search lives at `/` via the `(public)` route group; currently unprotected (no auth exists).
 - Bottom nav label is "Bookings" (overrides the Figma "My Bookings" variant label).
 - Boarding/Bookings/Profile nav items are placeholders — no approved destinations.
 
@@ -56,14 +56,14 @@
 ## 2026-12-15 — Search retry & no-results UX fixes
 
 - **Root cause of stuck Search button**: `submitting` was a `useState` flag set before `router.push`; Next.js App Router preserves client state when restoring a page via back/forward navigation, so the flag stayed `true` forever. Fixed by replacing it with `useTransition`'s `isPending` — tied to the navigation lifecycle, it resets when navigation commits and is `false` when the page state is later restored.
-- Home `RouteSearchCard` now prefills From/To/date/seats from URL params on mount (`/home?from=…&to=…&date=…&seats=…`). Prefilled locations count as selected only if they match a known fixture location (`isKnownLocation` exported from `search-validation.ts`). Preserved component state still covers back/forward returns; params cover fresh mounts (e.g. "Edit Search").
-- `/book/search` empty state now names the route/date, states the required seat count ("at least N available seats"), and offers an **Edit Search** action linking to `/home?{original params}`. The backend response has no field distinguishing "no routes" from "no routes with enough seats" — the copy covers both without inventing availability. Header back arrow and error-state link also carry the params.
+- Home `RouteSearchCard` now prefills From/To/date/seats from URL params on mount (`/?from=…&to=…&date=…&seats=…`). Prefilled locations count as selected only if they match a known fixture location (`isKnownLocation` exported from `search-validation.ts`). Preserved component state still covers back/forward returns; params cover fresh mounts (e.g. "Edit Search").
+- `/book/search` empty state now names the route/date, states the required seat count ("at least N available seats"), and offers an **Edit Search** action linking to `/?{original params}`. The backend response has no field distinguishing "no routes" from "no routes with enough seats" — the copy covers both without inventing availability. Header back arrow and error-state link also carry the params.
 - Verified via CDP journey (live mode): seats=8 → honest empty state → Edit Search restores all values → seats=2 → real results ("Swift Desire", 4 seats left) → browser Back → button enabled, values preserved → resubmit works. Network failure (CDP `Fetch.failRequest`) and malformed JSON (`Fetch.fulfillRequest`) both show the error state; Retry recovers. `seats` param still maps to backend `minSeats` only — never auto-reduced.
 
 ## 2026-12-15 — Guaranteed Home search-state restoration
 
-- On valid Shared Cab submit, `window.history.replaceState` rewrites the `/home` history entry to `/home?from&to&date&seats` before `router.push` to results (Next.js native History API integration — verified: `history.length` grows by exactly 1, zero `/home` RSC/document requests, no duplicate entries). Browser Back therefore always lands on a param-carrying URL, so the form restores **even if the page segment remounts** instead of being state-preserved. URL-only; no localStorage/sessionStorage.
-- Restoration touched-state is per-field: initial `touched` is computed by running `validateSearchForm` on the restored values — only fields that actually fail show errors. Valid restores are silent; fresh `/home` (no params) stays clean; incomplete params (e.g. `?from=` only) flag just the missing field.
+- On valid Shared Cab submit, `window.history.replaceState` rewrites the `/` history entry to `/?from&to&date&seats` before `router.push` to results (Next.js native History API integration — verified: `history.length` grows by exactly 1, zero root RSC/document requests, no duplicate entries). Browser Back therefore always lands on a param-carrying URL, so the form restores **even if the page segment remounts** instead of being state-preserved. URL-only; no localStorage/sessionStorage.
+- Restoration touched-state is per-field: initial `touched` is computed by running `validateSearchForm` on the restored values — only fields that actually fail show errors. Valid restores are silent; fresh `/` (no params) stays clean; incomplete params (e.g. `?from=` only) flag just the missing field.
 - Prefilled locations count as selected only via `isKnownLocation`; seats params outside 1–8 fall back to 1 (never silently kept out-of-policy); date param used as-is so invalid dates surface validation errors rather than being silently replaced.
 - All `/book/search` exit links (Edit Search, header back, error state) carry the same params.
 
@@ -97,3 +97,9 @@
 - "Trips & fares" was removed from the operator menu. Each vehicle row has "Manage stops & fares", which opens `/operator/trips?vehicle_id=…`; stops and fares are then managed per trip.
 - The dashboard's "Trips, stops & fares" quick link still opens the unfiltered trip list.
 - Operator reads and writes use TanStack `useQuery` and `useMutation`.
+
+
+## 2026-12-16 — Home search moved to root
+
+- Removed the `/home` route. The WAYO Home search experience now renders at `/` in `src/app/(public)/page.tsx`.
+- Updated Home navigation, search restoration/edit links, booking fallback links, and operator login links to use `/`.
