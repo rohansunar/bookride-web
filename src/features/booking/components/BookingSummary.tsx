@@ -1,19 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import NoticeState from "@/src/components/ui/NoticeState";
 import {
   formatDuration,
   formatInr,
   formatTravelDate,
   formatTripTime,
 } from "@/src/lib/utils/format";
-import { parseBookingContext } from "../booking-context";
-import NoticeState from "@/src/components/shared/NoticeState";
-
-type CustomerDetails = { name: string; phone: string; email: string };
+import { createBooking } from "../api";
+import { draftStore } from "../draft-store";
+import { seatTotal, toCreateBookingRequest, type BookingDraft, type Customer } from "../schema";
 
 const SECTION_TITLE = "text-[14px] font-semibold leading-5 text-ink";
 const MUTED = "text-[12px] font-normal leading-[17px] text-muted";
@@ -29,52 +29,57 @@ function initials(name: string) {
 }
 
 export default function BookingSummary() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [customer, setCustomer] = useState<CustomerDetails | null>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const raw = sessionStorage.getItem("wayo_booking_details");
-        if (raw) setCustomer(JSON.parse(raw) as CustomerDetails);
-      } catch {
-        setCustomer(null);
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const ctx = parseBookingContext(searchParams);
-
-  if (!ctx) {
+  const draft = draftStore.useValue();
+  if (draft === undefined) return null;
+  if (!draft?.customer) {
     return (
       <NoticeState
-        message="Booking context is missing. Please start from seat selection."
+        message="Booking details are missing. Please start from seat selection."
         actionHref="/"
         actionLabel="Back to Home"
       />
     );
   }
+  return <Summary draft={draft} customer={draft.customer} />;
+}
+
+function Summary({ draft, customer }: { draft: BookingDraft; customer: Customer }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const booking = useMutation({
+    mutationFn: () => createBooking(toCreateBookingRequest(draft, customer)),
+    onSuccess: (result) => {
+      draftStore.set({
+        ...draft,
+        booking: { id: result.booking_id, totalAmount: result.total_amount },
+      });
+      void queryClient.invalidateQueries({ queryKey: ["customer"] });
+      router.push("/book/payment-confirmation");
+    },
+  });
 
   const {
     from,
     to,
-    date,
-    seatCodes,
-    fare,
-    boarding,
-    dropoff,
+    travelDate: date,
     vehicleName,
     operatorName,
     plateNo,
     departsAt,
     arrivesAt,
-  } = ctx;
+    durationMin,
+  } = draft.trip;
+  const boarding = draft.pickupPoint.name;
+  const dropoff = draft.dropoffPoint.name;
+  const seatCodes = draft.seats.map((seat) => seat.code);
   const seatsCount = seatCodes.length;
-  const durationMin = ctx.durationMin ?? 0;
+  const fare = draft.booking?.totalAmount ?? seatTotal(draft);
 
-  const detailsQuery = searchParams.toString();
+  const confirm = () => {
+    // A held booking is paid for, never created a second time.
+    if (draft.booking) router.push("/book/payment-confirmation");
+    else booking.mutate();
+  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -82,7 +87,7 @@ export default function BookingSummary() {
         <div className="mx-auto flex w-full max-w-[448px] flex-col px-4 pb-4 pt-3.5">
           <div className="flex items-center gap-3">
             <Link
-              href={`/book/details?${detailsQuery}`}
+              href="/book/details"
               aria-label="Back to details"
               className="grid size-10 shrink-0 place-items-center rounded-full bg-field"
             >
@@ -96,7 +101,7 @@ export default function BookingSummary() {
             </span>
           </div>
           <p className={`mt-1 pl-[52px] ${MUTED}`}>
-            Demo booking — not a confirmed booking
+            Review your trip before paying
           </p>
         </div>
       </div>
@@ -135,17 +140,11 @@ export default function BookingSummary() {
               </div>
             </div>
           </div>
-          <p className="text-[11px] font-normal leading-[14px] text-muted">
-            Boarding/drop-off are demo stops — pending the customer stops API.
-          </p>
         </section>
 
         <section className="flex flex-col gap-4 rounded-2xl border border-line/80 bg-white p-[21px] shadow-card">
           <div className="flex items-center justify-between gap-3">
-            <h2 className={SECTION_TITLE}>Co-Passenger &amp; Driver</h2>
-            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold uppercase leading-[13px] tracking-[0.3px] text-amber-700">
-              Demo data
-            </span>
+            <h2 className={SECTION_TITLE}>Operator &amp; Seats</h2>
           </div>
           <div className="flex items-center gap-3">
             <span
@@ -197,7 +196,6 @@ export default function BookingSummary() {
           </div>
         </section>
 
-        {customer && (
           <section className="flex flex-col gap-4 rounded-2xl border border-line/80 bg-white p-[21px] shadow-card">
             <h2 className={SECTION_TITLE}>Customer Details</h2>
             {(
@@ -215,23 +213,25 @@ export default function BookingSummary() {
               </div>
             ))}
           </section>
-        )}
       </main>
 
       <footer className="sticky bottom-0 border-t border-line bg-white px-4 pb-4 pt-[17px]">
+        {booking.error && (
+          <p role="alert" className="mb-2 text-center text-[12px] leading-[17px] text-red-600">
+            {booking.error.message}
+          </p>
+        )}
         <button
           type="button"
-          onClick={() =>
-            router.push(`/book/payment-confirmation?${detailsQuery}`)
-          }
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta"
+          disabled={booking.isPending}
+          onClick={confirm}
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta disabled:cursor-wait disabled:opacity-60"
         >
-          Confirm &amp; Pay {formatInr(fare)}
+          {booking.isPending ? "Holding your seats…" : `Confirm & Pay ${formatInr(fare)}`}
           <Image src="/icons/details-arrow.svg" alt="" width={20} height={20} />
         </button>
         <p className="mt-2 text-center text-[11px] font-normal leading-[14px] text-muted">
-          Demo flow — no payment is processed. Booking and payment APIs are
-          pending; no seat reserved.
+          Your seats are held for 10 minutes while you pay.
         </p>
       </footer>
     </div>

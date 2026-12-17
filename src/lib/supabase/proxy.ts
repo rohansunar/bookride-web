@@ -1,3 +1,4 @@
+import { PUBLISHABLE_KEY, SUPABASE_URL } from "@/src/lib/api/config";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -5,9 +6,9 @@ const OPERATOR_LOGIN_PATH = "/operator/login";
 const OPERATOR_CALLBACK_PATH = "/operator/auth/callback";
 
 export async function updateOperatorSession(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) return NextResponse.next({ request });
+  const url = SUPABASE_URL;
+  const publishableKey = PUBLISHABLE_KEY;
+  if (!publishableKey) return NextResponse.next({ request });
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, publishableKey, {

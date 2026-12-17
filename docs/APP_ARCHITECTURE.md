@@ -26,136 +26,45 @@ The exact installed versions are defined in `package.json` and `package-lock.jso
 
 ## 3. Current Source Architecture
 
-The uploaded project currently contains:
-
 ```text
-wayo-frontend/
-├── AGENTS.md
-├── README.md
-├── package.json
-├── package-lock.json
-├── next.config.ts
-├── tsconfig.json
-├── eslint.config.mjs
-├── docs/
-│   ├── PROJECT_RULES.md
-│   ├── APP_ARCHITECTURE.md
-│   ├── ROUTE_MAP.md
-│   ├── FEATURE_INDEX.md
-│   └── decisions.md
-├── public/
-│   ├── images/
-│   └── icons/
-└── src/
-    ├── app/
-    │   ├── (public)/
-    │   ├── (customer)/
-    │   ├── (operator-auth)/
-    │   ├── (operator)/
-    │   ├── favicon.ico
-    │   ├── globals.css
-    │   └── layout.tsx
-    ├── components/
-    ├── features/
-    │   ├── booking/
-    │   ├── home/
-    │   └── operator/
-    └── lib/
-        ├── api/
-        ├── supabase/
-        └── utils/
+src/
+├── app/          routes only: each page renders one feature component
+├── features/
+│   ├── search/   form, results, request/response schema, API, store
+│   ├── booking/  seats, details, summary, payment: schema, API, draft store
+│   ├── bookings/ bookings made on this device
+│   ├── operator/ operator screens, typed CRUD APIs, queries
+│   └── auth/     operator sign-in and provisioning
+├── components/   shared UI, layout, providers
+└── lib/
+    ├── api/      the single HTTP client and base URLs
+    ├── storage/  schema-validated Web Storage stores
+    ├── supabase/ authentication clients only
+    └── utils/    date and formatting helpers
 ```
 
-The current source contains customer feature modules and the operator feature module described below. Other planned areas remain unimplemented unless listed in the route inventory.
+Rules: a feature owns its `api.ts`, `schema.ts` and `components/`. All backend calls go through `lib/api/client.ts`. The Supabase SDK is used for authentication only. Tests sit beside the code they cover.
 
 ## 4. Current Implementation Status
 
-### Implemented routes
+Customer flow (no sign-in):
 
-- `/` — `src/app/(public)/page.tsx`: WAYO Home. **Not protected** (no auth exists). The Shared Cab form POSTs the search and shows results in place; criteria are held in `sessionStorage` (`src/features/booking/search-store.ts`), never in the URL.
-- `/book/private` — `src/app/(customer)/book/private/page.tsx`: Private Cab **Coming Soon** screen (`PrivateComingSoon`). Makes no API calls; Private Cab backend is not available.
-- `/book/seat` — `src/app/(customer)/book/seat/page.tsx`: Shared Cab seat selection (Figma `5:25`). Fetches the trip via route search, then real seat data via `get-vehicle-seats`; seat map layout derives from `seat_rows`. Boarding/drop-off selects appear after ≥1 seat is selected using **demo stops** from `mock-booking.ts` (labelled mock data — no customer stops API documented). Continue requires seat + both stops and navigates to `/book/details` with full booking context in query params; no reservation is created.
-- `/book/details` — `src/app/(customer)/book/details/page.tsx`: Add Your Details form (Figma `1:573`). Client-side validation (name, 10-digit Indian phone, email); fields start empty (no demo prefill); valid submit stores non-sensitive demo details in `sessionStorage` and routes to `/book/summary`. No backend submit.
-- `/book/summary` — `src/app/(customer)/book/summary/page.tsx`: Trip Summary & Pay matching Figma `1:311` (Booking Confirmation). Shows real itinerary (times/duration/stops), operator/vehicle/plate, selected-seat chips, fare total and sessionStorage customer details. Labelled demo — no booking ref, driver/KYC or fee-split data exists. "Confirm & Pay" is enabled as demo navigation → `/book/payment-confirmation` (footer note: no payment processed, no seat reserved).
-- `/book/payment-confirmation` — `src/app/(customer)/book/payment-confirmation/page.tsx`: Payment Confirmation layout (Figma `4:10`) in demo/pending state — real trip/seat/fare/stop params, all success/payment elements replaced with honest pending labels. "View My Bookings" → `/bookings`; "Open Boarding Pass & Track Ride" → `/bookings/track`.
-- `/bookings` — `src/app/(customer)/bookings/page.tsx`: My Bookings (Figma `1:502`). Upcoming/Completed/Cancelled tabs over demo booking fixtures (`src/features/bookings/mock-bookings.ts` — `DEMO_BOOKINGS`, labelled demo IDs, no bookings API). Card actions deep-link into `/bookings/track` and `/book/summary` via `demoBookingQuery()`.
-- `/bookings/track` — `src/app/(customer)/bookings/track/page.tsx`: Track Ride (Figma `1:419`) in honest demo state — boarding-pass placeholder (no QR until a real booking exists), operator/vehicle/seat card, static itinerary, explicit "tracking unavailable" banner. No map, GPS, driver location, ETA or progress is fabricated.
-- `/book/pickup` — `src/app/(customer)/book/pickup/page.tsx`: blocked placeholder page, unreachable via normal UI (superseded by boarding/drop-off fields on `/book/seat`).
-- `/operator/login` and `/operator/auth/callback` — Supabase Google OAuth entry and server-side callback, which exchanges the code, provisions the operator through `provision_current_user_operator`, and refreshes the session.
-- `/operator/dashboard` — vehicle count and future booking count.
-- `/operator/bookings` — booking data combined across operator vehicles with date and payment status filters, ten-row pagination, and submitted payment review actions. The dashboard shows the same list.
-- `/operator/vehicles` — operator vehicle CRUD.
-- `/operator/trips` — one-time and recurring trip schedule CRUD. It has no menu item; each vehicle opens it as `/operator/trips?vehicle_id=…`.
-- `/operator/trips/[tripId]` — ordered trip stops and per-seat stop-pair fare CRUD.
+| Step | Route | Backend call |
+|---|---|---|
+| Search and results | `/` | `POST search-available-routes` |
+| Seats, pickup and drop-off | `/book/seat?trip_id=` | `GET get-vehicle-seats` |
+| Passenger details | `/book/details` | none |
+| Review | `/book/summary` | `POST create-booking` (holds seats 10 minutes) |
+| Payment and confirmation | `/book/payment-confirmation` | `POST submit-booking-payment` |
+| My bookings, boarding pass | `/bookings`, `/bookings/track` | none (stored on this device) |
 
-### API layer (`src/lib/api/`)
+`/book/private` is a Coming Soon screen.
 
-- `types.ts` — `SearchRoutesRequest`, `RouteResult`, `SearchRoutesResponse` matching `APIs (1).md`.
-- `config.ts` — `API_BASE_URL` (`NEXT_PUBLIC_WAYO_API_BASE_URL`, defaults to the documented Supabase functions URL). Customer route search and seat availability always use the documented live APIs; there is no fixture runtime mode.
-- `request.ts` — shared `fetchJson()` with the 10s timeout (distinct "Request timed out" error via `isTimeoutError`) and the normalized `SearchApiError`, with generic user-facing messages (no server internals leaked).
-- `search.ts` — `searchAvailableRoutes()` POSTs to `/search-available-routes`; no auth headers (none documented for this endpoint). Validates every route object field-by-field.
-- `seats.ts` — `getVehicleSeats()` GETs `/get-vehicle-seats` with the five documented query params; same 10s timeout and validation style. Response schema verified against a live call: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows, from_stop_order, to_stop_order, seats[{seat_code, booked, total_price}]}}`. The backend can return a null `total_price` when no fare exists; those seats remain unavailable for selection. Field-level validation; API errors surface without fixture fallback.
-- `src/lib/supabase/browser.ts`, `server.ts`, and `proxy.ts` — Supabase SSR clients use cookie-based session storage and the `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` settings, matching `car-seat-booking`.
-- `src/proxy.ts` refreshes sessions and redirects unauthenticated `/operator/*` requests to `/operator/login`; the login and callback routes remain public.
-- `src/features/operator/api.ts` — typed operator Edge Function requests and read-only location/layout catalog queries.
+Operator: `/operator/login`, `/operator/auth/callback`, `/operator/dashboard`, `/operator/bookings`, `/operator/vehicles`, `/operator/trips`, `/operator/trips/[tripId]`. CRUD uses the `operator-*` Edge Functions through `features/operator/api.ts`. Locations, vehicle layouts and operator provisioning have no Edge Function and use the Supabase REST API.
 
-### Operator API contracts
+### Contracts
 
-- `operator-vehicles`: `GET` list; `POST` create; `PATCH`/`DELETE` with `vehicle_id`. Vehicle create/update fields are `plate_no`, `vehicle_layout_id`, and optional `status` (`draft` or `pending`).
-- `operator-trips`: `GET` by `vehicle_id`; `POST` with `vehicle_id`, `operating_days`, and `time_zone`; `PATCH`/`DELETE` with `trip_id`. Trip rows do not store departure or arrival timestamps. One-time trips use null `operating_days`; their stop timestamps are entered in trip stops. Weekly trips use unique ISO weekdays 1–7 and stop-local times.
-- `operator-trip-stops`: `GET` with `vehicle_id` and `trip_id`; `POST` with those IDs plus `location_id` and the applicable timestamp or time fields; `PATCH`/`DELETE` also use `stop_id`. The backend appends new stops and permits deletion of the final stop only.
-- `operator-trip-fares`: `GET` with vehicle/trip IDs returns the seat fare grid; `POST` creates a price; `PATCH` updates a price; `DELETE` removes it. Fare writes identify a seat and a `from_stop_order`/`to_stop_order` pair.
-- `operator-vehicle-bookings`: paginated `GET` by `vehicle_id`, `limit`, and `offset`; `PATCH` with `vehicle_id`, `booking_id`, and `payment_decision` (`confirm` or `reject`) reviews a submitted payment. `bookings.payment_review` permission is required for writes. The dashboard counts future service dates and submitted payments across all pages.
-- `locations` and `vehicle_layouts` are read through the authenticated Supabase Data API because no operator catalog Edge Functions are present. Location reads follow the supplied RLS policy. Layouts are shared catalog data, and the supplied schema does not enable RLS for that table; the project must grant the required Data API read access.
-- The supplied `platform-admin-dashboard` is not used for operator counts because it is platform-admin scoped.
-
-### Feature modules
-
-- `src/features/home/` — HomeHeader (bookings icon → `/bookings`), HomeSearchSection (Shared/Private tabs; remounts search card per mode), RouteSearchCard (hybrid validation — touched/submitted timing over pure helpers; submits route search as a POST before navigating), `search-validation.ts` (framework-free field/cross-field/form validators, unit-tested), `mock-data.ts` (temporary location suggestions; public locations endpoint is not documented). Static Popular Routes sample cards were removed from the root page. Pickup selection was removed from the homepage; it now belongs to the post-seat `/book/pickup` step.
-- `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, SeatMap, BookingDetails, BookingSummary, PaymentConfirmation, PickupSelection (placeholder), `search-request.ts` (shared query-param → request builder with date/seats validation), `booking-context.ts` (`parseBookingContext` — validated booking params shared by summary/payment/track pages), `mock-booking.ts` (demo stops only — fixtures, never mixed into API types/responses).
-- `src/features/bookings/` — MyBookings, TrackRide, `mock-bookings.ts` (demo bookings only — fixtures, never mixed into API types/responses).
-- `src/components/layout/BottomNav.tsx` — shared customer bottom nav (Home → `/`, Bookings → `/bookings` active on nested routes; Boarding/Profile placeholders).
-- `src/components/shared/NoticeState.tsx` — shared centered notice (message + action link) for missing/invalid booking-context screens across the booking flow.
-
-### Known API gaps
-
-- No public customer locations endpoint is documented or verified. The `locations` Supabase table policy requires an authenticated user, so it cannot back the unauthenticated root search. From/To autocomplete still uses the temporary list until a public endpoint contract is supplied. Required response fields: canonical `id` + display `name`.
-- Boarding/drop-off stop selection uses demo fixtures (`mockStopsFor` in `mock-booking.ts`) because no customer endpoint lists stop names/IDs — the UI is clearly labelled "Demo stops (mock data)". Real stops integration remains pending the customer stops API contract.
-- `get-vehicle-seats` response schema was verified live (see `seats.ts`) — seat selection and per-seat pricing are functional. No seat-hold/reservation or booking-creation endpoint is documented, so `/book/summary` and `/book/payment-confirmation` are labelled demo states and no payment is processed.
-- No customer bookings list API — `/bookings` renders labelled demo fixtures (`mock-bookings.ts`). No tracking/location/ETA API — `/bookings/track` shows an explicit tracking-unavailable state with no fabricated map/GPS/ETA.
-- Search response lacks price, rating, vehicle make/model, stop location names and captain type shown in Figma — those card elements are omitted rather than fabricated.
-- No Private Cab search endpoint — `/book/private` is a Coming Soon screen and intentionally calls no API.
-
-### `src/app/layout.tsx`
-
-The root layout currently:
-- Imports the global stylesheet.
-- Loads Plus Jakarta Sans through `next/font/google`.
-- Defines WAYO metadata.
-- Renders the root HTML and body elements.
-
-### `src/app/(public)/page.tsx`
-
-The root page renders the WAYO home search experience.
-
-It is the customer entry page.
-
-The `(public)` route group does not appear in the browser URL. The page maps to `/`.
-
-### `src/app/globals.css`
-
-The stylesheet currently:
-- Imports Tailwind CSS.
-- Defines starter background and foreground variables.
-- Defines starter font theme variables.
-- Contains a dark-mode media query.
-- Uses starter body styling.
-
-It does not yet contain a verified WAYO design-token system.
-
-### `public/`
-
-Contains the project's public asset directory structure. Inspect actual asset files before reusing them. Do not assume that a particular WAYO logo, icon or image exists without checking.
+`create-booking` takes `trip_id`, `pickup_stop_id`, `dropoff_stop_id`, `pickup_point_id`, `dropoff_point_id`, `travel_date`, `seat_codes`, `customer_name`, `customer_phone`, `customer_email` and returns `booking_id`, `status`, `payment_status`, `total_amount`. This follows the backend function source; the backend's `APIs.md` currently shows the payment body for it.
 
 ## 5. Planned Frontend Architecture
 
@@ -293,38 +202,13 @@ The current homepage and root layout should be inspected before deciding how to 
 
 ## 10. API Integration
 
-A centralized API integration layer is recommended.
+`lib/api/client.ts` builds URLs, attaches the token and `apikey`, applies timeouts (10s reads, 20s booking writes) and normalizes errors into `ApiError`. Messages from 4xx responses are shown to the user; 5xx details are not. Customer responses are validated with zod; operator responses are typed only.
 
-Proposed responsibilities:
-
-### Feature API functions
-
-- Define feature-specific requests.
-- Use confirmed endpoint paths.
-- Use typed request and response contracts.
-- Translate backend errors into feature-appropriate handling where needed.
-
-### Shared API client
-
-- Read the approved API base URL from environment configuration.
-- Apply common request behavior.
-- Handle common error formats.
-- Support the confirmed authentication transport.
-
-The `/api/v1/` prefix has been discussed as a plan, but it is not verified by this frontend ZIP. Confirm the actual backend API base URL and version prefix before implementation.
+`NEXT_PUBLIC_SUPABASE_URL` is the project root; a trailing `/functions/v1` is tolerated.
 
 ## 11. State Management
 
-Use the simplest solution that satisfies the feature.
-
-Separate:
-- Local UI state.
-- Server data.
-- Shared application state.
-
-Do not install a global state library until the need is established and approved.
-
-The data fetching, caching and shared-state strategy remains to be confirmed.
+TanStack Query holds server data. The current search and booking draft are tab-scoped `sessionStorage`; completed bookings are `localStorage` without name, phone or email.
 
 ## 12. Authentication and Authorization
 

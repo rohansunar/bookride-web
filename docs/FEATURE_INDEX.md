@@ -29,22 +29,7 @@ Record design availability separately from implementation status.
 
 ## 3. Current Frontend Implementation
 
-The source now contains:
-- Next.js root layout with Plus Jakarta Sans and WAYO metadata.
-- WAYO design tokens in `src/app/globals.css`.
-- Home screen at `/` (customer route group).
-- Shared Cab search results on `/` (POST search; no URL query params).
-- Shared Cab seat step `/book/seat`, details step `/book/details`, demo summary `/book/summary`, demo payment-confirmation `/book/payment-confirmation`, My Bookings `/bookings` and demo Track Ride `/bookings/track`; `/book/pickup` remains a blocked placeholder.
-- Private Cab Coming Soon screen at `/book/private`.
-- Booking fixtures in `src/features/booking/mock-booking.ts` (demo stops) and `src/features/bookings/mock-bookings.ts` (demo bookings) — clearly labelled, kept separate from API types.
-- API layer in `src/lib/api/` (types, config, request function, fixtures, per-route response validation; 10s timeouts on live calls).
-- Home search validation in `src/features/home/search-validation.ts` (pure helpers, hybrid on-change/on-blur/on-submit timing) with vitest unit tests (`npm test`).
-- Shared `BottomNav` in `src/components/layout/`.
-- Default Next.js starter homepage at `/` (unchanged).
-
-Feature modules exist under `src/features/home` and `src/features/booking` (search results only).
-
-NOTE: From/To location suggestions on Home currently use **temporary fixture lists** (`src/features/home/mock-data.ts`). They are not backend-supported locations — submission is restricted to values in that list until a locations API is supplied. Boarding/drop-off stop options on `/book/seat` use **demo fixtures** (`src/features/booking/mock-booking.ts`), clearly labelled as mock data pending a customer stops API; the old `/book/pickup` step is a blocked placeholder.
+See `APP_ARCHITECTURE.md` sections 3 and 4 for the folder layout and the customer and operator flows.
 
 ## 4. Customer Feature Inventory
 
@@ -187,23 +172,8 @@ Mark a feature TESTED only after the relevant tests have actually been executed 
 
 | Area | Status |
 |---|---|
-| Next.js application setup | Present |
-| Root layout | Present; Plus Jakarta Sans font, WAYO metadata |
-| WAYO design tokens | Implemented in `src/app/globals.css` `@theme` |
-| Home screen (`/`) | Implemented (UI milestone; unprotected) |
-| Shared Cab search (on `/`) | Implemented; always uses the live route-search API |
-| Shared Cab seat step (`/book/seat`) | Implemented — real seat map via `get-vehicle-seats`; boarding/drop-off selects use labelled demo stops pending stops API |
-| Shared Cab details step (`/book/details`) | Implemented — Figma `1:573` form with validation; empty fields; no backend submit |
-| Shared Cab summary (`/book/summary`) | Implemented matching Figma `1:311` Trip Summary & Pay; demo-labelled, payment CTA disabled pending booking/payment APIs |
-| Shared Cab payment confirmation (`/book/payment-confirmation`) | Implemented matching Figma `4:10` layout in demo/pending state; all payment/booking actions disabled pending backend APIs |
-| Shared Cab pickup/boarding step | Implemented as demo-stop selects on `/book/seat`; real stops API still pending; `/book/pickup` is an unreachable placeholder |
-| Private Cab (`/book/private`) | Coming Soon screen implemented; backend unavailable |
-| API client (`src/lib/api/`) | Present: types, config, live route search and seat availability clients |
-| Customer feature implementation | Partial (Home + Shared Cab search only) |
-| Operator feature implementation | Not found |
-| Shared component library | Partial (`BottomNav` in `src/components/layout/`) |
-| Feature modules | `src/features/home`, `src/features/booking` (search only) |
-| Figma screen references | Available in the WAYO Figma file |
-| Backend API contract | `APIs (1).md` — search-available-routes documented; get-vehicle-seats response schema missing |
-
-Update this table as the actual source changes.
+| Customer search → seats → details → booking → payment | Implemented against the live APIs |
+| My Bookings / boarding pass | This device only; needs a customer bookings API |
+| Live tracking, Private Cab | Not available |
+| Operator vehicles, trips, stops, fares, payment review | Implemented |
+| Tests | `npm test`: API client, booking contract, search validation |

@@ -123,3 +123,14 @@ Supersedes the earlier decisions about `/book/search` and `/?from&to&date&seats`
 - Later booking steps (`/book/details` onward) still carry booking context in query params.
 - `get-vehicle-seats` remains a GET, as documented by the backend.
 - `zod` is a declared dependency, used for the search request and booking context.
+
+## 2026-12-17 — Feature structure and live booking flow
+
+Supersedes earlier notes about demo stops, demo bookings and query-param booking context.
+
+- All backend calls go through `lib/api/client.ts`; the Supabase SDK is kept for authentication only.
+- Pickup and drop-off points come from `get-vehicle-seats`.
+- The booking is created when the customer confirms the summary, then paid by submitting a UPI transaction ID.
+- `/book/pickup` and the demo fixtures were removed.
+
+Needs confirmation: how the customer learns which UPI ID to pay; a public locations endpoint; a customer bookings endpoint.

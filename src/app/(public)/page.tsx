@@ -1,5 +1,5 @@
-import HomeHeader from "@/src/features/home/components/HomeHeader";
-import HomeSearchSection from "@/src/features/home/components/HomeSearchSection";
+import HomeHeader from "@/src/features/search/components/HomeHeader";
+import HomeSearchSection from "@/src/features/search/components/HomeSearchSection";
 import BottomNav from "@/src/components/layout/BottomNav";
 
 export const metadata = {

@@ -1,21 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getVehicleSeats } from "@/src/lib/api/seats";
-import type { VehicleSeatsData } from "@/src/lib/api/types";
+import { routeSearchQuery } from "@/src/features/search/queries";
+import { searchStore } from "@/src/features/search/store";
 import {
   formatDuration,
   formatInr,
   formatTravelDate,
   formatTripTime,
 } from "@/src/lib/utils/format";
-import { mockStopsFor } from "../mock-booking";
-import { routeSearchQuery } from "../search-query";
-import { useStoredSearch } from "../search-store";
+import { draftStore } from "../draft-store";
+import { seatLayoutQuery } from "../queries";
+import type { SeatLayout } from "../schema";
 import SeatMap from "./SeatMap";
 
 const FIELD_LABEL =
@@ -25,29 +25,14 @@ export default function SeatSelection() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [boarding, setBoarding] = useState("");
-  const [dropoff, setDropoff] = useState("");
+  const [pickupId, setPickupId] = useState("");
+  const [dropoffId, setDropoffId] = useState("");
 
-  const request = useStoredSearch();
+  const request = searchStore.useValue();
   const tripId = searchParams.get("trip_id")?.trim() ?? "";
   const search = useQuery(routeSearchQuery(request));
-  const route = search.data?.routes.find((item) => item.trip_id === tripId) ?? null;
-  const seatsQuery = useQuery({
-    queryKey: ["customer", "ride-seats", request, tripId],
-    queryFn: route
-      ? ({ signal }) =>
-          getVehicleSeats(
-            {
-              vehicle_id: route.vehicle_id,
-              trip_id: route.trip_id,
-              from_stop_order: route.from_stop_order,
-              to_stop_order: route.to_stop_order,
-              travel_date: route.travel_date,
-            },
-            signal
-          )
-      : skipToken,
-  });
+  const route = search.data?.find((item) => item.trip_id === tripId) ?? null;
+  const seatsQuery = useQuery(seatLayoutQuery(route));
   const seatsData = seatsQuery.data ?? null;
   const missingSelection = request === null || !tripId;
   const viewStatus = missingSelection
@@ -67,53 +52,58 @@ export default function SeatSelection() {
     [seatsData]
   );
   const selectedSeats = useMemo(
-    () => [...selected].map((c) => seatByCode.get(c)).filter(Boolean),
+    () => [...selected].flatMap((code) => seatByCode.get(code) ?? []),
     [selected, seatByCode]
   );
-  const totalFare = selectedSeats.reduce((sum, s) => sum + (s?.total_price ?? 0), 0);
+  const totalFare = selectedSeats.reduce((sum, s) => sum + (s.total_price ?? 0), 0);
   const seatFares = (seatsData?.seats ?? [])
     .map((seat) => seat.total_price)
     .filter((fare): fare is number => fare !== null);
   const minFare = seatFares.length > 0 ? Math.min(...seatFares) : null;
 
-  const boardingOptions = route ? mockStopsFor(route.trip_origin) : [];
-  const dropoffOptions = route ? mockStopsFor(route.trip_destination) : [];
-  const canContinue =
-    selected.size === maxSeats &&
-    boarding !== "" &&
-    dropoff !== "" &&
-    route !== null;
+  const pickupPoint = seatsData?.pickup_points.find((point) => point.id === pickupId);
+  const dropoffPoint = seatsData?.dropoff_points.find((point) => point.id === dropoffId);
+  const noPoints =
+    seatsData !== null &&
+    (!seatsData.pickup_points.length || !seatsData.dropoff_points.length);
+  const canContinue = Boolean(
+    selected.size === maxSeats && pickupPoint && dropoffPoint && route
+  );
 
   const handleContinue = () => {
-    if (!canContinue || !route) return;
-    const params = new URLSearchParams({
-      from: route.trip_origin,
-      to: route.trip_destination,
-      date: route.travel_date,
-      seats: String(maxSeats),
-      trip_id: route.trip_id,
-      vehicle_id: route.vehicle_id,
-      from_stop_order: String(route.from_stop_order),
-      to_stop_order: String(route.to_stop_order),
-      seat_codes: [...selected].join(","),
-      fare: String(totalFare),
-      boarding,
-      dropoff,
-      vehicle_name: route.vehicle_name,
-      operator_name: route.operator_name,
-      plate_no: route.plate_no,
-      departs_at: route.trip_departs_at,
-      arrives_at: route.trip_arrives_at,
-      duration_min: String(route.travel_time_minutes),
+    if (!route || !seatsData || !pickupPoint || !dropoffPoint || !canContinue) return;
+    draftStore.set({
+      trip: {
+        tripId: route.trip_id,
+        from: route.trip_origin,
+        to: route.trip_destination,
+        travelDate: route.travel_date,
+        departsAt: route.trip_departs_at,
+        arrivesAt: route.trip_arrives_at,
+        durationMin: route.travel_time_minutes,
+        vehicleName: route.vehicle_name,
+        plateNo: route.plate_no,
+        operatorName: route.operator_name,
+      },
+      pickupStopId: seatsData.from_stop_id,
+      dropoffStopId: seatsData.to_stop_id,
+      pickupPoint,
+      dropoffPoint,
+      seats: selectedSeats.map((seat) => ({
+        code: seat.seat_code,
+        price: seat.total_price ?? 0,
+      })),
+      customer: draftStore.get()?.customer ?? null,
+      booking: null,
     });
-    router.push(`/book/details?${params.toString()}`);
+    router.push("/book/details");
   };
 
   // If seat data reloads and a previously selected seat is now booked or
   // no longer exists, drop it — the customer must re-pick from current
   // availability. Render-phase adjustment; fare/count always derive from live
   // selections.
-  const [prevSeatsData, setPrevSeatsData] = useState<VehicleSeatsData | null>(
+  const [prevSeatsData, setPrevSeatsData] = useState<SeatLayout | null>(
     null
   );
   if (seatsData && seatsData !== prevSeatsData) {
@@ -256,8 +246,8 @@ export default function SeatSelection() {
                 <div className="flex gap-2.5">
                   {(
                     [
-                      ["Boarding Point", boarding, setBoarding, boardingOptions],
-                      ["Drop-off Point", dropoff, setDropoff, dropoffOptions],
+                      ["Boarding Point", pickupId, setPickupId, seatsData.pickup_points],
+                      ["Drop-off Point", dropoffId, setDropoffId, seatsData.dropoff_points],
                     ] as const
                   ).map(([label, value, setter, options]) => (
                     <div key={label} className="flex min-w-0 flex-1 flex-col gap-1">
@@ -272,9 +262,9 @@ export default function SeatSelection() {
                           <option value="" disabled>
                             Select {label.toLowerCase()}
                           </option>
-                          {options.map((stop) => (
-                            <option key={stop} value={stop}>
-                              {stop}
+                          {options.map((point) => (
+                            <option key={point.id} value={point.id}>
+                              {point.name}
                             </option>
                           ))}
                         </select>
@@ -289,10 +279,12 @@ export default function SeatSelection() {
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] font-normal leading-[14px] text-muted">
-                  Demo stops (mock data) — real boarding/drop-off points require
-                  a customer-facing stops API that is not yet documented.
-                </p>
+                {noPoints && (
+                  <p role="alert" className="text-[12px] leading-[17px] text-red-600">
+                    This ride has no pickup or drop-off points set up yet, so it
+                    cannot be booked online.
+                  </p>
+                )}
               </div>
             )}
           </>

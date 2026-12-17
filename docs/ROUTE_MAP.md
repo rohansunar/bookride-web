@@ -21,96 +21,21 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 
 ## 3. Actual Source-Code Routes
 
-| Browser URL | Source file | Current content | Status |
-|---|---|---|---|
-| `/` | `src/app/(public)/page.tsx` | WAYO Home: search form (Figma `1:635`/`6:364`) and Shared Cab results (Figma `1:191`) | IMPLEMENTED (unprotected; live route-search API) |
-| `/book/private` | `src/app/(customer)/book/private/page.tsx` | Private Cab **Coming Soon** screen | IMPLEMENTED (UI only — no API calls; Private Cab backend not available) |
-| `/book/seat` | `src/app/(customer)/book/seat/page.tsx` | Shared Cab seat selection (Figma `5:25`) | IMPLEMENTED — real seat map via `GET /get-vehicle-seats` (schema verified live); boarding/drop-off selects use labelled demo stops (`mock-booking.ts`) pending stops API; Continue → `/book/details` |
-| `/book/details` | `src/app/(customer)/book/details/page.tsx` | Add Your Details form (Figma `1:573`) | IMPLEMENTED (UI + client validation; fields start empty; details stored in sessionStorage only — no submit API) |
-| `/book/summary` | `src/app/(customer)/book/summary/page.tsx` | Trip Summary & Pay — Booking Confirmation design (Figma `1:311`) | IMPLEMENTED as DEMO FLOW — real trip/seat/fare data; driver/passenger/KYC elements omitted or labelled demo; "Confirm & Pay" navigates to `/book/payment-confirmation` (demo navigation, no payment processed) |
-| `/book/payment-confirmation` | `src/app/(customer)/book/payment-confirmation/page.tsx` | Payment Confirmation design (Figma `4:10`) | IMPLEMENTED as DEMO PREVIEW — layout matches Figma but all success/payment elements replaced with pending/demo states; no booking/payment API |
-| `/bookings` | `src/app/(customer)/bookings/page.tsx` | My Bookings (Figma `1:502`) | IMPLEMENTED with DEMO bookings (`mock-bookings.ts`) — Upcoming/Completed/Cancelled tabs; no bookings API |
-| `/bookings/track` | `src/app/(customer)/bookings/track/page.tsx` | Live Ride Tracking (Figma `1:419`) | IMPLEMENTED as DEMO — trip/boarding-pass details only; live tracking unavailable, no map/GPS/ETA fabricated |
-| `/book/pickup` | `src/app/(customer)/book/pickup/page.tsx` | Shared Cab pickup-point step (**preliminary UI**) | BLOCKED — superseded by boarding/drop-off fields on `/book/seat`; unreachable via normal UI |
-| `/operator/login` | `src/app/(operator-auth)/operator/login/page.tsx` | Google sign-in for operators | Supabase Auth Google OAuth | IMPLEMENTED — requires Supabase env configuration and an active operator membership for API access |
-| `/operator/auth/callback` | `src/app/(operator-auth)/operator/auth/callback/route.ts` | Exchanges Supabase OAuth code, provisions the operator, and refreshes the session | Supabase Auth + `provision_current_user_operator` | IMPLEMENTED |
-| `/operator/dashboard` | `src/app/(operator)/operator/dashboard/page.tsx` | Vehicle count, future booking count, submitted payments awaiting review, and filterable paginated booking list | `operator-vehicles`, paginated `operator-vehicle-bookings` | IMPLEMENTED — booking list filters by service date and payment status; payment actions require `bookings.payment_review` |
-| `/operator/bookings` | `src/app/(operator)/operator/bookings/page.tsx` | Operator booking list with date/payment filters, pagination, and payment review actions | `operator-vehicles`, paginated `operator-vehicle-bookings` | IMPLEMENTED — confirm/reject actions require the backend `bookings.payment_review` permission |
-| `/operator/vehicles` | `src/app/(operator)/operator/vehicles/page.tsx` | Vehicle list and create, edit, delete forms | `operator-vehicles`; authenticated `vehicle_layouts` read | IMPLEMENTED — layout catalog access depends on Supabase Data API grants |
-| `/operator/trips` | `src/app/(operator)/operator/trips/page.tsx` | Vehicle trip schedules and create, edit, delete forms; `?vehicle_id=` limits it to one vehicle | `operator-trips`, `operator-vehicles` | IMPLEMENTED |
-| `/operator/trips/[tripId]` | `src/app/(operator)/operator/trips/[tripId]/page.tsx` | Ordered stops and seat fares management | `operator-trip-stops`, `operator-trip-fares`; authenticated `locations` read | IMPLEMENTED — locations are restricted by the configured RLS policy |
+| Browser URL | Feature component | Status |
+|---|---|---|
+| `/` | `search/HomeSearchSection` | IMPLEMENTED |
+| `/book/seat?trip_id=` | `booking/SeatSelection` | IMPLEMENTED |
+| `/book/details` | `booking/BookingDetails` | IMPLEMENTED |
+| `/book/summary` | `booking/BookingSummary` | IMPLEMENTED (creates the booking) |
+| `/book/payment-confirmation` | `booking/PaymentConfirmation` | IMPLEMENTED (submits the UPI transaction ID) |
+| `/book/private` | `booking/PrivateComingSoon` | Coming Soon |
+| `/bookings` | `bookings/MyBookings` | PARTIAL: this device only; no customer bookings API |
+| `/bookings/track?booking=` | `bookings/TrackRide` | PARTIAL: boarding pass only; no tracking API |
+| `/operator/*` | `auth/OperatorLogin`, `operator/*View` | IMPLEMENTED |
 
-The route groups `(public)`, `(customer)`, `(operator)` and `(operator-auth)` are omitted from browser URLs.
-
-The root layout is:
-
-`src/app/layout.tsx`
-
-It wraps the application but is not a separate browser route.
-
-### `/` details
-
-- Post-login customer Home per product decision; **not protected yet** — no auth mechanism exists.
-- The Shared Cab form submits with `POST {API_BASE_URL}/search-available-routes`; the URL stays `/`. The validated criteria are kept in tab-scoped `sessionStorage` (`search-store.ts`) and results render in place, with an **Edit** action. **No pickup field is collected or sent** — pickup selection moved to a post-seat-selection step (`/book/pickup`).
-- Search validation (Home form, hybrid timing — see `search-validation.ts`): From/To must be **explicitly picked from suggestions** — typed-but-unselected text shows an error on blur and is rejected at submit; locations must match the fixture list and differ; travel date must be a real calendar date (`YYYY-MM-DD`, no Feb 30), today-or-future, within `NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS` (default 365); seats integer 1–8 (`MAX_PASSENGERS`, temporary UI policy). Errors appear on blur/change once touched and all at once on submit; `buildSearchRequest` revalidates the POST body independently. Unit tests: `npm test` (vitest).
-- From/To autocomplete uses **temporary fixture locations** (`src/features/home/mock-data.ts` → `LOCATION_OPTIONS` `{id, name}`) — not backend data; only picked suggestions can be submitted. A locations API must supply canonical ids + names to replace fixtures.
-- Private Cab CTA navigates to `/book/private` (Coming Soon screen). It performs **no API calls** and shows no results.
-- Booking flow: `/` results → ride card CTA → `/book/seat?trip_id=` → seat map (real `get-vehicle-seats` data) → seat + boarding/drop-off selection (demo stops) → `/book/details` → `/book/summary` (demo preview). `/book/pickup` remains a blocked placeholder.
-- Bottom nav: Home → `/` and Bookings → `/bookings` are enabled (Bookings stays active on `/bookings/track`); Boarding and Profile are visibly disabled placeholders (`aria-disabled` + reduced opacity, no navigation).
-
-### Search results and seat step details
-
-- `buildSearchRequest` validates the POST body, both from the form and from the stored copy. A reload or return to `/` restores the results; a new tab starts with an empty form.
-- Empty state names route/date and required seat count, with an **Edit Search** action that reopens the prefilled form.
-- The form, results list and seat page share one TanStack Query entry per search (`search-query.ts`). Request timeout, field-level response validation, and generic user-facing errors are handled; no fixture fallback is used.
-- Env: `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
-- The "View Seat" CTA on each ride card links to `/book/seat?trip_id=`; the seat page takes the other criteria from the stored search.
-- `/book/seat` calls `GET /get-vehicle-seats` with `vehicle_id`, `trip_id`, `from_stop_order`, `to_stop_order`, `travel_date` (from the selected search result, not raw URL params). Verified live response: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows: string[][], from_stop_order, to_stop_order, seats: [{seat_code, booked, total_price}]}}`.
-- Seat map positions derive from `seat_rows` ("D" = driver, non-bookable). Available seats are selectable up to the searched passenger count; booked seats are disabled; selected seats accumulate `total_price` for the CTA fare.
-- Passenger-count semantics: `minSeats` is the requested passenger count — the search filter and also the **exact** number of seats that must be selected before Continue is enabled. If seat data reloads and a selected seat becomes booked/unavailable, it is dropped automatically.
-- Boarding Point / Drop-off Point selects appear after ≥1 seat is selected. Stop options come from **demo fixtures** (`src/features/booking/mock-booking.ts` → `mockStopsFor`), clearly labelled "Demo stops (mock data)" — **no customer stops API is documented** (search response exposes only `from_stop_order`/`to_stop_order` integers, no stop names/IDs list). Continue requires ≥1 seat + both stops and navigates to `/book/details` carrying all booking context via query params (`seat_codes`, `fare`, `boarding`, `dropoff`, trip/vehicle IDs, stop orders).
-- `/book/pickup` shows a blocked notice unconditionally — superseded by the in-page boarding/drop-off step; kept as a placeholder.
-
-### `/book/details` details
-
-- Requires the full booking context params emitted by `/book/seat` (`from`, `to`, `date`, `seats`, `trip_id`, `vehicle_id`, `seat_codes`, `fare`, `boarding`, `dropoff`; stop orders optional). Missing context shows a "complete seat and stop selection first" prompt.
-- Form (Figma `1:573`): User Name (required, non-empty), Phone Number (required, 10-digit Indian mobile — accepts `+91`/`91` prefix), Email ID (required, format-validated). Inline error messages; controlled inputs.
-- Fields start empty — no demo prefill — but previously submitted details are restored from `sessionStorage` when navigating back. On valid submit, details are written to `sessionStorage` (`wayo_booking_details`, non-sensitive demo data only) and the user is routed to `/book/summary` with the booking params. **Nothing is submitted to a backend.**
-
-### `/book/summary` details
-
-- Rebuilt to match Figma `1:311` "Booking Confirmation" (verified via exported screenshot + pixel/text analysis while Figma MCP was rate-limited): white header with back link, "Trip Summary & Pay" title, "Shared Cab" pill, demo notice line; Itinerary Timeline card (real depart/arrive times, duration, boarding/drop-off); Co-Passenger & Driver card (real operator/vehicle/plate + selected-seat chips, "Demo data" badge — no driver/KYC data exists); Fare Breakdown card (seat fare + total payable from real `fare` param); Customer Details card (sessionStorage demo data); sticky disabled "Confirm & Pay" CTA.
-- Reads booking context from URL params — now also `vehicle_name`, `operator_name`, `plate_no`, `departs_at`, `arrives_at`, `duration_min` passed through from `/book/seat` → `/book/details`. Params are validated by `parseBookingContext()` (`src/features/booking/booking-context.ts`): missing keys, malformed dates, empty seat codes, non-positive/non-numeric fare, invalid seat counts and non-integer stop orders/duration all show the restart prompt. These params are a UI/demo contract only — not server-authoritative booking state.
-- Prominently labelled "Demo booking — not a confirmed booking"; states that no seat is reserved and no payment made. Figma elements without backend data (booking ref `#WY-…`, driver name/rating, KYC Verified badge, co-passenger names/gender, fare fee split, payment icon) are omitted or replaced with honest equivalents — nothing fabricated.
-- Footer "Confirm & Pay ₹X" is enabled as a **demo navigation** → `/book/payment-confirmation` with the same booking params. Footer note states "Demo flow — no payment is processed. Booking and payment APIs are pending; no seat reserved."
-
-### `/book/payment-confirmation` details
-
-- Implements the Figma `4:10` "Payment Success" layout in an honestly-labelled **demo/pending** state (no payment, booking or verification API exists).
-- Header: "Booking Confirmation" title + "Shared Cab • Demo preview — payment pending" subtitle (Figma's "Booking confirmed"/`#WY-…` ref replaced — no booking IDs may be fabricated).
-- Status card: amber "PAYMENT PENDING" pill (Figma "PAID"), real fare as total payable, selected seat codes with explicit "not confirmed / no payment made" text.
-- Trip card: real route, date, times, duration, vehicle/plate, operator; Figma's BOOKING REFERENCE/PNR fields replaced with honest STATUS "Pending — demo" and SEATS rows; fare shows total only (no invented GST/fee split).
-- Pickup card: real boarding/drop-off params, labelled demo stops.
-- "View My Bookings" links to `/bookings`; "Open Boarding Pass & Track Ride" links to `/bookings/track` with the same booking params — both are demo destinations (no booking/payment/boarding-pass APIs exist).
-- Requires the same validated booking context as `/book/summary` (via `parseBookingContext()`); missing/invalid params show a restart prompt. No PII in URL; customer details remain in sessionStorage only.
-
-### `/bookings` details
-
-- My Bookings (Figma `1:502`): header + "Demo data" badge, Upcoming/Completed/Cancelled tablist, booking cards with route, date/times, vehicle/plate/operator, seats/fare, demo ID, status pill.
-- Card actions: "Track Ride" (upcoming only) → `/bookings/track?<booking params>`; "Booking details" → `/book/summary?<booking params>`.
-- Data is **demo fixtures only** (`src/features/bookings/mock-bookings.ts`, `DEMO_BOOKINGS`) — clearly labelled; no customer bookings API is documented. Empty state per tab.
-
-### `/bookings/track` details
-
-- Track Ride (Figma `1:419`): honest demo state — "Live tracking is not available yet" banner (no tracking/driver-location/ETA API documented); boarding-pass card with placeholder QR frame (real QR requires a confirmed booking); operator/vehicle/seat card; static itinerary card; "Back to My Bookings" CTA.
-- **No map, GPS position, driver location, ETA or trip progress is fabricated.**
-- Requires validated booking context params (same parser as `/book/summary`); demo bookings deep-link with `demoBookingQuery()`. Missing/invalid params show a restart prompt.
-
-### `/book/private` details
-
-- **Coming Soon screen only.** Takes no params, makes no API calls and shows no rides, prices or vehicle availability.
-- Buttons: "Search" and "Back to Home", both → `/`.
-- Private Cab backend search is NOT available — do not reuse `search-available-routes` for private bookings.
+- Search criteria and booking data never appear in the URL.
+- Steps opened without the earlier data show a restart notice.
+- Location suggestions are a fixed list (`search/locations.ts`) until a public locations endpoint exists.
 
 ## 4. Figma Screen Inventory
 

@@ -1,14 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
-import { getLocations, operatorRequest } from "./api";
+import { catalogApi, faresApi, stopsApi, tripsApi, vehicleBookingsApi, vehiclesApi } from "./api";
 import type {
   OperatorBooking,
   OperatorBookingListItem,
-  OperatorStop,
-  OperatorTrip,
   OperatorVehicle,
-  ReviewBookingPaymentInput,
-  TripFareData,
 } from "./types";
 
 export const operatorQueryKeys = {
@@ -43,12 +39,11 @@ export function useOperatorMutation<TVariables>(
 }
 
 async function listVehicles(token: string, signal?: AbortSignal) {
-  const { vehicles } = await operatorRequest<{ vehicles: OperatorVehicle[] }>(
-    "operator-vehicles",
-    token,
-    { signal },
-  );
-  return vehicles;
+  return (await vehiclesApi.list({ token, signal })).vehicles;
+}
+
+export async function fetchVehicleLayouts(signal?: AbortSignal) {
+  return catalogApi.vehicleLayouts({ token: await getOperatorAccessToken(signal), signal });
 }
 
 export async function fetchOperatorVehicles(signal?: AbortSignal) {
@@ -100,20 +95,7 @@ function withVehicleDetails(
   }).sort((left, right) => right.created_at.localeCompare(left.created_at));
 }
 
-export async function reviewBookingPayment(
-  token: string,
-  input: ReviewBookingPaymentInput,
-) {
-  return operatorRequest<{ booking: { id: string; payment_status: "verified" | "rejected" } }>(
-    "operator-vehicle-bookings",
-    token,
-    {
-      method: "PATCH",
-      query: { vehicle_id: input.vehicleId, booking_id: input.bookingId },
-      body: { payment_decision: input.decision },
-    },
-  );
-}
+export const reviewBookingPayment = vehicleBookingsApi.reviewPayment;
 
 async function loadOperatorBookings(
   token: string,
@@ -125,14 +107,7 @@ async function loadOperatorBookings(
       const bookings: OperatorBooking[] = [];
       let offset = 0;
       while (true) {
-        const page = await operatorRequest<{
-          bookings: OperatorBooking[];
-          total: number;
-          pagination: { limit: number; offset: number };
-        }>("operator-vehicle-bookings", token, {
-          query: { vehicle_id: vehicle.id, limit: 100, offset },
-          signal,
-        });
+        const page = await vehicleBookingsApi.list({ token, signal }, vehicle.id, offset);
         bookings.push(...page.bookings);
         offset += page.pagination.limit;
         if (!page.bookings.length || bookings.length >= page.total) return bookings;
@@ -148,12 +123,7 @@ export async function fetchOperatorTrips(
 ) {
   const token = await getOperatorAccessToken(signal);
   const tripGroups = await Promise.all(
-    vehicles.map((vehicle) =>
-      operatorRequest<{ trips: OperatorTrip[] }>("operator-trips", token, {
-        query: { vehicle_id: vehicle.id },
-        signal,
-      }),
-    ),
+    vehicles.map((vehicle) => tripsApi.list({ token, signal }, vehicle.id)),
   );
   return {
     vehicles,
@@ -170,10 +140,7 @@ export async function fetchOperatorTripDetails(
   const tripGroups = await Promise.all(
     vehicles.map(async (vehicle) => ({
       vehicle,
-      ...(await operatorRequest<{ trips: OperatorTrip[] }>("operator-trips", token, {
-        query: { vehicle_id: vehicle.id },
-        signal,
-      })),
+      ...(await tripsApi.list({ token, signal }, vehicle.id)),
     })),
   );
   const match = tripGroups
@@ -181,16 +148,11 @@ export async function fetchOperatorTripDetails(
     .find(({ trip }) => trip.id === tripId);
   if (!match) throw new Error("Trip not found for your vehicles.");
 
+  const trip = { vehicle_id: match.vehicle.id, trip_id: tripId };
   const [stopResult, fareData, locations] = await Promise.all([
-    operatorRequest<{ stops: OperatorStop[] }>("operator-trip-stops", token, {
-      query: { vehicle_id: match.vehicle.id, trip_id: tripId },
-      signal,
-    }),
-    operatorRequest<TripFareData>("operator-trip-fares", token, {
-      query: { vehicle_id: match.vehicle.id, trip_id: tripId },
-      signal,
-    }),
-    getLocations(signal),
+    stopsApi.list({ token, signal }, trip),
+    faresApi.list({ token, signal }, trip),
+    catalogApi.locations({ token, signal }),
   ]);
 
   return {

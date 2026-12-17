@@ -1,82 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import BottomNav from "@/src/components/layout/BottomNav";
-import { parseBookingContext } from "../booking-context";
-import NoticeState from "@/src/components/shared/NoticeState";
+import NoticeState from "@/src/components/ui/NoticeState";
+import { draftStore } from "../draft-store";
+import { customerSchema, type BookingDraft, type Customer } from "../schema";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
 const INPUT_BOX =
   "min-h-12 rounded-3xl border border-line/80 bg-field/70 pl-11 pr-4 py-3";
 
-function isValidPhone(raw: string) {
-  const digits = raw.replace(/\D/g, "");
-  const national = digits.startsWith("91") && digits.length === 12
-    ? digits.slice(2)
-    : digits;
-  return /^[6-9]\d{9}$/.test(national);
-}
+type Fields = Record<keyof Customer, string>;
 
-function isValidEmail(raw: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
-}
+const EMPTY: Fields = { name: "", phone: "", email: "" };
 
 export default function BookingDetails() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const query = searchParams.toString();
-  const hasContext = parseBookingContext(searchParams) !== null;
-
-  const [name, setName] = useState<string>("");
-  const [phone, setPhone] = useState<string>("");
-  const [email, setEmail] = useState<string>("");
-  const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
-
-  // Restore previously entered demo details when navigating back so the
-  // user doesn't retype them. sessionStorage is tab-scoped demo data only.
-  // Deferred a tick to avoid setState during the effect body (hydration-safe).
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const raw = sessionStorage.getItem("wayo_booking_details");
-        if (!raw) return;
-        const saved = JSON.parse(raw) as Partial<
-          Record<"name" | "phone" | "email", string>
-        >;
-        if (typeof saved.name === "string") setName(saved.name);
-        if (typeof saved.phone === "string") setPhone(saved.phone);
-        if (typeof saved.email === "string") setEmail(saved.email);
-      } catch {
-        // ignore malformed stored data
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const handleSubmit = () => {
-    const next: typeof errors = {};
-    if (!name.trim()) next.name = "Please enter your full name.";
-    if (!isValidPhone(phone))
-      next.phone = "Enter a valid 10-digit Indian mobile number.";
-    if (!isValidEmail(email)) next.email = "Enter a valid email address.";
-    setErrors(next);
-    if (Object.keys(next).length > 0) return;
-
-    try {
-      sessionStorage.setItem(
-        "wayo_booking_details",
-        JSON.stringify({ name: name.trim(), phone: phone.trim(), email: email.trim() })
-      );
-    } catch {
-      // sessionStorage unavailable — details simply won't persist
-    }
-    router.push(`/book/summary?${query}`);
-  };
-
-  if (!hasContext) {
+  const draft = draftStore.useValue();
+  if (draft === undefined) return null;
+  if (!draft) {
     return (
       <NoticeState
         message="Please complete seat and stop selection first."
@@ -85,6 +29,43 @@ export default function BookingDetails() {
       />
     );
   }
+  // The backend already holds the seats under the earlier details.
+  if (draft.booking) {
+    return (
+      <NoticeState
+        message="Your seats are already held under these details."
+        actionHref="/book/payment-confirmation"
+        actionLabel="Continue to payment"
+      />
+    );
+  }
+  return <DetailsForm draft={draft} />;
+}
+
+function DetailsForm({ draft }: { draft: BookingDraft }) {
+  const router = useRouter();
+  const [values, setValues] = useState<Fields>(draft.customer ?? EMPTY);
+  const [errors, setErrors] = useState<Partial<Fields>>({});
+  const { name, phone, email } = values;
+  const setter = (key: keyof Fields) => (value: string) =>
+    setValues((current) => ({ ...current, [key]: value }));
+  const setName = setter("name");
+  const setPhone = setter("phone");
+  const setEmail = setter("email");
+
+  const handleSubmit = () => {
+    const parsed = customerSchema.safeParse(values);
+    if (!parsed.success) {
+      const next: Partial<Fields> = {};
+      for (const issue of parsed.error.issues) {
+        next[issue.path[0] as keyof Fields] ??= issue.message;
+      }
+      setErrors(next);
+      return;
+    }
+    draftStore.set({ ...draft, customer: parsed.data });
+    router.push("/book/summary");
+  };
 
   const fields: {
     key: "name" | "phone" | "email";
@@ -182,8 +163,7 @@ export default function BookingDetails() {
           </div>
 
           <p className="text-center text-[11px] font-normal leading-[14px] text-muted">
-            Demo form — details are not submitted anywhere. Booking and payment
-            APIs are pending.
+            Your details are sent to the operator when you confirm the booking.
           </p>
         </main>
       </div>

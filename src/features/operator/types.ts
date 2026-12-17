@@ -84,4 +84,20 @@ export type ReviewBookingPaymentInput = {
   decision: "confirm" | "reject";
 };
 
-export type ApiError = Error & { status?: number };
+
+export type VehicleFields = { plate_no: string; vehicle_layout_id: string };
+export type TripFields = { operating_days: number[] | null; time_zone: string };
+export type StopFields = {
+  location_id: string;
+  arrives_at: string | null;
+  departs_at: string | null;
+  arrives_time: string | null;
+  departs_time: string | null;
+};
+export type FareKey = {
+  vehicle_id: string;
+  trip_id: string;
+  from_stop_order: number;
+  to_stop_order: number;
+  seat_code: string;
+};

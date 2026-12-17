@@ -7,7 +7,7 @@ API reads use TanStack Query for request cancellation, caching, retry behavior, 
 ## Local development
 
 1. Copy `.env.example` to `.env.local`.
-2. Set the Supabase project URL, publishable key, and Edge Functions URL. The auth client reads `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, matching `car-seat-booking`.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` (the project root, e.g. `http://127.0.0.1:54321`) and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 3. In Supabase Auth, enable Google and add `http://localhost:3000/operator/auth/callback` to the redirect URL allowlist.
 4. Run the app:
 

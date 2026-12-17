@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { VehicleSeat, VehicleSeatsData } from "@/src/lib/api/types";
+import type { SeatLayout, VehicleSeat } from "../schema";
 
 const CAR_LAYERS: { src: string; inset: string; inner?: string }[] = [
   { src: "/images/seatmap/v00.svg", inset: "14.36% 91.07% 72.87% 4.64%" },
@@ -82,7 +82,7 @@ export default function SeatMap({
   maxSeats,
   onToggle,
 }: {
-  data: VehicleSeatsData;
+  data: SeatLayout;
   selected: Set<string>;
   maxSeats: number;
   onToggle: (code: string) => void;

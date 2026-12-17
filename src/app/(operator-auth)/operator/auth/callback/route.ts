@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { provisionOperator } from "@/src/features/auth/api";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -8,13 +9,10 @@ export async function GET(request: Request) {
   if (code) {
     try {
       const supabase = await createSupabaseServerClient();
-      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+      const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
       if (exchangeError) throw exchangeError;
 
-      const { error: provisioningError } = await supabase.rpc(
-        "provision_current_user_operator",
-      );
-      if (provisioningError) throw provisioningError;
+      await provisionOperator(data.session.access_token);
 
       // Provisioning can add the operator claim after OAuth issued the first token.
       const { error: refreshError } = await supabase.auth.refreshSession();

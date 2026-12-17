@@ -4,14 +4,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import BottomNav from "@/src/components/layout/BottomNav";
-import NoticeState from "@/src/components/shared/NoticeState";
+import NoticeState from "@/src/components/ui/NoticeState";
 import {
   formatDuration,
   formatInr,
   formatTravelDate,
   formatTripTime,
 } from "@/src/lib/utils/format";
-import { parseBookingContext } from "@/src/features/booking/booking-context";
+import { bookingsStore } from "../store";
 
 const SECTION = "text-[16px] font-semibold leading-[22px] text-ink";
 const BODY = "text-[14px] font-normal leading-5 text-ink";
@@ -19,12 +19,14 @@ const SMALL = "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3p
 
 export default function TrackRide() {
   const searchParams = useSearchParams();
-  const ctx = parseBookingContext(searchParams);
+  const saved = bookingsStore.useValue();
+  if (saved === undefined) return null;
+  const booking = saved?.find((item) => item.id === searchParams.get("booking"));
 
-  if (!ctx) {
+  if (!booking) {
     return (
       <NoticeState
-        message="Booking context is missing. Please open this from My Bookings."
+        message="Booking not found on this device. Please open it from My Bookings."
         actionHref="/bookings"
         actionLabel="Back to My Bookings"
       />
@@ -34,18 +36,15 @@ export default function TrackRide() {
   const {
     from,
     to,
-    date,
-    seatCodes,
-    fare,
-    boarding,
-    dropoff,
+    travelDate: date,
     vehicleName,
     operatorName,
     plateNo,
     departsAt,
     arrivesAt,
-  } = ctx;
-  const durationMin = ctx.durationMin ?? 0;
+    durationMin,
+  } = booking.trip;
+  const { seatCodes, totalAmount: fare, pickup: boarding, dropoff } = booking;
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface pb-24">
@@ -62,7 +61,7 @@ export default function TrackRide() {
             Track Ride
           </h1>
           <p className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-brand">
-            Demo preview — tracking unavailable
+            Tracking unavailable
           </p>
         </div>
       </header>
@@ -85,8 +84,9 @@ export default function TrackRide() {
           </div>
           <div className="flex flex-col items-center gap-1 text-center">
             <h2 className={SECTION}>Boarding pass</h2>
-            <p className={BODY}>{boarding || "—"}</p>
-            <p className={SMALL}>Demo stop — QR issued after real booking</p>
+            <p className={BODY}>{boarding}</p>
+            <p className="break-all text-center text-[12px] font-semibold text-ink">{booking.id}</p>
+            <p className={SMALL}>Show your booking reference when boarding</p>
           </div>
         </section>
 

@@ -10,23 +10,34 @@ import {
   formatTravelDate,
   formatTripTime,
 } from "@/src/lib/utils/format";
-import { DEMO_BOOKINGS, demoBookingQuery, type DemoBookingStatus } from "../mock-bookings";
+import { todayLocal } from "@/src/lib/utils/date";
+import { bookingsStore, type SavedBooking } from "../store";
 
-const TABS: { key: DemoBookingStatus; label: string }[] = [
+type Tab = "upcoming" | "completed" | "cancelled";
+
+const TABS: { key: Tab; label: string }[] = [
   { key: "upcoming", label: "Upcoming" },
   { key: "completed", label: "Completed" },
   { key: "cancelled", label: "Cancelled" },
 ];
 
-const STATUS_STYLE: Record<DemoBookingStatus, string> = {
+const STATUS_STYLE: Record<Tab, string> = {
   upcoming: "bg-brand-soft text-brand",
   completed: "bg-field text-muted",
   cancelled: "bg-red-50 text-red-600",
 };
 
 export default function MyBookings() {
-  const [tab, setTab] = useState<DemoBookingStatus>("upcoming");
-  const bookings = DEMO_BOOKINGS.filter((b) => b.status === tab);
+  const [tab, setTab] = useState<Tab>("upcoming");
+  const saved = bookingsStore.useValue();
+  const today = todayLocal();
+  const statusOf = (booking: SavedBooking): Tab =>
+    booking.status === "cancelled"
+      ? "cancelled"
+      : booking.trip.travelDate >= today
+        ? "upcoming"
+        : "completed";
+  const bookings = (saved ?? []).filter((booking) => statusOf(booking) === tab);
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface pb-24">
@@ -35,9 +46,6 @@ export default function MyBookings() {
           <h1 className="text-[24px] font-bold leading-[30px] tracking-[-0.6px] text-ink">
             My Bookings
           </h1>
-          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold uppercase leading-[13px] tracking-[0.3px] text-amber-700">
-            Demo data
-          </span>
         </div>
       </header>
 
@@ -73,56 +81,46 @@ export default function MyBookings() {
               No {tab} bookings
             </p>
             <p className="text-[12px] font-normal leading-[17px] text-muted">
-              Demo preview — bookings will appear here once the bookings API is
-              available.
+              Bookings made on this device appear here.
             </p>
           </div>
         ) : (
           bookings.map((b) => (
             <article
-              key={b.demoId}
+              key={b.id}
               className="flex flex-col gap-3 rounded-2xl border border-line/80 bg-white p-[21px] shadow-card"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col">
                   <h2 className="text-[16px] font-semibold leading-[22px] text-ink">
-                    {b.from} → {b.to}
+                    {b.trip.from} → {b.trip.to}
                   </h2>
                   <p className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-muted">
-                    {formatTravelDate(b.date)} •{" "}
-                    {formatTripTime(b.departsAt)}–{formatTripTime(b.arrivesAt)} (
-                    {formatDuration(b.durationMin)})
+                    {formatTravelDate(b.trip.travelDate)} •{" "}
+                    {formatTripTime(b.trip.departsAt)}–{formatTripTime(b.trip.arrivesAt)} (
+                    {formatDuration(b.trip.durationMin)})
                   </p>
                 </div>
                 <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase leading-[13px] tracking-[0.3px] ${STATUS_STYLE[b.status]}`}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase leading-[13px] tracking-[0.3px] ${STATUS_STYLE[statusOf(b)]}`}
                 >
-                  {b.status}
+                  {statusOf(b)}
                 </span>
               </div>
 
               <p className="text-[13px] font-normal leading-5 text-muted">
-                {b.vehicleName} • {b.plateNo} • {b.operatorName}
+                {b.trip.vehicleName} • {b.trip.plateNo} • {b.trip.operatorName}
               </p>
               <p className="text-[13px] font-normal leading-5 text-muted">
-                Seats {b.seatCodes.join(", ")} • {formatInr(b.fare)} •{" "}
-                {b.demoId}
+                Seats {b.seatCodes.join(", ")} • {formatInr(b.totalAmount)}
               </p>
 
               <div className="flex gap-2 border-t border-line/70 pt-3">
-                {b.status === "upcoming" && (
-                  <Link
-                    href={`/bookings/track?${demoBookingQuery(b)}`}
-                    className="flex min-h-10 flex-1 items-center justify-center rounded-xl bg-brand px-4 text-[13px] font-semibold leading-5 text-white"
-                  >
-                    Track Ride
-                  </Link>
-                )}
                 <Link
-                  href={`/book/summary?${demoBookingQuery(b)}`}
-                  className="flex min-h-10 flex-1 items-center justify-center rounded-xl border border-line bg-white px-4 text-[13px] font-semibold leading-5 text-ink"
+                  href={`/bookings/track?${new URLSearchParams({ booking: b.id })}`}
+                  className="flex min-h-10 flex-1 items-center justify-center rounded-xl bg-brand px-4 text-[13px] font-semibold leading-5 text-white"
                 >
-                  Booking details
+                  View ticket
                 </Link>
               </div>
             </article>
