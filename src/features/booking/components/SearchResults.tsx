@@ -1,15 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { searchAvailableRoutes } from "@/src/lib/api/search";
+import type { SearchRoutesRequest } from "@/src/lib/api/types";
 import { formatTravelDate } from "@/src/lib/utils/format";
-import { buildSearchRequest } from "../search-request";
+import { routeSearchQuery } from "../search-query";
 import RideResultCard from "./RideResultCard";
-
-type Status = "loading" | "error" | "done";
 
 function SkeletonCard() {
   return (
@@ -30,41 +25,25 @@ function SkeletonCard() {
   );
 }
 
-export default function SearchResults() {
-  const searchParams = useSearchParams();
-
-  const queryString = searchParams.toString();
-  const request = useMemo(
-    () => buildSearchRequest(new URLSearchParams(queryString)),
-    [queryString]
-  );
-  const query = useQuery({
-    queryKey: ["customer", "route-search", request],
-    queryFn: ({ signal }) => searchAvailableRoutes(request!, signal),
-    enabled: Boolean(request),
-  });
+export default function SearchResults({
+  request,
+  onEdit,
+}: {
+  request: SearchRoutesRequest;
+  onEdit: () => void;
+}) {
+  const query = useQuery(routeSearchQuery(request));
   const routes = query.data?.routes ?? [];
-  const viewStatus: Status = !request ? "error" : query.isPending ? "loading" : query.isError ? "error" : "done";
-  const from = searchParams.get("from")?.trim() ?? "";
-  const to = searchParams.get("to")?.trim() ?? "";
-  const date = searchParams.get("date")?.trim() ?? "";
-  const seatsParam = Number.parseInt(searchParams.get("seats") ?? "", 10);
-  const seatsCount =
-    Number.isInteger(seatsParam) && seatsParam >= 1 ? seatsParam : 0;
-  // Carries the original search params so Home can restore From/To/date/
-  // passengers when the customer chooses to edit and search again.
-  const homeHref = `/${queryString ? `?${queryString}` : ""}`;
+  const viewStatus = query.isPending ? "loading" : query.isError ? "error" : "done";
+  const { from, to, travelDate, minSeats } = request;
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="sticky top-0 z-10 border-b border-line/80 bg-white/95 px-4 pb-[15px] pt-3.5 backdrop-blur">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-              <h1 className="text-[16px] font-semibold leading-[22px] text-ink">
-                {from} → {to}
-              </h1>
               <p className="text-[12px] font-normal leading-[17px] tracking-[0.1px] text-muted">
-                {date ? `${formatTravelDate(date)} • ` : ""}
+                {formatTravelDate(travelDate)} •{" "}
                 {viewStatus === "done" ? routes.length : "…"}{" "}
                 {routes.length === 1 ? "Shared Ride" : "Shared Rides"}
               </p>
@@ -84,51 +63,44 @@ export default function SearchResults() {
         {viewStatus === "error" && (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <p className="text-[14px] font-medium leading-5 text-muted">
-              {!request
-                ? "Please go back and complete the search form."
-                : "We couldn't load rides right now. Please try again."}
+              We couldn&apos;t load rides right now. Please try again.
             </p>
-            {request && (
-              <button
-                type="button"
-                onClick={() => {
-                  void query.refetch();
-                }}
-                className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
-              >
-                Retry
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                void query.refetch();
+              }}
+              className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
+            >
+              Retry
+            </button>
           </div>
         )}
 
         {viewStatus === "done" && routes.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <p className="text-[14px] font-medium leading-5 text-muted">
-              No shared rides found for {from} → {to}
-              {date ? ` on ${formatTravelDate(date)}` : ""}.
+              No shared rides found for {from} → {to} on{" "}
+              {formatTravelDate(travelDate)}.
             </p>
             <p className="text-[12px] leading-[17px] text-muted/70">
-              {seatsCount > 0
-                ? `Your search required at least ${seatsCount} available seat${seatsCount === 1 ? "" : "s"}. Try fewer passengers, a different date, or another route.`
-                : "Try a different date or route."}
+              Your search required at least {minSeats} available seat
+              {minSeats === 1 ? "" : "s"}. Try fewer passengers, a different
+              date, or another route.
             </p>
-            <Link
-              href={homeHref}
+            <button
+              type="button"
+              onClick={onEdit}
               className="mt-2 rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
             >
               Edit Search
-            </Link>
+            </button>
           </div>
         )}
 
         {viewStatus === "done" &&
           routes.map((route) => (
-            <RideResultCard
-              key={route.trip_id}
-              route={route}
-              queryString={queryString}
-            />
+            <RideResultCard key={route.trip_id} route={route} />
           ))}
       </main>
     </div>

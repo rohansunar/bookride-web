@@ -3,19 +3,24 @@
 import { useId, useMemo, useState, useTransition } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { LOCATION_OPTIONS, type LocationOption } from "../mock-data";
 import {
   ALL_TOUCHED,
   EMPTY_TOUCHED,
   MAX_LOCATION_LENGTH,
   isKnownLocation,
-  parseSeatsParam,
+  travelDateError,
   validateSearchForm,
   type SearchFormTouched,
 } from "../search-validation";
-import { MAX_PASSENGERS } from "@/src/features/booking/search-request";
-import { searchAvailableRoutes } from "@/src/lib/api/search";
+import {
+  MAX_PASSENGERS,
+  buildSearchRequest,
+} from "@/src/features/booking/search-request";
+import { routeSearchQuery } from "@/src/features/booking/search-query";
+import { saveSearch } from "@/src/features/booking/search-store";
+import type { SearchRoutesRequest } from "@/src/lib/api/types";
 import { todayLocal } from "@/src/lib/utils/date";
 
 const FIELD_LABEL =
@@ -176,61 +181,37 @@ function LocationField({
 
 export default function RouteSearchCard({
   mode,
+  initial,
   onSearchResults,
 }: {
   mode: "shared" | "private";
-  onSearchResults?: () => void;
+  /** Previous search, used to prefill the form. */
+  initial: SearchRoutesRequest | null;
+  onSearchResults: () => void;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
-  // Prefill from URL params (e.g. "Edit Search" from /book/search). Values
-  // are only trusted as text — locations still count as selected ONLY if
-  // they match a known fixture location.
-  const paramFrom = searchParams.get("from")?.trim() ?? "";
-  const paramTo = searchParams.get("to")?.trim() ?? "";
-  const paramDate = searchParams.get("date")?.trim() ?? "";
-  // Invalid restored values (0, 9, -3, "abc") are preserved as NaN/out-of-
-  // range numbers so passengersError flags them — never silently clamped.
-  const initSeats = parseSeatsParam(searchParams.get("seats"));
-  const hasSearchParams = ["from", "to", "date", "seats"].some((k) =>
-    searchParams.has(k)
-  );
 
-  const initFromSelected = isKnownLocation(paramFrom);
-  const initToSelected = isKnownLocation(paramTo);
-  const initDate = paramDate || todayLocal();
-  // On restoration, mark touched ONLY the fields whose restored value
-  // actually fails validation — valid restores show no errors, fresh
-  // / (no params) stays completely clean.
-  const initTouched = (() => {
-    if (!hasSearchParams) return EMPTY_TOUCHED;
-    const errs = validateSearchForm({
-      from: paramFrom,
-      to: paramTo,
-      fromSelected: initFromSelected,
-      toSelected: initToSelected,
-      travelDate: initDate,
-      seats: initSeats,
-    });
-    return {
-      from: Boolean(errs.from),
-      to: Boolean(errs.to),
-      travelDate: Boolean(errs.travelDate),
-      passengers: Boolean(errs.passengers),
-    };
-  })();
-
-  const [from, setFrom] = useState(paramFrom);
-  const [to, setTo] = useState(paramTo);
+  const [from, setFrom] = useState(initial?.from ?? "");
+  const [to, setTo] = useState(initial?.to ?? "");
   // A location counts as chosen ONLY when picked from the suggestion list
-  // (or restored from a prior valid search param). Any manual edit clears
-  // the flag until another suggestion is selected.
-  const [fromSelected, setFromSelected] = useState(initFromSelected);
-  const [toSelected, setToSelected] = useState(initToSelected);
-  const [seats, setSeats] = useState(initSeats);
-  const [travelDate, setTravelDate] = useState(initDate);
-  const [touched, setTouched] = useState<SearchFormTouched>(initTouched);
+  // (or restored from a previous search). Any manual edit clears the flag
+  // until another suggestion is selected.
+  const [fromSelected, setFromSelected] = useState(() =>
+    isKnownLocation(initial?.from ?? "")
+  );
+  const [toSelected, setToSelected] = useState(() =>
+    isKnownLocation(initial?.to ?? "")
+  );
+  const [seats, setSeats] = useState(initial?.minSeats ?? 1);
+  const [travelDate, setTravelDate] = useState(
+    () => initial?.travelDate ?? todayLocal()
+  );
+  // A restored date may have passed since the search was made.
+  const [touched, setTouched] = useState<SearchFormTouched>(() => ({
+    ...EMPTY_TOUCHED,
+    travelDate: Boolean(initial && travelDateError(initial.travelDate)),
+  }));
   const [submitted, setSubmitted] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
@@ -266,29 +247,20 @@ export default function RouteSearchCard({
       const finalErrors = validateSearchForm(values);
       if (Object.keys(finalErrors).length > 0) return;
 
-      const params = new URLSearchParams({
-        from: from.trim(),
-        to: to.trim(),
-        date: travelDate,
-        seats: String(seats),
-      });
-      const query = params.toString();
-
-      const searchRequest = {
-        from: from.trim(),
-        to: to.trim(),
+      const request = buildSearchRequest({
+        from,
+        to,
         travelDate,
         minSeats: seats,
-      };
+      });
+      if (!request) return;
+
       setSearchError("");
       setIsSearching(true);
       try {
-        // Submit the search from the root page as a POST. The results page
-        // reads this same TanStack Query entry, so it does not repeat the
-        // request during the client-side navigation.
+        // POSTs the search; the results view reads the same cache entry.
         await queryClient.fetchQuery({
-          queryKey: ["customer", "route-search", searchRequest],
-          queryFn: ({ signal }) => searchAvailableRoutes(searchRequest, signal),
+          ...routeSearchQuery(request),
           staleTime: 0,
           retry: false,
         });
@@ -302,13 +274,8 @@ export default function RouteSearchCard({
         return;
       }
       setIsSearching(false);
-
-      // Persist the criteria on the / history entry itself (native
-      // History API — Next.js syncs it with useSearchParams). Browser Back
-      // then lands on a URL that can restore the form, even if the page
-      // segment is remounted instead of state-preserved.
-      window.history.replaceState(null, "", `/?${query}`);
-      onSearchResults?.();
+      saveSearch(request);
+      onSearchResults();
       return;
     }
 
@@ -325,7 +292,15 @@ export default function RouteSearchCard({
   const seatsError = visible("passengers");
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line/80 bg-white p-[21px] shadow-card">
+    <form
+      method="post"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void handleSearch();
+      }}
+      className="flex flex-col gap-4 rounded-2xl border border-line/80 bg-white p-[21px] shadow-card"
+    >
       <div className="relative rounded-3xl border border-line/80 bg-field/70">
         <LocationField
           label="From"
@@ -425,8 +400,7 @@ export default function RouteSearchCard({
                 aria-describedby={seatsError ? "passengers-error" : undefined}
                 disabled={seats <= 1}
                 onClick={() => {
-                  // NaN (invalid restored param) recovers to a valid count.
-                  setSeats((s) => Math.max(1, (Number.isNaN(s) ? 2 : s) - 1));
+                  setSeats((s) => Math.max(1, s - 1));
                   touch("passengers");
                 }}
                 className="grid size-8 place-items-center rounded-2xl border border-line bg-white text-[16px] font-bold leading-6 text-ink disabled:cursor-not-allowed disabled:opacity-40"
@@ -437,9 +411,7 @@ export default function RouteSearchCard({
                 className="text-[16px] font-semibold leading-[22px] text-ink"
                 aria-live="polite"
               >
-                {Number.isNaN(seats)
-                  ? "—"
-                  : `${seats} ${seats === 1 ? "Seat" : "Seats"}`}
+                {`${seats} ${seats === 1 ? "Seat" : "Seats"}`}
               </span>
               <button
                 type="button"
@@ -447,9 +419,7 @@ export default function RouteSearchCard({
                 aria-describedby={seatsError ? "passengers-error" : undefined}
                 disabled={seats >= MAX_PASSENGERS}
                 onClick={() => {
-                  setSeats((s) =>
-                    Math.min(MAX_PASSENGERS, (Number.isNaN(s) ? 0 : s) + 1)
-                  );
+                  setSeats((s) => Math.min(MAX_PASSENGERS, s + 1));
                   touch("passengers");
                 }}
                 className="grid size-8 place-items-center rounded-2xl border border-line bg-white text-[16px] font-bold leading-6 text-ink disabled:cursor-not-allowed disabled:opacity-40"
@@ -482,8 +452,7 @@ export default function RouteSearchCard({
         </p>
       )}
       <button
-        type="button"
-        onClick={handleSearch}
+        type="submit"
         disabled={isPending || isSearching}
         className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta disabled:cursor-not-allowed disabled:opacity-60"
       >
@@ -494,6 +463,6 @@ export default function RouteSearchCard({
             : "Search"
           : "Private Cab — Coming Soon"}
       </button>
-    </section>
+    </form>
   );
 }

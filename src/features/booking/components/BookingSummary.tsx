@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import {
+  formatDuration,
+  formatInr,
+  formatTravelDate,
+  formatTripTime,
+} from "@/src/lib/utils/format";
 import { parseBookingContext } from "../booking-context";
 import NoticeState from "@/src/components/shared/NoticeState";
 
@@ -13,10 +18,6 @@ type CustomerDetails = { name: string; phone: string; email: string };
 const SECTION_TITLE = "text-[14px] font-semibold leading-5 text-ink";
 const MUTED = "text-[12px] font-normal leading-[17px] text-muted";
 const VALUE = "text-[14px] font-medium leading-5 text-ink";
-
-function inr(amount: number) {
-  return `₹${amount.toLocaleString("en-IN")}`;
-}
 
 function initials(name: string) {
   return name
@@ -56,19 +57,21 @@ export default function BookingSummary() {
     );
   }
 
-  const from = ctx.from;
-  const to = ctx.to;
-  const date = ctx.date;
-  const seatCodes = ctx.seatCodes;
+  const {
+    from,
+    to,
+    date,
+    seatCodes,
+    fare,
+    boarding,
+    dropoff,
+    vehicleName,
+    operatorName,
+    plateNo,
+    departsAt,
+    arrivesAt,
+  } = ctx;
   const seatsCount = seatCodes.length;
-  const fare = ctx.fare;
-  const boarding = ctx.boarding;
-  const dropoff = ctx.dropoff;
-  const vehicleName = ctx.vehicleName;
-  const operatorName = ctx.operatorName;
-  const plateNo = ctx.plateNo;
-  const departsAt = ctx.departsAt;
-  const arrivesAt = ctx.arrivesAt;
   const durationMin = ctx.durationMin ?? 0;
 
   const detailsQuery = searchParams.toString();
@@ -185,12 +188,12 @@ export default function BookingSummary() {
               Seat Fare ({seatsCount} {seatsCount === 1 ? "seat" : "seats"})
             </p>
             <p className="text-[14px] font-semibold leading-5 text-ink">
-              {inr(fare)}
+              {formatInr(fare)}
             </p>
           </div>
           <div className="flex items-center justify-between border-t border-line/70 pt-3">
             <p className="text-[15px] font-bold leading-6 text-ink">Total Payable</p>
-            <p className="text-[18px] font-bold leading-6 text-brand">{inr(fare)}</p>
+            <p className="text-[18px] font-bold leading-6 text-brand">{formatInr(fare)}</p>
           </div>
         </section>
 
@@ -223,7 +226,7 @@ export default function BookingSummary() {
           }
           className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta"
         >
-          Confirm &amp; Pay {inr(fare)}
+          Confirm &amp; Pay {formatInr(fare)}
           <Image src="/icons/details-arrow.svg" alt="" width={20} height={20} />
         </button>
         <p className="mt-2 text-center text-[11px] font-normal leading-[14px] text-muted">

@@ -1,19 +1,6 @@
-"use client";
-
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 
 export default function PrivateComingSoon() {
-  const searchParams = useSearchParams();
-  const from = searchParams.get("from")?.trim() ?? "";
-  const to = searchParams.get("to")?.trim() ?? "";
-  const date = searchParams.get("date")?.trim() ?? "";
-
-  const hasDetails = Boolean(from && to && date);
-  const sharedSearchHref = hasDetails
-    ? `/?${new URLSearchParams({ from, to, date, seats: "1" }).toString()}`
-    : "/";
-
   return (
     <div className="flex min-h-dvh flex-col items-center bg-surface px-4 py-10">
       <div className="flex w-full max-w-[448px] flex-1 flex-col items-center justify-center gap-6 text-center">
@@ -43,23 +30,9 @@ export default function PrivateComingSoon() {
           </p>
         </div>
 
-        {hasDetails && (
-          <div className="w-full rounded-2xl border border-line/80 bg-white p-4 text-left">
-            <p className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted">
-              Your search details
-            </p>
-            <p className="mt-1.5 text-[14px] font-semibold leading-5 text-ink">
-              {from} → {to}
-            </p>
-            <p className="text-[12px] font-normal leading-[17px] text-muted">
-              {date}
-            </p>
-          </div>
-        )}
-
         <div className="flex w-full flex-col gap-3">
           <Link
-            href={sharedSearchHref}
+            href="/"
             className="flex min-h-[52px] w-full items-center justify-center rounded-3xl bg-brand px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta"
           >
             Search

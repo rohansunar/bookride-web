@@ -4,43 +4,13 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import BottomNav from "@/src/components/layout/BottomNav";
-import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
+import { parseBookingContext } from "../booking-context";
 import NoticeState from "@/src/components/shared/NoticeState";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
 const INPUT_BOX =
   "min-h-12 rounded-3xl border border-line/80 bg-field/70 pl-11 pr-4 py-3";
-
-const BOOKING_KEYS = [
-  "from",
-  "to",
-  "date",
-  "seats",
-  "trip_id",
-  "vehicle_id",
-  "from_stop_order",
-  "to_stop_order",
-  "seat_codes",
-  "fare",
-  "boarding",
-  "dropoff",
-  "vehicle_name",
-  "operator_name",
-  "plate_no",
-  "departs_at",
-  "arrives_at",
-  "duration_min",
-];
-
-function bookingQuery(params: URLSearchParams) {
-  const clean = new URLSearchParams();
-  for (const key of BOOKING_KEYS) {
-    const value = params.get(key);
-    if (value) clean.set(key, value);
-  }
-  return clean.toString();
-}
 
 function isValidPhone(raw: string) {
   const digits = raw.replace(/\D/g, "");
@@ -57,10 +27,8 @@ function isValidEmail(raw: string) {
 export default function BookingDetails() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const query = bookingQuery(searchParams);
-  const hasContext = BOOKING_KEYS.filter((k) => k !== "from_stop_order" && k !== "to_stop_order").every(
-    (k) => searchParams.get(k)
-  );
+  const query = searchParams.toString();
+  const hasContext = parseBookingContext(searchParams) !== null;
 
   const [name, setName] = useState<string>("");
   const [phone, setPhone] = useState<string>("");
@@ -129,33 +97,33 @@ export default function BookingDetails() {
     autoComplete: string;
   }[] = [
     {
-      key: "name" as const,
+      key: "name",
       label: "User Name",
       placeholder: "Enter your full name",
       icon: "/icons/details-user.svg",
       value: name,
       set: setName,
-      inputMode: "text" as const,
+      inputMode: "text",
       autoComplete: "name",
     },
     {
-      key: "phone" as const,
+      key: "phone",
       label: "Phone Number",
       placeholder: "e.g. +91 98450 12345",
       icon: "/icons/details-phone.svg",
       value: phone,
       set: setPhone,
-      inputMode: "tel" as const,
+      inputMode: "tel",
       autoComplete: "tel",
     },
     {
-      key: "email" as const,
+      key: "email",
       label: "Email ID",
       placeholder: "e.g. name@example.com",
       icon: "/icons/details-email.svg",
       value: email,
       set: setEmail,
-      inputMode: "email" as const,
+      inputMode: "email",
       autoComplete: "email",
     },
   ];
@@ -221,7 +189,6 @@ export default function BookingDetails() {
       </div>
 
       <BottomNav />
-      <ApiModeBadge />
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import PrivateComingSoon from "@/src/features/booking/components/PrivateComingSoon";
 
 export const metadata = {
@@ -6,9 +5,5 @@ export const metadata = {
 };
 
 export default function PrivateCabPage() {
-  return (
-    <Suspense>
-      <PrivateComingSoon />
-    </Suspense>
-  );
+  return <PrivateComingSoon />;
 }

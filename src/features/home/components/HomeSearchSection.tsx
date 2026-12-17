@@ -1,11 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
 import RouteSearchCard from "./RouteSearchCard";
 import SearchResults from "@/src/features/booking/components/SearchResults";
-import { buildSearchRequest } from "@/src/features/booking/search-request";
+import { useStoredSearch } from "@/src/features/booking/search-store";
+import type { SearchRoutesRequest } from "@/src/lib/api/types";
 
 type BookingMode = "shared" | "private";
 
@@ -24,11 +24,13 @@ const TABS: { mode: BookingMode; label: string; icon: string; iconActive: string
   },
 ];
 
-function SearchSummary({ onEdit }: { onEdit: () => void }) {
-  const searchParams = useSearchParams();
-  const from = searchParams.get("from")?.trim() ?? "";
-  const to = searchParams.get("to")?.trim() ?? "";
-
+function SearchSummary({
+  request: { from, to },
+  onEdit,
+}: {
+  request: SearchRoutesRequest;
+  onEdit: () => void;
+}) {
   return (
     <section className="flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-white px-4 py-3 shadow-card">
       <div className="min-w-0">
@@ -50,17 +52,18 @@ function SearchSummary({ onEdit }: { onEdit: () => void }) {
   );
 }
 
-function HomeSearchContent() {
+export default function HomeSearchSection() {
   const [mode, setMode] = useState<BookingMode>("shared");
-  const searchParams = useSearchParams();
-  const [showResults, setShowResults] = useState(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    return !params.has("edit") && Boolean(buildSearchRequest(params));
-  });
+  const [editing, setEditing] = useState(false);
+  const search = useStoredSearch();
+
+  // The stored search is only readable on the client.
+  if (search === undefined) return null;
+  const results = editing ? null : search;
 
   return (
     <div className="flex flex-col gap-6 px-4">
-      {!showResults && <div
+      {!results && <div
         role="tablist"
         aria-label="Booking mode"
         className="flex gap-1.5 rounded-3xl border border-line/70 bg-line/70 p-[7px]"
@@ -94,26 +97,19 @@ function HomeSearchContent() {
         })}
       </div>}
 
-      {showResults ? (
+      {results ? (
         <>
-          <SearchSummary onEdit={() => setShowResults(false)} />
-          <SearchResults />
+          <SearchSummary request={results} onEdit={() => setEditing(true)} />
+          <SearchResults request={results} onEdit={() => setEditing(true)} />
         </>
       ) : (
         <RouteSearchCard
           key={mode}
           mode={mode}
-          onSearchResults={() => setShowResults(true)}
+          initial={search}
+          onSearchResults={() => setEditing(false)}
         />
       )}
     </div>
-  );
-}
-
-export default function HomeSearchSection() {
-  return (
-    <Suspense>
-      <HomeSearchContent />
-    </Suspense>
   );
 }

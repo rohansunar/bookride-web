@@ -4,8 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import BottomNav from "@/src/components/layout/BottomNav";
-import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
-import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import {
+  formatDuration,
+  formatInr,
+  formatTravelDate,
+  formatTripTime,
+} from "@/src/lib/utils/format";
 import { DEMO_BOOKINGS, demoBookingQuery, type DemoBookingStatus } from "../mock-bookings";
 
 const TABS: { key: DemoBookingStatus; label: string }[] = [
@@ -19,10 +23,6 @@ const STATUS_STYLE: Record<DemoBookingStatus, string> = {
   completed: "bg-field text-muted",
   cancelled: "bg-red-50 text-red-600",
 };
-
-function inr(amount: number) {
-  return `₹${amount.toLocaleString("en-IN")}`;
-}
 
 export default function MyBookings() {
   const [tab, setTab] = useState<DemoBookingStatus>("upcoming");
@@ -105,7 +105,7 @@ export default function MyBookings() {
                 {b.vehicleName} • {b.plateNo} • {b.operatorName}
               </p>
               <p className="text-[13px] font-normal leading-5 text-muted">
-                Seats {b.seatCodes.join(", ")} • {inr(b.fare)} •{" "}
+                Seats {b.seatCodes.join(", ")} • {formatInr(b.fare)} •{" "}
                 {b.demoId}
               </p>
 
@@ -131,7 +131,6 @@ export default function MyBookings() {
       </main>
 
       <BottomNav />
-      <ApiModeBadge />
     </div>
   );
 }

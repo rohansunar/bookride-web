@@ -2,19 +2,19 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import {
+  formatDuration,
+  formatInr,
+  formatTravelDate,
+  formatTripTime,
+} from "@/src/lib/utils/format";
 import { parseBookingContext } from "../booking-context";
 import NoticeState from "@/src/components/shared/NoticeState";
-import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
 
 const TITLE = "text-[18px] font-semibold leading-6 text-ink";
 const SECTION = "text-[16px] font-semibold leading-[22px] text-ink";
 const BODY = "text-[14px] font-normal leading-5 text-ink";
 const SMALL = "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-muted";
-
-function inr(amount: number) {
-  return `₹${amount.toLocaleString("en-IN")}`;
-}
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
@@ -38,19 +38,21 @@ export default function PaymentConfirmation() {
     );
   }
 
-  const from = ctx.from;
-  const to = ctx.to;
-  const date = ctx.date;
-  const seatCodes = ctx.seatCodes;
+  const {
+    from,
+    to,
+    date,
+    seatCodes,
+    fare,
+    boarding,
+    dropoff,
+    vehicleName,
+    operatorName,
+    plateNo,
+    departsAt,
+    arrivesAt,
+  } = ctx;
   const seatsCount = seatCodes.length;
-  const fare = ctx.fare;
-  const boarding = ctx.boarding;
-  const dropoff = ctx.dropoff;
-  const vehicleName = ctx.vehicleName;
-  const operatorName = ctx.operatorName;
-  const plateNo = ctx.plateNo;
-  const departsAt = ctx.departsAt;
-  const arrivesAt = ctx.arrivesAt;
   const durationMin = ctx.durationMin ?? 0;
 
   return (
@@ -70,7 +72,7 @@ export default function PaymentConfirmation() {
             Payment pending
           </span>
           <p className="text-[20px] font-bold leading-[26px] tracking-[-0.1px] text-brand">
-            {inr(fare)} total payable
+            {formatInr(fare)} total payable
           </p>
           <p className={BODY}>
             Seats {seatCodes.join(", ") || "—"} selected — booking is not
@@ -112,11 +114,11 @@ export default function PaymentConfirmation() {
             {operatorName || "Operator"}
           </p>
           <p className={BODY}>
-            {seatsCount} {seatsCount === 1 ? "seat" : "seats"} • {inr(fare)}{" "}
+            {seatsCount} {seatsCount === 1 ? "seat" : "seats"} • {formatInr(fare)}{" "}
             total
           </p>
           <p className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-brand">
-            Total payable: {inr(fare)} • payment pending
+            Total payable: {formatInr(fare)} • payment pending
           </p>
         </Card>
 
@@ -152,7 +154,6 @@ export default function PaymentConfirmation() {
           </Link>
         </div>
       </footer>
-      <ApiModeBadge />
     </div>
   );
 }

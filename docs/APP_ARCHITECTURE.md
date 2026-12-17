@@ -72,8 +72,7 @@ The current source contains customer feature modules and the operator feature mo
 
 ### Implemented routes
 
-- `/` — `src/app/(public)/page.tsx`: WAYO Home search screen. Temporary UI milestone; **not protected** (no auth exists). Shared Cab search navigates to `/book/search` with query params.
-- `/book/search` — `src/app/(customer)/book/search/page.tsx`: Shared Cab search results. Client-side fetch via `src/lib/api/`.
+- `/` — `src/app/(public)/page.tsx`: WAYO Home. **Not protected** (no auth exists). The Shared Cab form POSTs the search and shows results in place; criteria are held in `sessionStorage` (`src/features/booking/search-store.ts`), never in the URL.
 - `/book/private` — `src/app/(customer)/book/private/page.tsx`: Private Cab **Coming Soon** screen (`PrivateComingSoon`). Makes no API calls; Private Cab backend is not available.
 - `/book/seat` — `src/app/(customer)/book/seat/page.tsx`: Shared Cab seat selection (Figma `5:25`). Fetches the trip via route search, then real seat data via `get-vehicle-seats`; seat map layout derives from `seat_rows`. Boarding/drop-off selects appear after ≥1 seat is selected using **demo stops** from `mock-booking.ts` (labelled mock data — no customer stops API documented). Continue requires seat + both stops and navigates to `/book/details` with full booking context in query params; no reservation is created.
 - `/book/details` — `src/app/(customer)/book/details/page.tsx`: Add Your Details form (Figma `1:573`). Client-side validation (name, 10-digit Indian phone, email); fields start empty (no demo prefill); valid submit stores non-sensitive demo details in `sessionStorage` and routes to `/book/summary`. No backend submit.
@@ -93,7 +92,8 @@ The current source contains customer feature modules and the operator feature mo
 
 - `types.ts` — `SearchRoutesRequest`, `RouteResult`, `SearchRoutesResponse` matching `APIs (1).md`.
 - `config.ts` — `API_BASE_URL` (`NEXT_PUBLIC_WAYO_API_BASE_URL`, defaults to the documented Supabase functions URL). Customer route search and seat availability always use the documented live APIs; there is no fixture runtime mode.
-- `search.ts` — `searchAvailableRoutes()` POSTs to `/search-available-routes`; no auth headers (none documented for this endpoint). 10s `AbortSignal.timeout` (distinct "Request timed out" error via `isTimeoutError`); validates every route object field-by-field; malformed responses throw a normalized `SearchApiError` with generic user-facing messages (no server internals leaked).
+- `request.ts` — shared `fetchJson()` with the 10s timeout (distinct "Request timed out" error via `isTimeoutError`) and the normalized `SearchApiError`, with generic user-facing messages (no server internals leaked).
+- `search.ts` — `searchAvailableRoutes()` POSTs to `/search-available-routes`; no auth headers (none documented for this endpoint). Validates every route object field-by-field.
 - `seats.ts` — `getVehicleSeats()` GETs `/get-vehicle-seats` with the five documented query params; same 10s timeout and validation style. Response schema verified against a live call: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows, from_stop_order, to_stop_order, seats[{seat_code, booked, total_price}]}}`. The backend can return a null `total_price` when no fare exists; those seats remain unavailable for selection. Field-level validation; API errors surface without fixture fallback.
 - `src/lib/supabase/browser.ts`, `server.ts`, and `proxy.ts` — Supabase SSR clients use cookie-based session storage and the `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` settings, matching `car-seat-booking`.
 - `src/proxy.ts` refreshes sessions and redirects unauthenticated `/operator/*` requests to `/operator/login`; the login and callback routes remain public.
@@ -115,7 +115,6 @@ The current source contains customer feature modules and the operator feature mo
 - `src/features/booking/` — SearchResults, RideResultCard, PrivateComingSoon, SeatSelection, SeatMap, BookingDetails, BookingSummary, PaymentConfirmation, PickupSelection (placeholder), `search-request.ts` (shared query-param → request builder with date/seats validation), `booking-context.ts` (`parseBookingContext` — validated booking params shared by summary/payment/track pages), `mock-booking.ts` (demo stops only — fixtures, never mixed into API types/responses).
 - `src/features/bookings/` — MyBookings, TrackRide, `mock-bookings.ts` (demo bookings only — fixtures, never mixed into API types/responses).
 - `src/components/layout/BottomNav.tsx` — shared customer bottom nav (Home → `/`, Bookings → `/bookings` active on nested routes; Boarding/Profile placeholders).
-- `src/components/shared/ApiModeBadge.tsx` — development-only indicator showing Fixture/Live API mode; renders nothing in production builds (`NODE_ENV` check).
 - `src/components/shared/NoticeState.tsx` — shared centered notice (message + action link) for missing/invalid booking-context screens across the booking flow.
 
 ### Known API gaps

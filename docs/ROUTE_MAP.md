@@ -23,8 +23,7 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 
 | Browser URL | Source file | Current content | Status |
 |---|---|---|---|
-| `/` | `src/app/(public)/page.tsx` | WAYO Home search screen (Figma `1:635`/`6:364`) | IMPLEMENTED (UI milestone; unprotected, search-only) |
-| `/book/search` | `src/app/(customer)/book/search/page.tsx` | Shared Cab search results (Figma `1:191`) | IMPLEMENTED (UI + live route-search API) |
+| `/` | `src/app/(public)/page.tsx` | WAYO Home: search form (Figma `1:635`/`6:364`) and Shared Cab results (Figma `1:191`) | IMPLEMENTED (unprotected; live route-search API) |
 | `/book/private` | `src/app/(customer)/book/private/page.tsx` | Private Cab **Coming Soon** screen | IMPLEMENTED (UI only — no API calls; Private Cab backend not available) |
 | `/book/seat` | `src/app/(customer)/book/seat/page.tsx` | Shared Cab seat selection (Figma `5:25`) | IMPLEMENTED — real seat map via `GET /get-vehicle-seats` (schema verified live); boarding/drop-off selects use labelled demo stops (`mock-booking.ts`) pending stops API; Continue → `/book/details` |
 | `/book/details` | `src/app/(customer)/book/details/page.tsx` | Add Your Details form (Figma `1:573`) | IMPLEMENTED (UI + client validation; fields start empty; details stored in sessionStorage only — no submit API) |
@@ -52,23 +51,23 @@ It wraps the application but is not a separate browser route.
 ### `/` details
 
 - Post-login customer Home per product decision; **not protected yet** — no auth mechanism exists.
-- Shared Cab search submits to `/book/search?from=&to=&date=&seats=`. **No pickup field is collected or sent** — pickup selection moved to a post-seat-selection step (`/book/pickup`).
-- Search validation (Home form, hybrid timing — see `search-validation.ts`): From/To must be **explicitly picked from suggestions** — typed-but-unselected text shows an error on blur and is rejected at submit; locations must match the fixture list and differ; travel date must be a real calendar date (`YYYY-MM-DD`, no Feb 30), today-or-future, within `NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS` (default 365); seats integer 1–8 (`MAX_PASSENGERS`, temporary UI policy). Errors appear on blur/change once touched and all at once on submit; `buildSearchRequest` revalidates independently on `/book/search`. Unit tests: `npm test` (vitest).
+- The Shared Cab form submits with `POST {API_BASE_URL}/search-available-routes`; the URL stays `/`. The validated criteria are kept in tab-scoped `sessionStorage` (`search-store.ts`) and results render in place, with an **Edit** action. **No pickup field is collected or sent** — pickup selection moved to a post-seat-selection step (`/book/pickup`).
+- Search validation (Home form, hybrid timing — see `search-validation.ts`): From/To must be **explicitly picked from suggestions** — typed-but-unselected text shows an error on blur and is rejected at submit; locations must match the fixture list and differ; travel date must be a real calendar date (`YYYY-MM-DD`, no Feb 30), today-or-future, within `NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS` (default 365); seats integer 1–8 (`MAX_PASSENGERS`, temporary UI policy). Errors appear on blur/change once touched and all at once on submit; `buildSearchRequest` revalidates the POST body independently. Unit tests: `npm test` (vitest).
 - From/To autocomplete uses **temporary fixture locations** (`src/features/home/mock-data.ts` → `LOCATION_OPTIONS` `{id, name}`) — not backend data; only picked suggestions can be submitted. A locations API must supply canonical ids + names to replace fixtures.
 - Private Cab CTA navigates to `/book/private` (Coming Soon screen). It performs **no API calls** and shows no results.
-- Booking flow: `/book/search` → ride card CTA → `/book/seat?…&trip_id=&vehicle_id=&from_stop_order=&to_stop_order=` → seat map (real `get-vehicle-seats` data) → seat + boarding/drop-off selection (demo stops) → `/book/details` → `/book/summary` (demo preview). `/book/pickup` remains a blocked placeholder.
+- Booking flow: `/` results → ride card CTA → `/book/seat?trip_id=` → seat map (real `get-vehicle-seats` data) → seat + boarding/drop-off selection (demo stops) → `/book/details` → `/book/summary` (demo preview). `/book/pickup` remains a blocked placeholder.
 - Bottom nav: Home → `/` and Bookings → `/bookings` are enabled (Bookings stays active on `/bookings/track`); Boarding and Profile are visibly disabled placeholders (`aria-disabled` + reduced opacity, no navigation).
 
-### `/book/search` details
+### Search results and seat step details
 
-- Requires query params `from`, `to`, `date` (YYYY-MM-DD), `seats`. Missing/invalid params show an error state.
-- Empty state names route/date and required seat count, with an **Edit Search** action → `/?{from,to,date,seats}` which prefills the root search form (params trusted as text only; locations must match known locations to count as selected). On the root search page, invalid restored `seats` params are shown honestly (0/9/-3 display + passenger error, malformed → "—" + error) via `parseSeatsParam` — never silently clamped.
-- Root search submits `POST {API_BASE_URL}/search-available-routes` before navigating to `/book/search`. Results reuse the TanStack Query response cached by the root form; opening a results URL directly fetches the same POST from the results page. Request timeout, field-level response validation, and generic user-facing errors are handled; no fixture fallback is used.
+- `buildSearchRequest` validates the POST body, both from the form and from the stored copy. A reload or return to `/` restores the results; a new tab starts with an empty form.
+- Empty state names route/date and required seat count, with an **Edit Search** action that reopens the prefilled form.
+- The form, results list and seat page share one TanStack Query entry per search (`search-query.ts`). Request timeout, field-level response validation, and generic user-facing errors are handled; no fixture fallback is used.
 - Env: `NEXT_PUBLIC_WAYO_API_BASE_URL` (defaults to the documented Supabase functions URL).
-- The "Select Seats & Boarding Point" CTA on each ride card links to `/book/seat`.
+- The "View Seat" CTA on each ride card links to `/book/seat?trip_id=`; the seat page takes the other criteria from the stored search.
 - `/book/seat` calls `GET /get-vehicle-seats` with `vehicle_id`, `trip_id`, `from_stop_order`, `to_stop_order`, `travel_date` (from the selected search result, not raw URL params). Verified live response: `{vehicle: {trip_id, vehicle_id, plate_no, seat_count, seat_rows: string[][], from_stop_order, to_stop_order, seats: [{seat_code, booked, total_price}]}}`.
 - Seat map positions derive from `seat_rows` ("D" = driver, non-bookable). Available seats are selectable up to the searched passenger count; booked seats are disabled; selected seats accumulate `total_price` for the CTA fare.
-- Passenger-count semantics: the `seats` param is the requested passenger count — it maps to the API's `minSeats` search filter and is also the **exact** number of seats that must be selected before Continue is enabled. If seat data reloads and a selected seat becomes booked/unavailable, it is dropped automatically.
+- Passenger-count semantics: `minSeats` is the requested passenger count — the search filter and also the **exact** number of seats that must be selected before Continue is enabled. If seat data reloads and a selected seat becomes booked/unavailable, it is dropped automatically.
 - Boarding Point / Drop-off Point selects appear after ≥1 seat is selected. Stop options come from **demo fixtures** (`src/features/booking/mock-booking.ts` → `mockStopsFor`), clearly labelled "Demo stops (mock data)" — **no customer stops API is documented** (search response exposes only `from_stop_order`/`to_stop_order` integers, no stop names/IDs list). Continue requires ≥1 seat + both stops and navigates to `/book/details` carrying all booking context via query params (`seat_codes`, `fare`, `boarding`, `dropoff`, trip/vehicle IDs, stop orders).
 - `/book/pickup` shows a blocked notice unconditionally — superseded by the in-page boarding/drop-off step; kept as a placeholder.
 
@@ -109,8 +108,8 @@ It wraps the application but is not a separate browser route.
 
 ### `/book/private` details
 
-- **Coming Soon screen only.** Accepts `from`, `to`, `date` params and displays them as "search details"; makes no API calls and shows no rides, prices or vehicle availability.
-- Buttons: "Search Shared Cabs" (→ `/book/search` with the same params when present, else `/`) and "Back to Home".
+- **Coming Soon screen only.** Takes no params, makes no API calls and shows no rides, prices or vehicle availability.
+- Buttons: "Search" and "Back to Home", both → `/`.
 - Private Cab backend search is NOT available — do not reuse `search-available-routes` for private bookings.
 
 ## 4. Figma Screen Inventory

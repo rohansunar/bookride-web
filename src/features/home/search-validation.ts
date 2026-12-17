@@ -1,8 +1,5 @@
 // Pure validation helpers for the Home search form — no React, no DOM.
-// Hybrid timing (on-change / on-blur / on-submit) is decided by the
-// component via touched/submitted state; these functions only compute
-// errors. Kept framework-free so they are unit-testable and reusable.
-
+// Display timing is decided by the component via touched/submitted state.
 import { LOCATIONS } from "./mock-data";
 import { MAX_PASSENGERS } from "@/src/features/booking/search-request";
 import { addDaysLocal, isRealCalendarDate, todayLocal } from "@/src/lib/utils/date";
@@ -33,12 +30,7 @@ export interface SearchFormErrors {
   passengers?: string;
 }
 
-export interface SearchFormTouched {
-  from: boolean;
-  to: boolean;
-  travelDate: boolean;
-  passengers: boolean;
-}
+export type SearchFormTouched = Record<keyof SearchFormErrors, boolean>;
 
 export const EMPTY_TOUCHED: SearchFormTouched = {
   from: false,
@@ -88,18 +80,6 @@ export function passengersError(seats: number): string | undefined {
   return undefined;
 }
 
-// Parse the `seats` URL param for form restoration.
-// - missing param            -> default 1 (documented policy)
-// - strict integer (any sign)-> kept AS-IS so out-of-policy values like
-//   0, 9, -3 surface a validation error instead of being silently changed
-// - malformed ("3.5", "abc")-> NaN, also a validation error
-export function parseSeatsParam(raw: string | null): number {
-  if (raw === null) return 1;
-  const trimmed = raw.trim();
-  if (!/^-?\d+$/.test(trimmed)) return Number.NaN;
-  return Number(trimmed);
-}
-
 // Whole-form validation — submit-time authoritative. Cross-field rule:
 // From and To must differ (case-insensitive); reported on `to`.
 export function validateSearchForm(values: SearchFormValues): SearchFormErrors {
@@ -112,7 +92,6 @@ export function validateSearchForm(values: SearchFormValues): SearchFormErrors {
   if (toErr) {
     errors.to = toErr;
   } else if (
-    values.from.trim() &&
     values.from.trim().toLowerCase() === values.to.trim().toLowerCase()
   ) {
     errors.to = "From and To locations must be different.";

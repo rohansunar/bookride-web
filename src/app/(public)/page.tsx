@@ -1,7 +1,6 @@
 import HomeHeader from "@/src/features/home/components/HomeHeader";
 import HomeSearchSection from "@/src/features/home/components/HomeSearchSection";
 import BottomNav from "@/src/components/layout/BottomNav";
-import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
 
 export const metadata = {
   title: "Home | WAYO Intercity",
@@ -17,7 +16,6 @@ export default function HomePage() {
         </main>
       </div>
       <BottomNav />
-      <ApiModeBadge />
     </div>
   );
 }

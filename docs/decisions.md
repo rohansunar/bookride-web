@@ -113,3 +113,13 @@
 ## 2026-12-17 — Submit route search from the root page
 
 - The root search form calls `POST /search-available-routes` before navigating to `/book/search`. Search results reuse the matching TanStack Query cache entry, avoiding a duplicate POST on normal client navigation. Directly opened results URLs still fetch through the same POST endpoint.
+
+## 2026-12-17 — Search criteria out of the URL
+
+Supersedes the earlier decisions about `/book/search` and `/?from&to&date&seats` URLs.
+
+- The `/` form submits by POST and the URL stays `/`. Criteria live in tab-scoped `sessionStorage`; old parameterized links are ignored.
+- `/book/seat` needs only `trip_id`. A seat link opened without a stored search asks the customer to select a ride first.
+- Later booking steps (`/book/details` onward) still carry booking context in query params.
+- `get-vehicle-seats` remains a GET, as documented by the backend.
+- `zod` is a declared dependency, used for the search request and booking context.

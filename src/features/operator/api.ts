@@ -2,12 +2,7 @@ import { API_BASE_URL } from "@/src/lib/api/config";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
 import type {
   ApiError,
-  OperatorBooking,
   OperatorLocation,
-  OperatorStop,
-  OperatorTrip,
-  OperatorVehicle,
-  TripFareData,
   VehicleLayout,
 } from "./types";
 
@@ -19,7 +14,6 @@ type RequestOptions = {
 };
 
 function endpoint(functionName: string, query?: RequestOptions["query"]): string {
-  console.log("URL", `${API_BASE_URL}/${functionName}`)
   const url = new URL(`${API_BASE_URL}/${functionName}`);
   Object.entries(query ?? {}).forEach(([key, value]) =>
     url.searchParams.set(key, String(value)),
@@ -80,5 +74,3 @@ export async function getVehicleLayouts(signal?: AbortSignal): Promise<VehicleLa
   if (error) throw new Error(error.message);
   return (data ?? []) as VehicleLayout[];
 }
-
-export type { OperatorBooking, OperatorStop, OperatorTrip, OperatorVehicle, TripFareData };

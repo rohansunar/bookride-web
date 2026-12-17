@@ -1,36 +1,25 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
-import { useRouter } from "next/navigation";
-import { searchAvailableRoutes } from "@/src/lib/api/search";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getVehicleSeats } from "@/src/lib/api/seats";
 import type { VehicleSeatsData } from "@/src/lib/api/types";
-import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import {
+  formatDuration,
+  formatInr,
+  formatTravelDate,
+  formatTripTime,
+} from "@/src/lib/utils/format";
 import { mockStopsFor } from "../mock-booking";
-import { buildSearchRequest } from "../search-request";
+import { routeSearchQuery } from "../search-query";
+import { useStoredSearch } from "../search-store";
 import SeatMap from "./SeatMap";
-
-type Status = "loading" | "error" | "done";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
-
-function resultsHref(params: URLSearchParams) {
-  const clean = new URLSearchParams();
-  for (const key of ["from", "to", "date", "seats"]) {
-    const value = params.get(key);
-    if (value) clean.set(key, value);
-  }
-  return `/?${clean.toString()}`;
-}
-
-function inr(amount: number) {
-  return `₹${amount.toLocaleString("en-IN")}`;
-}
 
 export default function SeatSelection() {
   const router = useRouter();
@@ -38,33 +27,39 @@ export default function SeatSelection() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [boarding, setBoarding] = useState("");
   const [dropoff, setDropoff] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
 
-  const queryString = searchParams.toString();
-  const request = useMemo(
-    () => buildSearchRequest(new URLSearchParams(queryString)),
-    [queryString]
-  );
+  const request = useStoredSearch();
   const tripId = searchParams.get("trip_id")?.trim() ?? "";
-  const backHref = resultsHref(new URLSearchParams(queryString));
-  const query = useQuery({
+  const search = useQuery(routeSearchQuery(request));
+  const route = search.data?.routes.find((item) => item.trip_id === tripId) ?? null;
+  const seatsQuery = useQuery({
     queryKey: ["customer", "ride-seats", request, tripId],
-    enabled: Boolean(request && tripId),
-    queryFn: async ({ signal }) => {
-      const data = await searchAvailableRoutes(request!, signal);
-      const match = data.routes.find((item) => item.trip_id === tripId) ?? null;
-      if (!match) return { route: null, seatsData: null };
-      const seatsData = await getVehicleSeats({ vehicle_id: match.vehicle_id, trip_id: match.trip_id, from_stop_order: match.from_stop_order, to_stop_order: match.to_stop_order, travel_date: match.travel_date }, signal);
-      return { route: match, seatsData };
-    },
+    queryFn: route
+      ? ({ signal }) =>
+          getVehicleSeats(
+            {
+              vehicle_id: route.vehicle_id,
+              trip_id: route.trip_id,
+              from_stop_order: route.from_stop_order,
+              to_stop_order: route.to_stop_order,
+              travel_date: route.travel_date,
+            },
+            signal
+          )
+      : skipToken,
   });
-  const route = query.data?.route ?? null;
-  const seatsData = query.data?.seatsData ?? null;
-  const viewStatus: Status = !request || !tripId ? "error" : query.isPending ? "loading" : query.isError ? "error" : "done";
+  const seatsData = seatsQuery.data ?? null;
+  const missingSelection = request === null || !tripId;
+  const viewStatus = missingSelection
+    ? "error"
+    : search.isError || seatsQuery.isError
+      ? "error"
+      : search.isPending || (route && seatsQuery.isPending)
+        ? "loading"
+        : "done";
 
-  // `seats` URL param = requested passenger count; the search API field
-  // is `minSeats` (minimum available seats). Exact-count selection is
-  // enforced in canContinue below.
+  // `minSeats` is the requested passenger count: the customer must select
+  // exactly that many seats — one per passenger — before continuing.
   const maxSeats = request?.minSeats ?? 1;
 
   const seatByCode = useMemo(
@@ -83,9 +78,6 @@ export default function SeatSelection() {
 
   const boardingOptions = route ? mockStopsFor(route.trip_origin) : [];
   const dropoffOptions = route ? mockStopsFor(route.trip_destination) : [];
-  // `seats` (URL) = requested passenger count → API `minSeats` (search
-  // filter). The customer must select exactly that many seats — one per
-  // passenger — before continuing.
   const canContinue =
     selected.size === maxSeats &&
     boarding !== "" &&
@@ -119,8 +111,8 @@ export default function SeatSelection() {
 
   // If seat data reloads and a previously selected seat is now booked or
   // no longer exists, drop it — the customer must re-pick from current
-  // availability. Render-phase adjustment (same pattern as the trip-change
-  // reset above); fare/count always derive from live selections.
+  // availability. Render-phase adjustment; fare/count always derive from live
+  // selections.
   const [prevSeatsData, setPrevSeatsData] = useState<VehicleSeatsData | null>(
     null
   );
@@ -156,7 +148,7 @@ export default function SeatSelection() {
       <header className="sticky top-0 z-10 border-b border-line/80 bg-white/95 px-4 pb-[15px] pt-3.5 backdrop-blur">
         <div className="flex items-center gap-3">
           <Link
-            href={backHref}
+            href="/"
             aria-label="Back to results"
             className="grid size-10 place-items-center rounded-full bg-field"
           >
@@ -170,7 +162,7 @@ export default function SeatSelection() {
               <p className="text-[12px] font-normal leading-[17px] tracking-[0.1px] text-muted">
                 {route.vehicle_name || route.plate_no}
                 {minFare != null && seatsData
-                  ? ` • Seats from ${inr(minFare)}`
+                  ? ` • Seats from ${formatInr(minFare)}`
                   : ""}
               </p>
             )}
@@ -192,22 +184,22 @@ export default function SeatSelection() {
         {viewStatus === "error" && (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <p className="text-[14px] font-medium leading-5 text-muted">
-              {!request || !tripId
+              {missingSelection
                 ? "Please go back and select a ride first."
                 : "We couldn't load seats for this ride right now. Please try again."}
             </p>
-            {request && tripId && (
+            {!missingSelection && (
               <button
                 type="button"
                 onClick={() => {
-                  void query.refetch();
+                  void (search.isError ? search.refetch() : seatsQuery.refetch());
                 }}
                 className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
               >
                 Retry
               </button>
             )}
-            <Link href={backHref} className="text-[13px] font-semibold text-brand">
+            <Link href="/" className="text-[13px] font-semibold text-brand">
               Back to results
             </Link>
           </div>
@@ -218,18 +210,7 @@ export default function SeatSelection() {
             <p className="text-[14px] font-medium leading-5 text-muted">
               This ride is no longer available. Availability may have changed.
             </p>
-            <Link href={backHref} className="mt-2 text-[13px] font-semibold text-brand">
-              Back to results
-            </Link>
-          </div>
-        )}
-
-        {viewStatus === "done" && route && !seatsData && (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <p className="text-[14px] font-medium leading-5 text-muted">
-              Seat information is not available for this ride yet.
-            </p>
-            <Link href={backHref} className="text-[13px] font-semibold text-brand">
+            <Link href="/" className="mt-2 text-[13px] font-semibold text-brand">
               Back to results
             </Link>
           </div>
@@ -261,16 +242,14 @@ export default function SeatSelection() {
               onToggle={toggleSeat}
             />
 
-            {route && (
-              <p className="text-center text-[12px] font-normal leading-[17px] text-muted">
+            <p className="text-center text-[12px] font-normal leading-[17px] text-muted">
                 {route.trip_origin} → {route.trip_destination} •{" "}
                 {formatTravelDate(route.travel_date)} •{" "}
                 {formatTripTime(route.trip_departs_at)} –{" "}
                 {formatTripTime(route.trip_arrives_at)} (
                 {formatDuration(route.travel_time_minutes)}) •{" "}
                 {route.operator_name} • {route.plate_no}
-              </p>
-            )}
+            </p>
 
             {selected.size > 0 && (
               <div className="flex flex-col gap-4">
@@ -335,7 +314,7 @@ export default function SeatSelection() {
               ? `Select ${maxSeats - selected.size} more ${
                   maxSeats - selected.size === 1 ? "seat" : "seats"
                 } to continue`
-              : `Continue (${selected.size} ${selected.size === 1 ? "Seat" : "Seats"} • ${inr(totalFare)})`}
+              : `Continue (${selected.size} ${selected.size === 1 ? "Seat" : "Seats"} • ${formatInr(totalFare)})`}
         </button>
       </footer>
     </div>

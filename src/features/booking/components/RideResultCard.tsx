@@ -2,22 +2,10 @@ import Link from "next/link";
 import type { RouteResult } from "@/src/lib/api/types";
 import { formatDuration, formatTripTime } from "@/src/lib/utils/format";
 
-export default function RideResultCard({
-  route,
-  queryString,
-}: {
-  route: RouteResult;
-  queryString: string;
-}) {
+export default function RideResultCard({ route }: { route: RouteResult }) {
   const seatsLeft = route.available_seat_count;
   const vehicleLabel = route.vehicle_name || route.plate_no;
-
-  const seatParams = new URLSearchParams(queryString);
-  seatParams.set("trip_id", route.trip_id);
-  seatParams.set("vehicle_id", route.vehicle_id);
-  seatParams.set("from_stop_order", String(route.from_stop_order));
-  seatParams.set("to_stop_order", String(route.to_stop_order));
-  const seatHref = `/book/seat?${seatParams.toString()}`;
+  const seatHref = `/book/seat?${new URLSearchParams({ trip_id: route.trip_id })}`;
 
   return (
     <article className="flex flex-col gap-3.5 rounded-2xl border border-line/80 bg-white p-[17px] shadow-[0_6px_11px_rgb(15_23_42/0.05)]">

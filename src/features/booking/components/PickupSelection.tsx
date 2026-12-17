@@ -4,27 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 
-const CONTEXT_KEYS = ["from", "to", "date", "seats", "trip_id", "vehicle_id"];
-
-function withParams(params: URLSearchParams, path: string, keys: string[]) {
-  const clean = new URLSearchParams();
-  for (const key of keys) {
-    const value = params.get(key);
-    if (value) clean.set(key, value);
-  }
-  const qs = clean.toString();
-  return `${path}${qs ? `?${qs}` : ""}`;
-}
-
 export default function PickupSelection() {
-  const searchParams = useSearchParams();
-  const seatHref = withParams(searchParams, "/book/seat", CONTEXT_KEYS);
-  const resultsHref = withParams(searchParams, "/", [
-    "from",
-    "to",
-    "date",
-    "seats",
-  ]);
+  const tripId = useSearchParams().get("trip_id") ?? "";
+  const seatHref = `/book/seat?${new URLSearchParams({ trip_id: tripId })}`;
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -74,7 +56,7 @@ export default function PickupSelection() {
               Back to seat selection
             </Link>
             <Link
-              href={resultsHref}
+              href="/"
               className="text-[13px] font-semibold text-brand"
             >
               Back to results

@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Live mode must be stubbed BEFORE the module under test is imported —
+// The base URL must be stubbed BEFORE the module under test is imported —
 // config.ts reads NEXT_PUBLIC_* at module load time.
-vi.stubEnv("NEXT_PUBLIC_WAYO_API_MODE", "live");
 vi.stubEnv("NEXT_PUBLIC_WAYO_API_BASE_URL", "https://api.test/functions/v1");
 
 const { searchAvailableRoutes, SearchApiError, isTimeoutError } =

@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { operatorRequest } from "@/src/features/operator/api";
-import { fetchOperatorVehicles, fetchVehicleLayouts, operatorQueryKeys, useOperatorMutation } from "@/src/features/operator/queries";
+import { getVehicleLayouts, operatorRequest } from "@/src/features/operator/api";
+import { fetchOperatorVehicles, operatorQueryKeys, useOperatorMutation } from "@/src/features/operator/queries";
 import type { OperatorVehicle } from "@/src/features/operator/types";
 import { ErrorCard, PageHeader, RetryButton } from "@/src/features/operator/components/OperatorShell";
 
 export default function OperatorVehiclesPage() {
   const vehiclesQuery = useQuery({ queryKey: operatorQueryKeys.vehicles, queryFn: ({ signal }) => fetchOperatorVehicles(signal) });
-  const layoutsQuery = useQuery({ queryKey: operatorQueryKeys.layouts, queryFn: ({ signal }) => fetchVehicleLayouts(signal) });
+  const layoutsQuery = useQuery({ queryKey: operatorQueryKeys.layouts, queryFn: ({ signal }) => getVehicleLayouts(signal) });
   const vehicles = vehiclesQuery.data ?? [];
   const layouts = layoutsQuery.data ?? [];
   const [editing, setEditing] = useState<OperatorVehicle | null>(null);

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
-import { getLocations, getVehicleLayouts, operatorRequest } from "./api";
+import { getLocations, operatorRequest } from "./api";
 import type {
   OperatorBooking,
   OperatorBookingListItem,
@@ -9,7 +9,6 @@ import type {
   OperatorVehicle,
   ReviewBookingPaymentInput,
   TripFareData,
-  VehicleLayout,
 } from "./types";
 
 export const operatorQueryKeys = {
@@ -43,27 +42,22 @@ export function useOperatorMutation<TVariables>(
   });
 }
 
-export async function fetchOperatorVehicles(signal?: AbortSignal) {
-  const token = await getOperatorAccessToken(signal);
-  const result = await operatorRequest<{ vehicles: OperatorVehicle[] }>(
-    "operator-vehicles",
-    token,
-    { signal },
-  );
-  return result.vehicles;
-}
-
-export async function fetchVehicleLayouts(signal?: AbortSignal): Promise<VehicleLayout[]> {
-  return getVehicleLayouts(signal);
-}
-
-export async function fetchOperatorDashboard(signal?: AbortSignal) {
-  const token = await getOperatorAccessToken(signal);
+async function listVehicles(token: string, signal?: AbortSignal) {
   const { vehicles } = await operatorRequest<{ vehicles: OperatorVehicle[] }>(
     "operator-vehicles",
     token,
     { signal },
   );
+  return vehicles;
+}
+
+export async function fetchOperatorVehicles(signal?: AbortSignal) {
+  return listVehicles(await getOperatorAccessToken(signal), signal);
+}
+
+export async function fetchOperatorDashboard(signal?: AbortSignal) {
+  const token = await getOperatorAccessToken(signal);
+  const vehicles = await listVehicles(token, signal);
   const today = dateInIndia();
   let bookings: OperatorBooking[] = [];
   let bookingError: string | null = null;
@@ -90,11 +84,7 @@ export async function fetchOperatorDashboard(signal?: AbortSignal) {
 
 export async function fetchOperatorBookings(signal?: AbortSignal): Promise<OperatorBookingListItem[]> {
   const token = await getOperatorAccessToken(signal);
-  const { vehicles } = await operatorRequest<{ vehicles: OperatorVehicle[] }>(
-    "operator-vehicles",
-    token,
-    { signal },
-  );
+  const vehicles = await listVehicles(token, signal);
   const bookings = await loadOperatorBookings(token, vehicles, signal);
   return withVehicleDetails(bookings, vehicles);
 }
@@ -130,26 +120,26 @@ async function loadOperatorBookings(
   vehicles: OperatorVehicle[],
   signal?: AbortSignal,
 ): Promise<OperatorBooking[]> {
-  const bookings: OperatorBooking[] = [];
-  for (const vehicle of vehicles) {
-    let offset = 0;
-    let readCount = 0;
-    while (true) {
-      const page = await operatorRequest<{
-        bookings: OperatorBooking[];
-        total: number;
-        pagination: { limit: number; offset: number };
-      }>("operator-vehicle-bookings", token, {
-        query: { vehicle_id: vehicle.id, limit: 100, offset },
-        signal,
-      });
-      bookings.push(...page.bookings);
-      readCount += page.bookings.length;
-      offset += page.pagination.limit;
-      if (!page.bookings.length || readCount >= page.total) break;
-    }
-  }
-  return bookings;
+  const perVehicle = await Promise.all(
+    vehicles.map(async (vehicle) => {
+      const bookings: OperatorBooking[] = [];
+      let offset = 0;
+      while (true) {
+        const page = await operatorRequest<{
+          bookings: OperatorBooking[];
+          total: number;
+          pagination: { limit: number; offset: number };
+        }>("operator-vehicle-bookings", token, {
+          query: { vehicle_id: vehicle.id, limit: 100, offset },
+          signal,
+        });
+        bookings.push(...page.bookings);
+        offset += page.pagination.limit;
+        if (!page.bookings.length || bookings.length >= page.total) return bookings;
+      }
+    }),
+  );
+  return perVehicle.flat();
 }
 
 export async function fetchOperatorTrips(
@@ -176,11 +166,7 @@ export async function fetchOperatorTripDetails(
   signal?: AbortSignal,
 ) {
   const token = await getOperatorAccessToken(signal);
-  const { vehicles } = await operatorRequest<{ vehicles: OperatorVehicle[] }>(
-    "operator-vehicles",
-    token,
-    { signal },
-  );
+  const vehicles = await listVehicles(token, signal);
   const tripGroups = await Promise.all(
     vehicles.map(async (vehicle) => ({
       vehicle,

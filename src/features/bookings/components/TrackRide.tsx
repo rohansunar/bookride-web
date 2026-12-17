@@ -4,9 +4,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import BottomNav from "@/src/components/layout/BottomNav";
-import ApiModeBadge from "@/src/components/shared/ApiModeBadge";
 import NoticeState from "@/src/components/shared/NoticeState";
-import { formatDuration, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import {
+  formatDuration,
+  formatInr,
+  formatTravelDate,
+  formatTripTime,
+} from "@/src/lib/utils/format";
 import { parseBookingContext } from "@/src/features/booking/booking-context";
 
 const SECTION = "text-[16px] font-semibold leading-[22px] text-ink";
@@ -27,18 +31,20 @@ export default function TrackRide() {
     );
   }
 
-  const from = ctx.from;
-  const to = ctx.to;
-  const date = ctx.date;
-  const seatCodes = ctx.seatCodes;
-  const fare = ctx.fare;
-  const boarding = ctx.boarding;
-  const dropoff = ctx.dropoff;
-  const vehicleName = ctx.vehicleName;
-  const operatorName = ctx.operatorName;
-  const plateNo = ctx.plateNo;
-  const departsAt = ctx.departsAt;
-  const arrivesAt = ctx.arrivesAt;
+  const {
+    from,
+    to,
+    date,
+    seatCodes,
+    fare,
+    boarding,
+    dropoff,
+    vehicleName,
+    operatorName,
+    plateNo,
+    departsAt,
+    arrivesAt,
+  } = ctx;
   const durationMin = ctx.durationMin ?? 0;
 
   return (
@@ -112,7 +118,7 @@ export default function TrackRide() {
             </div>
           </div>
           <p className="text-[12px] font-normal leading-[17px] text-muted">
-            {inrLabel(fare)} • {from} → {to}
+            {formatInr(fare)} • {from} → {to}
           </p>
         </section>
 
@@ -151,11 +157,6 @@ export default function TrackRide() {
         </div>
       </footer>
       <BottomNav />
-      <ApiModeBadge />
     </div>
   );
-}
-
-function inrLabel(amount: number) {
-  return `₹${amount.toLocaleString("en-IN")}`;
 }
