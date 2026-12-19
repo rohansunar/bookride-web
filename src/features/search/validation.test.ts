@@ -13,7 +13,14 @@ import {
   isRealCalendarDate,
   todayLocal,
 } from "@/src/lib/utils/date";
+import { isKnownLocation } from "./validation";
 import { MAX_PASSENGERS, buildSearchRequest } from "./schema";
+
+const KNOWN_LOCATIONS = [
+  { id: "1", name: "Darjeeling" },
+  { id: "2", name: "Gangtok" },
+  { id: "3", name: "Siliguri" },
+];
 
 const validValues: SearchFormValues = {
   from: "Darjeeling",
@@ -30,13 +37,13 @@ describe("locationError", () => {
     expect(locationError("   ", true, "To")).toMatch(/select a To/);
   });
   it("rejects typed-but-unselected text", () => {
-    expect(locationError("Darjeeling", false, "From")).toMatch(/suggestions/);
+    expect(locationError("Darjeeling", false, "From", KNOWN_LOCATIONS)).toMatch(/suggestions/);
   });
   it("rejects unknown locations even if flagged selected", () => {
-    expect(locationError("Atlantis", true, "From")).toMatch(/suggestions/);
+    expect(locationError("Atlantis", true, "From", KNOWN_LOCATIONS)).toMatch(/suggestions/);
   });
   it("accepts a picked known location", () => {
-    expect(locationError("Darjeeling", true, "From")).toBeUndefined();
+    expect(locationError("Darjeeling", true, "From", KNOWN_LOCATIONS)).toBeUndefined();
   });
 });
 

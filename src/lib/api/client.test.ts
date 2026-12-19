@@ -18,7 +18,7 @@ describe("apiRequest", () => {
     await apiRequest("thing", { method: "POST", body: { a: 1 } });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://api.test/functions/v1/thing");
-    expect(init.headers).toEqual({ "Content-Type": "application/json" });
+    expect(init.headers).toEqual({ "Content-Type": "application/json", apikey: "public-key" });
     expect(init.body).toBe('{"a":1}');
   });
 

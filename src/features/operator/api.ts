@@ -1,8 +1,8 @@
 import { apiRequest } from "@/src/lib/api/client";
 import { REST_BASE_URL } from "@/src/lib/api/config";
+import type { Location } from "@/src/features/locations/api";
 import type {
   OperatorBooking,
-  OperatorLocation,
   OperatorStop,
   OperatorTrip,
   OperatorVehicle,
@@ -85,7 +85,7 @@ export const vehicleBookingsApi = {
 // No Edge Function exposes these catalogs, so they are read from the Data API.
 export const catalogApi = {
   locations: (auth: Auth) =>
-    request<OperatorLocation[]>("locations", {
+    request<Location[]>("locations", {
       ...auth,
       baseUrl: REST_BASE_URL,
       query: { select: "id,name", order: "name" },

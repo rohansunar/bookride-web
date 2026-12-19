@@ -55,8 +55,8 @@ export async function apiRequest(
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) {
     headers.Authorization = `Bearer ${token}`;
-    headers.apikey = PUBLISHABLE_KEY;
   }
+  headers.apikey = PUBLISHABLE_KEY;
 
   const timeout = AbortSignal.timeout(timeoutMs);
   let response: Response;

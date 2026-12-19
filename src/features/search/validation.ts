@@ -1,11 +1,8 @@
+export const MAX_LOCATION_LENGTH = 80;
 // Pure validation helpers for the Home search form — no React, no DOM.
 // Display timing is decided by the component via touched/submitted state.
-import { LOCATIONS } from "./locations";
+import { isRealCalendarDate, todayLocal, addDaysLocal } from "@/src/lib/utils/date";
 import { MAX_PASSENGERS } from "./schema";
-import { addDaysLocal, isRealCalendarDate, todayLocal } from "@/src/lib/utils/date";
-
-export const MAX_LOCATION_LENGTH = 80;
-// Configurable advance-booking horizon (days) — pending backend rules.
 // Falls back to 365 if the env var is missing or not a finite number.
 const configuredAdvanceDays = Number(
   process.env.NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS ?? "365"
@@ -46,19 +43,26 @@ export const ALL_TOUCHED: SearchFormTouched = {
   passengers: true,
 };
 
-export const isKnownLocation = (value: string) =>
-  LOCATIONS.includes(value.trim());
+/**
+ * Check if a value matches a known location from the provided list.
+ * When no locations list is provided, returns true (lenient validation).
+ */
+export function isKnownLocation(value: string, locations?: { id: string; name: string }[]) {
+  if (!locations || locations.length === 0) return true;
+  return locations.some((loc) => loc.name.toLowerCase() === value.trim().toLowerCase());
+}
 
 // A location is valid only when it was explicitly picked from the
 // suggestion list AND still matches a known location.
 export function locationError(
   value: string,
   selected: boolean,
-  label: "From" | "To"
+  label: "From" | "To",
+  locations?: { id: string; name: string }[]
 ): string | undefined {
   const trimmed = value.trim();
   if (!trimmed) return `Please select a ${label} location.`;
-  if (!selected || !isKnownLocation(trimmed))
+  if (!selected || !isKnownLocation(trimmed, locations))
     return `Please select ${label} from the suggestions.`;
   return undefined;
 }
@@ -82,13 +86,16 @@ export function passengersError(seats: number): string | undefined {
 
 // Whole-form validation — submit-time authoritative. Cross-field rule:
 // From and To must differ (case-insensitive); reported on `to`.
-export function validateSearchForm(values: SearchFormValues): SearchFormErrors {
+export function validateSearchForm(
+  values: SearchFormValues,
+  locations?: { id: string; name: string }[]
+): SearchFormErrors {
   const errors: SearchFormErrors = {};
 
-  const fromErr = locationError(values.from, values.fromSelected, "From");
+  const fromErr = locationError(values.from, values.fromSelected, "From", locations);
   if (fromErr) errors.from = fromErr;
 
-  const toErr = locationError(values.to, values.toSelected, "To");
+  const toErr = locationError(values.to, values.toSelected, "To", locations);
   if (toErr) {
     errors.to = toErr;
   } else if (

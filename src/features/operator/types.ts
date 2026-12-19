@@ -42,7 +42,6 @@ export type OperatorStop = {
   departs_time: string | null;
 };
 
-export type OperatorLocation = { id: string; name: string };
 
 export type TripFareRoute = {
   from_stop_order: number;

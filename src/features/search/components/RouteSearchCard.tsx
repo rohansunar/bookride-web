@@ -1,10 +1,9 @@
 "use client";
 
 import { useId, useMemo, useState, useTransition } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { LOCATIONS } from "../locations";
 import {
   ALL_TOUCHED,
   EMPTY_TOUCHED,
@@ -18,6 +17,8 @@ import { routeSearchQuery } from "../queries";
 import { MAX_PASSENGERS, buildSearchRequest, type SearchRequest } from "../schema";
 import { searchStore } from "../store";
 import { todayLocal } from "@/src/lib/utils/date";
+import { locationsQuery } from "@/src/features/locations/queries";
+import type { Location } from "@/src/features/locations/api";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
@@ -35,6 +36,7 @@ function LocationField({
   onBlurField,
   exclude,
   dot,
+  locations,
 }: {
   label: string;
   value: string;
@@ -45,6 +47,7 @@ function LocationField({
   onBlurField: () => void;
   exclude: string;
   dot: React.ReactNode;
+  locations: Location[];
 }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -54,11 +57,11 @@ function LocationField({
 
   const query = value.trim().toLowerCase();
   const excludeName = exclude.trim().toLowerCase();
-  const suggestions = LOCATIONS.filter(
-    (name) =>
-      name.toLowerCase() !== excludeName &&
-      (query === "" || name.toLowerCase().includes(query))
-  );
+  const suggestions = locations
+    .map((loc) => loc.name)
+    .filter(
+      (name) => name.toLowerCase() !== excludeName && (query === "" || name.toLowerCase().includes(query))
+    );
   const showEmpty = open && query !== "" && suggestions.length === 0;
 
   const select = (name: string) => {
@@ -185,6 +188,8 @@ export default function RouteSearchCard({
   initial: SearchRequest | null;
   onSearchResults: () => void;
 }) {
+  const locationsResult = useQuery(locationsQuery());
+  const locations = useMemo(() => locationsResult.data ?? [], [locationsResult.data]);
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -194,10 +199,10 @@ export default function RouteSearchCard({
   // (or restored from a previous search). Any manual edit clears the flag
   // until another suggestion is selected.
   const [fromSelected, setFromSelected] = useState(() =>
-    isKnownLocation(initial?.from ?? "")
+    isKnownLocation(initial?.from ?? "", locations)
   );
   const [toSelected, setToSelected] = useState(() =>
-    isKnownLocation(initial?.to ?? "")
+    isKnownLocation(initial?.to ?? "", locations)
   );
   const [seats, setSeats] = useState(initial?.minSeats ?? 1);
   const [travelDate, setTravelDate] = useState(
@@ -222,7 +227,7 @@ export default function RouteSearchCard({
     () => ({ from, to, fromSelected, toSelected, travelDate, seats }),
     [from, to, fromSelected, toSelected, travelDate, seats]
   );
-  const errors = useMemo(() => validateSearchForm(values), [values]);
+  const errors = useMemo(() => validateSearchForm(values, locations), [values, locations]);
 
   // Hybrid display rule: an error is visible only after its field was
   // touched (change/blur) or the form was submitted. Never on first load.
@@ -320,6 +325,7 @@ export default function RouteSearchCard({
           dot={
             <span className="size-2.5 shrink-0 rounded-full bg-brand shadow-[0_0_0_4px_rgb(11_123_113/0.15)]" />
           }
+          locations={locations}
         />
         <LocationField
           label="To"
@@ -340,6 +346,7 @@ export default function RouteSearchCard({
           dot={
             <span className="size-2.5 shrink-0 rounded-[6px] bg-accent shadow-[0_0_0_4px_rgb(245_158_11/0.15)]" />
           }
+          locations={locations}
         />
         <span
           aria-hidden
