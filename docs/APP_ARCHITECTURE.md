@@ -32,7 +32,7 @@ src/
 ├── features/
 │   ├── search/   form, results, request/response schema, API, store
 │   ├── booking/  seats, details, summary, payment: schema, API, draft store
-│   ├── bookings/ bookings made on this device
+│   ├── bookings/ saved bookings and reference lookup
 │   ├── operator/ operator screens, typed CRUD APIs, queries
 │   └── auth/     operator sign-in and provisioning
 ├── components/   shared UI, layout, providers
@@ -56,7 +56,7 @@ Customer flow (no sign-in):
 | Passenger details | `/book/details` | none |
 | Review | `/book/summary` | `POST booking-summary` (read-only review), then `POST create-booking` on Confirm (holds seats 10 minutes) |
 | Payment and confirmation | `/book/payment-confirmation` | `POST submit-booking-payment` |
-| My bookings | `/bookings` | none (stored on this device) |
+| Find booking | `/find-booking` | `GET find-booking?reference=` |
 
 `/book/private` is a Coming Soon screen.
 

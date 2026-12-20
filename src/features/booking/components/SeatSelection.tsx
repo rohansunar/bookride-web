@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import Image from "next/image";
@@ -38,6 +38,8 @@ export default function SeatSelection() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pickupId, setPickupId] = useState("");
   const [dropoffId, setDropoffId] = useState("");
+  const stopsRef = useRef<HTMLElement>(null);
+  const previousSelectedCount = useRef(0);
 
   const request = searchStore.useValue();
   const tripId = searchParams.get("trip_id")?.trim() ?? "";
@@ -91,6 +93,10 @@ export default function SeatSelection() {
   const canContinue = Boolean(
     selected.size > 0 && pickupPoint && dropoffPoint && route
   );
+  const missingStops = [
+    !pickupId ? "boarding point" : null,
+    !dropoffId ? "drop-off point" : null,
+  ].filter((stop): stop is string => stop !== null);
 
   const ctaLabel =
     selected.size === 0
@@ -161,6 +167,14 @@ export default function SeatSelection() {
       return next;
     });
   };
+
+  useEffect(() => {
+    const count = selected.size;
+    if (previousSelectedCount.current === 0 && count > 0) {
+      stopsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    previousSelectedCount.current = count;
+  }, [selected.size]);
 
   const showContent = viewStatus === "done" && route && seatsData;
 
@@ -263,7 +277,7 @@ export default function SeatSelection() {
             <section aria-label="Seat map" className={`${CARD} flex flex-col gap-5 p-4`}>
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-[14px] font-semibold leading-5 text-ink">
-                  Choose seats
+                  Step 1 · Choose seats
                 </h2>
                 <p className="text-[12px] leading-[17px] text-muted">
                   {selectionLimit > 0
@@ -339,10 +353,35 @@ export default function SeatSelection() {
             )}
 
             {selected.size > 0 && (
-              <section aria-label="Stops" className={`${CARD} flex flex-col gap-3 p-4`}>
-                <h2 className="text-[14px] font-semibold leading-5 text-ink">
-                  Boarding & drop-off
-                </h2>
+              <section
+                ref={stopsRef}
+                aria-label="Stops"
+                className="scroll-mt-24 flex flex-col gap-3 rounded-2xl border-2 border-brand/40 bg-white p-4 shadow-card ring-4 ring-brand/5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-[14px] font-semibold leading-5 text-ink">
+                      Step 2 · Boarding &amp; drop-off
+                    </h2>
+                    <p className="mt-0.5 text-[12px] leading-[17px] text-muted">
+                      Next, choose where you&apos;ll board and get off.
+                    </p>
+                  </div>
+                  {canContinue && (
+                    <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold uppercase leading-[13px] tracking-[0.3px] text-brand">
+                      Ready
+                    </span>
+                  )}
+                </div>
+                {!noPoints && missingStops.length > 0 && (
+                  <p
+                    role="status"
+                    className="rounded-xl bg-brand-soft/70 px-3 py-2.5 text-[12px] font-medium leading-[17px] text-brand-dark"
+                  >
+                    Seats selected. Now choose your {missingStops.join(" and ")} to
+                    continue.
+                  </p>
+                )}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {(
                     [
@@ -351,13 +390,20 @@ export default function SeatSelection() {
                     ] as const
                   ).map(([label, value, setter, options]) => (
                     <div key={label} className="flex min-w-0 flex-col gap-1.5">
-                      <p className={FIELD_LABEL}>{label}</p>
+                      <p className={FIELD_LABEL}>
+                        {label} <span className="text-red-600">*</span>
+                      </p>
                       <div className="relative">
                         <select
                           value={value}
                           onChange={(e) => setter(e.target.value)}
                           aria-label={label}
-                          className="min-h-12 w-full appearance-none rounded-xl border border-line bg-white pl-3 pr-9 text-[14px] text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20"
+                          aria-required="true"
+                          className={`min-h-12 w-full appearance-none rounded-xl border bg-white pl-3 pr-9 text-[14px] text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 ${
+                            value
+                              ? "border-line"
+                              : "border-brand/50 ring-2 ring-brand/10"
+                          }`}
                         >
                           <option value="" disabled>
                             Select {label.toLowerCase()}

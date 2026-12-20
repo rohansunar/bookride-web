@@ -29,7 +29,7 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 | `/book/summary` | `booking/BookingSummary` | IMPLEMENTED (creates the booking) |
 | `/book/payment-confirmation` | `booking/PaymentConfirmation` | IMPLEMENTED (submits the UPI transaction ID) |
 | `/book/private` | `booking/PrivateComingSoon` | Coming Soon |
-| `/bookings` | `bookings/MyBookings` | PARTIAL: this device only; no customer bookings API |
+| `/find-booking` | `bookings/BookingLookup` | IMPLEMENTED: public booking lookup by reference via `GET find-booking` |
 | `/operator/*` | `auth/OperatorLogin`, `operator/*View` | IMPLEMENTED |
 
 - Search criteria and booking data never appear in the URL.

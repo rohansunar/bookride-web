@@ -5,9 +5,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 
 const NAV_ITEMS = [
-  { label: "Home", icon: "/icons/nav-home.svg", href: "/", implemented: true },
-  { label: "Bookings", icon: "/icons/nav-bookings.svg", href: "/bookings", implemented: true },
-  { label: "Boarding", icon: "/icons/nav-boarding.svg", href: null, implemented: false },
+  { label: "Home", icon: "/icons/nav-home.svg", href: "/" },
 ] as const;
 
 export default function BottomNav() {
@@ -21,11 +19,15 @@ export default function BottomNav() {
       <div className="mx-auto flex max-w-[448px] items-center justify-center px-2">
         {NAV_ITEMS.map((item) => {
           const active =
-            item.href !== null &&
-            (pathname === item.href ||
-              (item.href !== "/" && pathname.startsWith(`${item.href}/`)));
-          const content = (
-            <>
+            pathname === item.href ||
+            (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+
+          return (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="flex flex-col items-center justify-center gap-1 px-6 py-1"
+            >
               <Image src={item.icon} alt="" width={22} height={22} />
               <span
                 className={`text-[11px] font-semibold leading-[14px] tracking-[0.3px] ${
@@ -34,27 +36,7 @@ export default function BottomNav() {
               >
                 {item.label}
               </span>
-            </>
-          );
-          const className =
-            "flex flex-1 flex-col items-center justify-center gap-1 py-1";
-
-          if (item.implemented && item.href) {
-            return (
-              <Link key={item.label} href={item.href} className={className}>
-                {content}
-              </Link>
-            );
-          }
-          return (
-            <span
-              key={item.label}
-              aria-disabled="true"
-              title="Coming soon"
-              className={`${className} cursor-not-allowed opacity-50`}
-            >
-              {content}
-            </span>
+            </Link>
           );
         })}
       </div>

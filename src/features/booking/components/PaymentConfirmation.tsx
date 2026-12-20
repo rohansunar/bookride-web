@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import NoticeState from "@/src/components/ui/NoticeState";
 import { saveBooking, bookingsStore, type SavedBooking } from "@/src/features/bookings/store";
-import { formatInr, formatTravelDate, formatTripTime } from "@/src/lib/utils/format";
+import {
+  BookingReferenceCard,
+  BookingTripCard,
+  paymentStatusLabel,
+} from "@/src/features/bookings/components/SavedBookingDetails";
+import { formatInr } from "@/src/lib/utils/format";
 import { submitBookingPayment } from "../api";
 import { draftStore } from "../draft-store";
 import { bookingPaymentQuery } from "../queries";
@@ -148,106 +153,69 @@ function PaymentForm({ draft }: { draft: HeldDraft }) {
         method="post"
         noValidate
         onSubmit={submit}
-        className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[19px] shadow-card"
+        className="flex flex-col gap-3 rounded-2xl border-2 border-brand/40 bg-white p-[19px] shadow-card ring-4 ring-brand/5"
       >
-        <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="grid size-6 shrink-0 place-items-center rounded-full bg-brand text-[12px] font-bold text-white"
+          >
+            2
+          </span>
           <h2 className={SECTION}>Confirm your payment</h2>
-          <p className={MUTED}>
-            After paying in your UPI app, enter the transaction ID shown in the app&apos;s payment
-            details.
+        </div>
+        <div className="flex items-start gap-2.5 rounded-xl border border-brand/30 bg-brand-soft/60 px-3 py-2.5">
+          <p className="text-[12px] leading-[17px] text-brand-dark">
+            Paid in your UPI app? Open the payment details there, copy the{" "}
+            <strong>UPI transaction ID / UTR</strong>, and enter it below to confirm
+            your booking.
           </p>
         </div>
         <label htmlFor="upi-transaction-id" className={SMALL}>
-          UPI transaction ID
+          UPI transaction ID / UTR (payment reference)
         </label>
         <input
           id="upi-transaction-id"
           value={transactionId}
           onChange={(event) => setTransactionId(event.target.value)}
           autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="Paste the UPI transaction ID / UTR here"
           aria-invalid={error ? true : undefined}
-          className="min-h-12 rounded-3xl border border-line/80 bg-field/70 px-4 text-[14px] text-ink outline-none focus-visible:outline-2 focus-visible:outline-brand"
+          aria-describedby={error ? "upi-reference-error" : undefined}
+          className="min-h-12 rounded-2xl border-2 border-brand/50 bg-brand-soft/40 px-4 text-[14px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-muted/70 focus-visible:border-brand focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-brand/15"
         />
+        <p className="text-[11px] leading-[14px] text-muted">
+          Find it under the payment details or receipt in your UPI app (for example,
+          Google Pay, PhonePe or Paytm).
+        </p>
         {error && (
-          <p role="alert" className="text-[12px] font-medium leading-[17px] text-red-600">
+          <p
+            id="upi-reference-error"
+            role="alert"
+            className="text-[12px] font-medium leading-[17px] text-red-600"
+          >
             {error}
           </p>
         )}
         <button type="submit" disabled={payment.isPending} className={PRIMARY}>
-          {payment.isPending ? "Submitting…" : "Submit payment"}
+          {payment.isPending ? "Submitting details…" : "Submit payment details"}
         </button>
       </form>
     </Shell>
   );
 }
 
-function Detail({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
-  return (
-    <div className={`flex min-w-0 flex-col gap-0.5 ${wide ? "col-span-2" : ""}`}>
-      <dt className={SMALL}>{label}</dt>
-      <dd className="break-words text-[14px] font-semibold leading-5 text-ink">{value}</dd>
-    </div>
-  );
-}
-
 function Confirmed({ booking }: { booking: SavedBooking }) {
-  const { trip } = booking;
-  const [copied, setCopied] = useState(false);
-
-  const copyReference = async () => {
-    if (!booking.reference) return;
-    try {
-      await navigator.clipboard.writeText(booking.reference);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard access can be refused; the reference is still shown on screen.
-    }
-  };
-
   return (
     <Shell subtitle="Shared Cab • Booking confirmed">
-      <section className="flex flex-col items-center gap-3 rounded-2xl bg-brand px-5 py-6 text-center text-white shadow-cta">
-        <span aria-hidden className="grid size-12 place-items-center rounded-full bg-white/20">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
-        </span>
-        <div className="flex flex-col gap-1">
-          <p className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-white/80">
-            Booking reference
-          </p>
-          <p className="font-mono text-[26px] font-bold leading-8 tracking-[0.18em]">
-            {booking.reference ?? "Not available"}
-          </p>
-        </div>
-        {booking.reference && (
-          <button
-            type="button"
-            onClick={copyReference}
-            className="rounded-full bg-white/15 px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-white/25"
-          >
-            {copied ? "Copied" : "Copy reference"}
-          </button>
-        )}
-        <p className="text-[12px] leading-[17px] text-white/85">
-          Keep this reference for your records.
-        </p>
-      </section>
+      <BookingReferenceCard reference={booking.reference} />
 
       <section className={CARD}>
         <div className="flex flex-col gap-2">
           <span className="w-fit rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-amber-700">
-            Payment awaiting operator verification
+            {paymentStatusLabel(booking.paymentStatus)}
           </span>
           <p className={MUTED}>
             Your payment of {formatInr(booking.totalAmount)} was submitted to the operator for
@@ -256,36 +224,13 @@ function Confirmed({ booking }: { booking: SavedBooking }) {
         </div>
       </section>
 
-      <section className={CARD}>
-        <h2 className={SECTION}>
-          {trip.from} → {trip.to}
-        </h2>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
-          <Detail label="Travel date" value={formatTravelDate(trip.travelDate)} />
-          <Detail
-            label="Time"
-            value={`${formatTripTime(trip.departsAt)} – ${formatTripTime(trip.arrivesAt)}`}
-          />
-          <Detail label="Seats" value={booking.seatCodes.join(", ")} />
-          <Detail label="Amount paid" value={formatInr(booking.totalAmount)} />
-          <Detail label="Pickup" value={booking.pickup} wide />
-          <Detail label="Drop-off" value={booking.dropoff} wide />
-          <Detail
-            label="Operator & vehicle"
-            value={`${trip.operatorName} • ${trip.vehicleName} • ${trip.plateNo}`}
-            wide
-          />
-        </dl>
-      </section>
+      <BookingTripCard booking={booking} />
 
-      <Link href="/bookings" className={PRIMARY}>
-        View My Bookings
-      </Link>
       <Link
         href="/"
-        className="flex min-h-[52px] w-full items-center justify-center rounded-3xl bg-field px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-ink"
+        className="flex min-h-[52px] w-full items-center justify-center rounded-3xl bg-brand px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta"
       >
-        Back to Home
+        Book Another Journey
       </Link>
     </Shell>
   );

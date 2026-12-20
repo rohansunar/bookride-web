@@ -59,9 +59,17 @@ export default function UpiPaymentPanel({ payment }: { payment: UpiPayment }) {
   return (
     <section className={CARD} aria-labelledby="scan-and-pay">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="scan-and-pay" className={SECTION}>
-          Scan &amp; pay
-        </h2>
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="grid size-6 shrink-0 place-items-center rounded-full bg-brand text-[12px] font-bold text-white"
+          >
+            1
+          </span>
+          <h2 id="scan-and-pay" className={SECTION}>
+            Scan &amp; pay
+          </h2>
+        </div>
         <span
           className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold leading-[14px] ${
             expired ? "bg-red-50 text-red-600" : "bg-brand-soft text-brand"
