@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import Image from "next/image";
+import { useState, type ComponentType, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import BackButton from "@/src/components/ui/BackButton";
 import NoticeState from "@/src/components/ui/NoticeState";
@@ -11,6 +10,7 @@ import {
   formatTripTime,
 } from "@/src/lib/utils/format";
 import { draftStore } from "../draft-store";
+import { ArrowRightIcon, MailIcon, PhoneIcon, UserIcon } from "./BookingIcons";
 import {
   customerSchema,
   seatTotal,
@@ -20,11 +20,15 @@ import {
 
 const CARD = "rounded-2xl border border-line/80 bg-white shadow-card";
 
+const SECTION_TITLE = "text-[15px] font-semibold leading-5 text-ink";
+
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
 
 const INPUT =
   "h-12 w-full rounded-xl border border-line bg-white pl-11 pr-4 text-[14px] text-ink outline-none placeholder:text-muted focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 aria-[invalid=true]:border-red-600";
+
+type IconComponent = ComponentType<{ className?: string }>;
 
 type Fields = Record<keyof Customer, string>;
 
@@ -85,7 +89,7 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
     key: keyof Fields;
     label: string;
     placeholder: string;
-    icon: string;
+    Icon: IconComponent;
     inputMode: "text" | "tel" | "email";
     autoComplete: string;
   }[] = [
@@ -93,7 +97,7 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
       key: "name",
       label: "Full name",
       placeholder: "Enter your full name",
-      icon: "/icons/details-user.svg",
+      Icon: UserIcon,
       inputMode: "text",
       autoComplete: "name",
     },
@@ -101,7 +105,7 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
       key: "phone",
       label: "Phone number",
       placeholder: "e.g. +91 98450 12345",
-      icon: "/icons/details-phone.svg",
+      Icon: PhoneIcon,
       inputMode: "tel",
       autoComplete: "tel",
     },
@@ -109,7 +113,7 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
       key: "email",
       label: "Email",
       placeholder: "e.g. name@example.com",
-      icon: "/icons/details-email.svg",
+      Icon: MailIcon,
       inputMode: "email",
       autoComplete: "email",
     },
@@ -133,7 +137,8 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-6 pt-4">
         <section aria-label="Trip summary" className={`${CARD} p-4`}>
-          <div className="flex items-start justify-between gap-3">
+          <p className={FIELD_LABEL}>Your trip</p>
+          <div className="mt-2 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-[15px] font-semibold leading-5 text-ink">
                 {draft.trip.from} → {draft.trip.to}
@@ -149,7 +154,7 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
           </div>
 
           <p className={`${FIELD_LABEL} mt-4`}>
-            {seatCodes.length} {seatCodes.length === 1 ? "seat" : "seats"}
+            Selected {seatCodes.length === 1 ? "seat" : "seats"} • {seatCodes.length}
           </p>
           <ul aria-label="Booked seats" className="mt-2 flex flex-wrap gap-1.5">
             {seatCodes.map((code) => (
@@ -170,9 +175,7 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
           aria-label="Passenger details"
           className={`${CARD} flex flex-col gap-4 p-4`}
         >
-          <h2 className="text-[14px] font-semibold leading-5 text-ink">
-            Passenger details
-          </h2>
+          <h2 className={SECTION_TITLE}>Passenger details</h2>
 
           {fields.map((f) => {
             const errorId = `${f.key}-error`;
@@ -194,13 +197,9 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
                     aria-describedby={errors[f.key] ? errorId : undefined}
                     className={INPUT}
                   />
-                  <Image
-                    src={f.icon}
-                    alt=""
-                    width={18}
-                    height={18}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
-                  />
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 flex size-[18px] -translate-y-1/2 items-center justify-center text-brand">
+                    <f.Icon className="size-[18px]" />
+                  </span>
                 </div>
                 {errors[f.key] && (
                   <p id={errorId} className="text-[12px] font-medium leading-[17px] text-red-600">
@@ -233,7 +232,7 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
             className="flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-brand px-6 text-[14px] font-semibold text-white shadow-cta transition-colors hover:bg-brand-dark"
           >
             Continue
-            <Image src="/icons/details-arrow.svg" alt="" width={18} height={18} />
+            <ArrowRightIcon className="size-4 shrink-0" />
           </button>
         </div>
       </footer>
