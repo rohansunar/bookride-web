@@ -6,6 +6,8 @@ import { createJsonStore } from "@/src/lib/storage/json-store";
 // booked. No name, phone or email is stored here.
 const savedBookingSchema = z.object({
   id: z.string(),
+  // Optional so bookings saved before references existed still load.
+  reference: z.string().optional(),
   trip: tripSummarySchema,
   seatCodes: z.array(z.string()),
   totalAmount: z.number(),

@@ -8,7 +8,6 @@ const NAV_ITEMS = [
   { label: "Home", icon: "/icons/nav-home.svg", href: "/", implemented: true },
   { label: "Bookings", icon: "/icons/nav-bookings.svg", href: "/bookings", implemented: true },
   { label: "Boarding", icon: "/icons/nav-boarding.svg", href: null, implemented: false },
-  { label: "Profile", icon: "/icons/nav-profile.svg", href: null, implemented: false },
 ] as const;
 
 export default function BottomNav() {

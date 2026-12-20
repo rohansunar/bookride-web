@@ -91,7 +91,7 @@ export default function SeatMap({
   const atCapacity = selected.size >= maxSeats;
 
   return (
-    <div className="flex flex-col items-center px-10">
+    <div className="flex flex-col items-center">
       <div className="relative aspect-[272/365] w-full max-w-[272px] drop-shadow-[0_10px_22px_rgb(15_23_42/0.12)]">
         {CAR_LAYERS.map((layer, i) => (
           <div

@@ -73,6 +73,32 @@ export const createBookingResponseSchema = z.object({
   total_amount: z.number(),
 });
 
+/** Server-computed review of a seat selection, shown before the seats are held. */
+export const bookingSummarySchema = z.object({
+  trip_id: text,
+  travel_date: text,
+  origin: text,
+  destination: text,
+  departs_at: z.string().nullable(),
+  arrives_at: z.string().nullable(),
+  duration_minutes: z.number().nullable(),
+  pickup_point: pointSchema,
+  dropoff_point: pointSchema,
+  operator: z.object({ name: z.string().nullable() }),
+  vehicle: z.object({ name: text, plate_no: text }),
+  seats: z.object({ count: z.number().int().min(1), codes: z.array(text).min(1) }),
+  fare_breakdown: z.object({
+    currency: z.literal("INR"),
+    items: z.array(z.object({ seat_code: text, amount: z.number() })).min(1),
+    total: z.number(),
+  }),
+  customer: z.object({ name: text, phone: text, email: text }),
+});
+
+export const bookingSummaryResponseSchema = z.object({ summary: bookingSummarySchema });
+
+export type BookingSummary = z.infer<typeof bookingSummarySchema>;
+
 export const upiTransactionIdSchema = z
   .string()
   .trim()
@@ -80,9 +106,25 @@ export const upiTransactionIdSchema = z
 
 export const paymentResponseSchema = z.object({
   booking_id: text,
+  // Optional, and numeric in backends that predate the alphanumeric reference: a payment must never fail on it.
+  booking_number: z.union([text, z.number().transform(String)]).nullish(),
   booking_status: text,
   payment_status: text,
 });
+
+/** UPI payment request for a held booking. `qr_svg` is an SVG document rendered as an image. */
+export const upiPaymentResponseSchema = z.object({
+  booking_id: text,
+  amount: text,
+  currency: z.literal("INR"),
+  payee_name: text,
+  upi_id: text,
+  upi_uri: text,
+  qr_svg: text,
+  expires_at: text,
+});
+
+export type UpiPayment = z.infer<typeof upiPaymentResponseSchema>;
 
 export const tripSummarySchema = z.object({
   tripId: text,

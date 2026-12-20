@@ -1,17 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import BottomNav from "@/src/components/layout/BottomNav";
+import BackButton from "@/src/components/ui/BackButton";
 import NoticeState from "@/src/components/ui/NoticeState";
+import {
+  formatInr,
+  formatTravelDate,
+  formatTripTime,
+} from "@/src/lib/utils/format";
 import { draftStore } from "../draft-store";
-import { customerSchema, type BookingDraft, type Customer } from "../schema";
+import {
+  customerSchema,
+  seatTotal,
+  type BookingDraft,
+  type Customer,
+} from "../schema";
+
+const CARD = "rounded-2xl border border-line/80 bg-white shadow-card";
 
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
-const INPUT_BOX =
-  "min-h-12 rounded-3xl border border-line/80 bg-field/70 pl-11 pr-4 py-3";
+
+const INPUT =
+  "h-12 w-full rounded-xl border border-line bg-white pl-11 pr-4 text-[14px] text-ink outline-none placeholder:text-muted focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 aria-[invalid=true]:border-red-600";
 
 type Fields = Record<keyof Customer, string>;
 
@@ -46,14 +59,11 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
   const router = useRouter();
   const [values, setValues] = useState<Fields>(draft.customer ?? EMPTY);
   const [errors, setErrors] = useState<Partial<Fields>>({});
-  const { name, phone, email } = values;
   const setter = (key: keyof Fields) => (value: string) =>
     setValues((current) => ({ ...current, [key]: value }));
-  const setName = setter("name");
-  const setPhone = setter("phone");
-  const setEmail = setter("email");
 
-  const handleSubmit = () => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     const parsed = customerSchema.safeParse(values);
     if (!parsed.success) {
       const next: Partial<Fields> = {};
@@ -67,43 +77,39 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
     router.push("/book/summary");
   };
 
+  const seatHref = `/book/seat?${new URLSearchParams({ trip_id: draft.trip.tripId })}`;
+  const seatCodes = draft.seats.map((seat) => seat.code);
+  const total = seatTotal(draft);
+
   const fields: {
-    key: "name" | "phone" | "email";
+    key: keyof Fields;
     label: string;
     placeholder: string;
     icon: string;
-    value: string;
-    set: (v: string) => void;
     inputMode: "text" | "tel" | "email";
     autoComplete: string;
   }[] = [
     {
       key: "name",
-      label: "User Name",
+      label: "Full name",
       placeholder: "Enter your full name",
       icon: "/icons/details-user.svg",
-      value: name,
-      set: setName,
       inputMode: "text",
       autoComplete: "name",
     },
     {
       key: "phone",
-      label: "Phone Number",
+      label: "Phone number",
       placeholder: "e.g. +91 98450 12345",
       icon: "/icons/details-phone.svg",
-      value: phone,
-      set: setPhone,
       inputMode: "tel",
       autoComplete: "tel",
     },
     {
       key: "email",
-      label: "Email ID",
+      label: "Email",
       placeholder: "e.g. name@example.com",
       icon: "/icons/details-email.svg",
-      value: email,
-      set: setEmail,
       inputMode: "email",
       autoComplete: "email",
     },
@@ -111,16 +117,66 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
-      <div className="mx-auto flex w-full max-w-[448px] flex-1 flex-col pb-24">
-        <header className="px-4 pb-4 pt-6">
-          <h1 className="text-[24px] font-bold leading-[30px] tracking-[-0.6px] text-ink">
-            Add your details
-          </h1>
-        </header>
+      <header className="sticky top-0 z-10 border-b border-line/80 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4 py-3.5">
+          <BackButton href={seatHref} label="Back to seat selection" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[17px] font-semibold leading-6 text-ink">
+              Add your details
+            </h1>
+            <p className="truncate text-[12px] leading-[17px] text-muted">
+              {draft.trip.vehicleName || draft.trip.plateNo}
+            </p>
+          </div>
+        </div>
+      </header>
 
-        <main className="flex flex-1 flex-col gap-4 px-4">
-          <div className="flex flex-col gap-4 rounded-2xl border border-line/80 bg-white p-[21px] shadow-card">
-            {fields.map((f) => (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-6 pt-4">
+        <section aria-label="Trip summary" className={`${CARD} p-4`}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-semibold leading-5 text-ink">
+                {draft.trip.from} → {draft.trip.to}
+              </p>
+              <p className="mt-1 text-[12px] leading-[17px] text-muted">
+                {formatTravelDate(draft.trip.travelDate)} •{" "}
+                {formatTripTime(draft.trip.departsAt)}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-md bg-field px-2 py-1 text-[11px] font-semibold tracking-[0.3px] text-muted">
+              {draft.trip.plateNo}
+            </span>
+          </div>
+
+          <p className={`${FIELD_LABEL} mt-4`}>
+            {seatCodes.length} {seatCodes.length === 1 ? "seat" : "seats"}
+          </p>
+          <ul aria-label="Booked seats" className="mt-2 flex flex-wrap gap-1.5">
+            {seatCodes.map((code) => (
+              <li
+                key={code}
+                className="rounded-lg border border-brand/30 bg-brand-soft px-2 py-1 text-[11px] font-semibold leading-3 text-ink"
+              >
+                {code}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <form
+          id="details-form"
+          noValidate
+          onSubmit={handleSubmit}
+          aria-label="Passenger details"
+          className={`${CARD} flex flex-col gap-4 p-4`}
+        >
+          <h2 className="text-[14px] font-semibold leading-5 text-ink">
+            Passenger details
+          </h2>
+
+          {fields.map((f) => {
+            const errorId = `${f.key}-error`;
+            return (
               <div key={f.key} className="flex flex-col gap-1.5">
                 <label htmlFor={`field-${f.key}`} className={FIELD_LABEL}>
                   {f.label}
@@ -131,44 +187,56 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
                     type="text"
                     inputMode={f.inputMode}
                     autoComplete={f.autoComplete}
-                    value={f.value}
-                    onChange={(e) => f.set(e.target.value)}
+                    value={values[f.key]}
+                    onChange={(e) => setter(f.key)(e.target.value)}
                     placeholder={f.placeholder}
-                    className={`${INPUT_BOX} w-full bg-transparent text-[14px] font-normal leading-normal text-ink outline-none placeholder:text-muted`}
+                    aria-invalid={Boolean(errors[f.key])}
+                    aria-describedby={errors[f.key] ? errorId : undefined}
+                    className={INPUT}
                   />
                   <Image
                     src={f.icon}
                     alt=""
-                    width={20}
-                    height={20}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2"
+                    width={18}
+                    height={18}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
                   />
                 </div>
                 {errors[f.key] && (
-                  <p className="text-[12px] font-medium leading-[17px] text-red-600">
+                  <p id={errorId} className="text-[12px] font-medium leading-[17px] text-red-600">
                     {errors[f.key]}
                   </p>
                 )}
               </div>
-            ))}
+            );
+          })}
+        </form>
 
-            <button
-              type="button"
-              onClick={handleSubmit}
-              className="mt-2 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-3xl bg-brand px-6 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta"
-            >
-              Continue to Booking
-              <Image src="/icons/details-arrow.svg" alt="" width={20} height={20} />
-            </button>
+        <p className="text-center text-[12px] leading-[17px] text-muted">
+          Your details are sent to the operator when you confirm the booking.
+        </p>
+      </main>
+
+      <footer className="sticky bottom-0 border-t border-line/80 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-md items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <p className={FIELD_LABEL}>
+              Total • {seatCodes.length} {seatCodes.length === 1 ? "seat" : "seats"}
+            </p>
+            <p className="truncate text-[18px] font-bold leading-6 text-ink">
+              {formatInr(total)}
+            </p>
           </div>
-
-          <p className="text-center text-[11px] font-normal leading-[14px] text-muted">
-            Your details are sent to the operator when you confirm the booking.
-          </p>
-        </main>
-      </div>
-
-      <BottomNav />
+          <button
+            type="submit"
+            form="details-form"
+            className="flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-brand px-6 text-[14px] font-semibold text-white shadow-cta transition-colors hover:bg-brand-dark"
+          >
+            Continue
+            <Image src="/icons/details-arrow.svg" alt="" width={18} height={18} />
+          </button>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBooking, getVehicleSeats } from "./api";
+import { createBooking, getBookingSummary, getVehicleSeats } from "./api";
 import { toCreateBookingRequest, type BookingDraft } from "./schema";
 
 const draft: BookingDraft = {
@@ -65,5 +65,73 @@ describe("booking API", () => {
         travel_date: "2026-12-20",
       })
     ).rejects.toThrow(/unexpected response/i);
+  });
+});
+
+describe("booking summary API", () => {
+  const summary = {
+    trip_id: "trip",
+    travel_date: "2026-12-20",
+    origin: "Darjeeling",
+    destination: "Siliguri",
+    departs_at: "2026-12-20T00:30:00.000Z",
+    arrives_at: "2026-12-20T05:00:00.000Z",
+    duration_minutes: 270,
+    pickup_point: { id: "p1", name: "Chowk Bazaar" },
+    dropoff_point: { id: "p2", name: "NJP" },
+    operator: { name: "Op" },
+    vehicle: { name: "Van", plate_no: "WB-1" },
+    seats: { count: 2, codes: ["1A", "2A"] },
+    fare_breakdown: {
+      currency: "INR",
+      items: [
+        { seat_code: "1A", amount: 1600 },
+        { seat_code: "2A", amount: 1750 },
+      ],
+      total: 3350,
+    },
+    customer: { name: "Asha", phone: "9845012345", email: "a@example.com" },
+  };
+
+  it("posts the booking request to booking-summary and returns the summary", async () => {
+    const fetchMock = respond({ summary });
+    const request = toCreateBookingRequest(draft, draft.customer!);
+    await expect(getBookingSummary(request)).resolves.toEqual(summary);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/booking-summary$/);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual(request);
+  });
+
+  it("allows a missing operator name and stop times", async () => {
+    respond({
+      summary: {
+        ...summary,
+        operator: { name: null },
+        departs_at: null,
+        arrives_at: null,
+        duration_minutes: null,
+      },
+    });
+    const result = await getBookingSummary(toCreateBookingRequest(draft, draft.customer!));
+    expect(result.operator.name).toBeNull();
+  });
+
+  it("rejects a summary without a fare breakdown", async () => {
+    respond({ summary: { ...summary, fare_breakdown: undefined } });
+    await expect(
+      getBookingSummary(toCreateBookingRequest(draft, draft.customer!))
+    ).rejects.toThrow(/unexpected response/i);
+  });
+
+  it("surfaces the backend's reason when a seat is no longer available", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: "One or more selected seats are already booked." }), {
+        status: 409,
+      })
+    );
+    await expect(
+      getBookingSummary(toCreateBookingRequest(draft, draft.customer!))
+    ).rejects.toThrow("One or more selected seats are already booked.");
   });
 });

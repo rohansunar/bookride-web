@@ -5,7 +5,7 @@ import { isRealCalendarDate, todayLocal, addDaysLocal } from "@/src/lib/utils/da
 import { MAX_PASSENGERS } from "./schema";
 // Falls back to 365 if the env var is missing or not a finite number.
 const configuredAdvanceDays = Number(
-  process.env.NEXT_PUBLIC_WAYO_MAX_ADVANCE_BOOKING_DAYS ?? "365"
+  process.env.NEXT_PUBLIC_MAX_ADVANCE_BOOKING_DAYS ?? "15"
 );
 export const MAX_ADVANCE_DAYS = Number.isFinite(configuredAdvanceDays)
   ? configuredAdvanceDays

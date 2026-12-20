@@ -3,7 +3,7 @@ import { isRealCalendarDate } from "@/src/lib/utils/date";
 
 // Temporary frontend passenger policy — pending backend confirmation.
 // Maps to the API's `minSeats` availability filter, NOT a booking count.
-export const MAX_PASSENGERS = 8;
+export const MAX_PASSENGERS = 10;
 
 export const searchRequestSchema = z
   .object({
@@ -25,6 +25,8 @@ const routeSchema = z.object({
   vehicle_id: text,
   vehicle_name: text,
   plate_no: text,
+  // Complete image URL from the backend (default image applied).
+  vehicle_image_url: z.string().url(),
   trip_origin: text,
   trip_destination: text,
   trip_departs_at: text,
@@ -34,6 +36,8 @@ const routeSchema = z.object({
   to_stop_order: z.number(),
   travel_time_minutes: z.number(),
   available_seat_count: z.number(),
+  min_fare: z.number().nullish(),
+  max_fare: z.number().nullish(),
 });
 
 export const searchResponseSchema = z.object({ routes: z.array(routeSchema) });

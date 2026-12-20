@@ -54,9 +54,9 @@ Customer flow (no sign-in):
 | Search and results | `/` | `POST search-available-routes` |
 | Seats, pickup and drop-off | `/book/seat?trip_id=` | `GET get-vehicle-seats` |
 | Passenger details | `/book/details` | none |
-| Review | `/book/summary` | `POST create-booking` (holds seats 10 minutes) |
+| Review | `/book/summary` | `POST booking-summary` (read-only review), then `POST create-booking` on Confirm (holds seats 10 minutes) |
 | Payment and confirmation | `/book/payment-confirmation` | `POST submit-booking-payment` |
-| My bookings, boarding pass | `/bookings`, `/bookings/track` | none (stored on this device) |
+| My bookings | `/bookings` | none (stored on this device) |
 
 `/book/private` is a Coming Soon screen.
 
@@ -65,6 +65,8 @@ Operator: `/operator/login`, `/operator/auth/callback`, `/operator/dashboard`, `
 ### Contracts
 
 `create-booking` takes `trip_id`, `pickup_stop_id`, `dropoff_stop_id`, `pickup_point_id`, `dropoff_point_id`, `travel_date`, `seat_codes`, `customer_name`, `customer_phone`, `customer_email` and returns `booking_id`, `status`, `payment_status`, `total_amount`. This follows the backend function source; the backend's `APIs.md` currently shows the payment body for it.
+
+`booking-summary` takes the same body as `create-booking` and returns `summary` with `origin`, `destination`, `departs_at`, `arrives_at`, `duration_minutes`, `pickup_point`, `dropoff_point`, `operator`, `vehicle`, `seats`, `fare_breakdown` (`items`, `total`) and `customer`. It is public and holds nothing; the summary page shows its fares and total instead of computing them.
 
 ## 5. Planned Frontend Architecture
 

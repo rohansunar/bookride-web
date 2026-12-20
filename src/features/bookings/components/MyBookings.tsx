@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import BottomNav from "@/src/components/layout/BottomNav";
 import {
@@ -114,15 +113,6 @@ export default function MyBookings() {
               <p className="text-[13px] font-normal leading-5 text-muted">
                 Seats {b.seatCodes.join(", ")} • {formatInr(b.totalAmount)}
               </p>
-
-              <div className="flex gap-2 border-t border-line/70 pt-3">
-                <Link
-                  href={`/bookings/track?${new URLSearchParams({ booking: b.id })}`}
-                  className="flex min-h-10 flex-1 items-center justify-center rounded-xl bg-brand px-4 text-[13px] font-semibold leading-5 text-white"
-                >
-                  View ticket
-                </Link>
-              </div>
             </article>
           ))
         )}
