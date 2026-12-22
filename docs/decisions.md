@@ -161,3 +161,31 @@ Needs confirmation: a public locations endpoint; a customer bookings endpoint. (
 - `/find-booking` now calls this endpoint through `features/bookings/api.ts` with TanStack Query instead of searching localStorage. It distinguishes loading, not-found (404), error with retry, and success states.
 - Follow-up: `find-booking` now also returns the operator's `payment.upi_id` and `payment.payee_name` (no customer PII). `/find-booking` shows a compact single-screen result with booking reference, trip details, and Payment information (UPI ID with copy action, payee name, status, and amount paid); the search form is replaced by a "Search another booking" action after a successful lookup.
 - Follow-up: `find-booking` payment details now return the booking's `upi_transaction_id` as `payment.transaction_id` instead of the operator UPI ID. The result view shows Transaction ID (with copy) and amount; the "Search another booking" action is replaced by a collapsible "Search booking" toggle that expands the search form on demand.
+
+## 2026-12-20 — Mobile-friendly operator sign-in
+- Reworked `/operator/login` for mobile: compact brand header, focused sign-in card, safe-area padding, touch-sized actions, and the desktop split hero is hidden below `lg`.
+- Extracted reusable `WayoLogo` (also used by `OperatorShell`), `GoogleMark`, `AuthAlert`, and browser OAuth helpers (`features/auth/oauth.ts`) to reduce duplication in the auth flow.
+- Refactor: split the login UI into reusable `AuthLayout` and `GoogleSignInButton`, moved OAuth state into `useOperatorGoogleSignIn`, and kept `OperatorLogin` presentational. Added `overflow-x-hidden` and tighter safe-area spacing for small mobile viewports.
+
+## 2026-12-20 — Mobile-friendly operator dashboard and operator UI separation
+- Reworked `/operator/dashboard` for small screens: compact two-column metric cards, reduced card padding/typography on mobile, stacked header actions, touch-sized buttons/inputs, and mobile-friendly quick-link rows.
+- Consolidated the mobile operator shell into one sticky top area (logo, account action, horizontal navigation) with safe-area padding and `aria-current` navigation state.
+- Extracted `PageHeader`, `ErrorCard`, and `RetryButton` into `features/operator/components/ui/` and split dashboard widgets into `features/operator/components/dashboard/` for reuse and maintainability.
+
+## 2026-12-20 — Operator profile and account status
+- Added `/operator/profile` (nav item "Profile") using existing `GET/POST operator-profile` Edge Function. Editable fields are Name, Phone, and UPI ID with client validation; email is read-only from the signed-in Google account.
+- Dashboard now loads the operator profile with non-blocking error handling, shows current operator status (pending/approved/suspended), and displays an incomplete-profile prompt linking to `/operator/profile` when Name, Phone, or UPI ID is missing.
+- Added reusable operator profile helpers (`profile.ts`) and `OperatorStatusBadge`/`DashboardAccountCard` components.
+
+## 2026-12-20 — Profiles/customers tables removed; Customer role seeded
+- Dropped `public.profiles` and `public.customers` from the Supabase schema via `20261220120000_remove_profiles_customers.sql` (and schema files). User FKs now reference `auth.users(id)`; active member/profile reads use shared auth helpers (`user_display_name`, `user_phone`).
+- Operator profile display name and phone are saved in `auth.users` metadata (`display_name`, `phone`); UPI ID remains in `operators.upi_id`. `/operator/profile` continues to update these through `operator-profile`, and email stays read-only from the auth account.
+- Booking customer details are stored directly on `bookings` (`customer_name`, `customer_phone`, `customer_email`); guest and logged-in booking RPCs and backend services return the same customer shape without the `customers` table.
+- Added seeded `Customer` role and `customer` role scope in `seeds/02_roles.sql` / schema.
+
+## 2026-12-21 — Payment hold progress bar
+- Replaced the UPI panel's "Seats held m:ss" badge with a decreasing hold-time progress bar (`PaymentHoldProgress`) using a shared `useHoldCountdown` hook. One sentence combines both hold status and remaining time, with warning/expired colors as time runs low.
+
+## 2026-12-21 — Compact payment confirmation and expiry CTA
+- Removed the top Total payable card on `/book/payment-confirmation`; total payable amount (with seats and operator) now appears below the QR code in the UPI panel. Compacted QR/paddings to keep payment info on one screen.
+- Expired holds now show a highlighted "Start a new booking" button in the hold-progress panel and in the expired-booking notice; `NoticeState` links are styled as visible buttons.

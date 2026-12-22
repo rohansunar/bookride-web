@@ -7,7 +7,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { tripsApi } from "@/src/features/operator/api";
 import { fetchOperatorTrips, fetchOperatorVehicles, operatorQueryKeys, useOperatorMutation } from "@/src/features/operator/queries";
 import type { OperatorTrip, OperatorVehicle } from "@/src/features/operator/types";
-import { ErrorCard, PageHeader, RetryButton } from "@/src/features/operator/components/OperatorShell";
+import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
+import PageHeader from "@/src/features/operator/components/ui/PageHeader";
+import RetryButton from "@/src/features/operator/components/ui/RetryButton";
 
 type TripForm = {
   id: string;

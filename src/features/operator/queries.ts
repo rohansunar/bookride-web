@@ -1,15 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
-import { catalogApi, faresApi, stopsApi, tripsApi, vehicleBookingsApi, vehiclesApi } from "./api";
+import { catalogApi, faresApi, profileApi, stopsApi, tripsApi, vehicleBookingsApi, vehiclesApi } from "./api";
 import type {
   OperatorBooking,
   OperatorBookingListItem,
+  OperatorProfile,
   OperatorVehicle,
 } from "./types";
 
 export const operatorQueryKeys = {
   all: ["operator"] as const,
   dashboard: ["operator", "dashboard"] as const,
+  profile: ["operator", "profile"] as const,
   vehicles: ["operator", "vehicles"] as const,
   layouts: ["operator", "vehicle-layouts"] as const,
   trips: ["operator", "trips"] as const,
@@ -17,13 +19,38 @@ export const operatorQueryKeys = {
   trip: (tripId: string) => ["operator", "trip", tripId] as const,
 };
 
-export async function getOperatorAccessToken(signal?: AbortSignal) {
+export type OperatorProfileWithEmail = OperatorProfile & { email: string | null };
+
+async function getOperatorSession(signal?: AbortSignal) {
   if (signal?.aborted) throw signal.reason;
   const { data, error } = await getSupabaseBrowserClient().auth.getSession();
   if (error) throw error;
-  const token = data.session?.access_token;
-  if (!token) throw new Error("Your session has ended. Sign in again to continue.");
-  return token;
+  if (!data.session?.access_token) {
+    throw new Error("Your session has ended. Sign in again to continue.");
+  }
+  return data.session;
+}
+
+export async function getOperatorAccessToken(signal?: AbortSignal) {
+  return (await getOperatorSession(signal)).access_token;
+}
+
+async function loadOperatorProfile(
+  token: string,
+  email: string | null,
+  signal?: AbortSignal
+): Promise<OperatorProfileWithEmail> {
+  const { operator } = await profileApi.get({ token, signal });
+  return { ...operator, email };
+}
+
+export async function fetchOperatorProfile(signal?: AbortSignal) {
+  const session = await getOperatorSession(signal);
+  return loadOperatorProfile(
+    session.access_token,
+    session.user.email ?? null,
+    signal
+  );
 }
 
 /** Runs an operator write, then refreshes every cached operator read. */
@@ -51,8 +78,28 @@ export async function fetchOperatorVehicles(signal?: AbortSignal) {
 }
 
 export async function fetchOperatorDashboard(signal?: AbortSignal) {
-  const token = await getOperatorAccessToken(signal);
-  const vehicles = await listVehicles(token, signal);
+  const session = await getOperatorSession(signal);
+  const token = session.access_token;
+  const profilePromise = loadOperatorProfile(
+    token,
+    session.user.email ?? null,
+    signal
+  )
+    .then((profile) => ({ profile, profileError: null }))
+    .catch((error) => {
+      if (signal?.aborted) throw error;
+      return {
+        profile: null,
+        profileError:
+          error instanceof Error
+            ? error.message
+            : "Operator profile is unavailable.",
+      };
+    });
+  const [vehicles, profileData] = await Promise.all([
+    listVehicles(token, signal),
+    profilePromise,
+  ]);
   const today = dateInIndia();
   let bookings: OperatorBooking[] = [];
   let bookingError: string | null = null;
@@ -66,6 +113,8 @@ export async function fetchOperatorDashboard(signal?: AbortSignal) {
 
   return {
     vehicles,
+    profile: profileData.profile,
+    profileError: profileData.profileError,
     futureBookings: bookingError
       ? null
       : bookings.filter((booking) => booking.service_date >= today).length,

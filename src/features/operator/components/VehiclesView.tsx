@@ -6,7 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { vehiclesApi } from "@/src/features/operator/api";
 import { fetchOperatorVehicles, fetchVehicleLayouts, operatorQueryKeys, useOperatorMutation } from "@/src/features/operator/queries";
 import type { OperatorVehicle, VehicleFields } from "@/src/features/operator/types";
-import { ErrorCard, PageHeader, RetryButton } from "@/src/features/operator/components/OperatorShell";
+import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
+import PageHeader from "@/src/features/operator/components/ui/PageHeader";
+import RetryButton from "@/src/features/operator/components/ui/RetryButton";
 
 export default function VehiclesView() {
   const vehiclesQuery = useQuery({ queryKey: operatorQueryKeys.vehicles, queryFn: ({ signal }) => fetchOperatorVehicles(signal) });

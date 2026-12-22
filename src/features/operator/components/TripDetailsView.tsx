@@ -8,7 +8,9 @@ import { faresApi, stopsApi } from "@/src/features/operator/api";
 import { fetchOperatorTripDetails, operatorQueryKeys, useOperatorMutation } from "@/src/features/operator/queries";
 import type { FareKey, OperatorStop, StopFields, TripFareRoute } from "@/src/features/operator/types";
 import { formatTripTime } from "@/src/lib/utils/format";
-import { ErrorCard, PageHeader, RetryButton } from "@/src/features/operator/components/OperatorShell";
+import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
+import PageHeader from "@/src/features/operator/components/ui/PageHeader";
+import RetryButton from "@/src/features/operator/components/ui/RetryButton";
 
 type StopFormState = { id: string; location_id: string; arrives: string; departs: string };
 

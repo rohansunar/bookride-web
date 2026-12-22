@@ -7,7 +7,7 @@ import type {
   OperatorBookingListItem,
   ReviewBookingPaymentInput,
 } from "@/src/features/operator/types";
-import { ErrorCard } from "./OperatorShell";
+import ErrorCard from "./ui/ErrorCard";
 
 const PAGE_SIZE = 10;
 type PaymentFilter = "all" | BookingPaymentStatus;
@@ -39,7 +39,7 @@ export default function OperatorBookingsList({
 
   return (
     <section aria-label={title} className="rounded-2xl border border-line bg-white p-4 shadow-route sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
           <h2 className="text-lg font-bold text-ink">{title}</h2>
           <p className="mt-1 text-sm text-muted">
@@ -148,7 +148,7 @@ function BookingCard({
 
   return (
     <article className="rounded-2xl border border-line bg-white p-4 sm:p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-ink">Booking #{booking.booking_number}</h3>
@@ -179,12 +179,12 @@ function BookingCard({
           )}
         </div>
         {needsReview && (
-          <div className="flex shrink-0 flex-wrap gap-2 lg:pt-1">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap lg:pt-1">
             <button
               type="button"
               disabled={disabled}
               onClick={() => onReview("confirm")}
-              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-wait disabled:opacity-60"
             >
               Confirm payment
             </button>
@@ -192,7 +192,7 @@ function BookingCard({
               type="button"
               disabled={disabled}
               onClick={() => onReview("reject")}
-              className="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
+              className="min-h-11 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-wait disabled:opacity-60"
             >
               Reject payment
             </button>
@@ -232,5 +232,5 @@ function formatAmount(value: number | string) {
   }).format(Number(value));
 }
 
-const filterClass = "mt-1.5 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
-const paginationButtonClass = "rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40";
+const filterClass = "mt-1.5 h-11 w-full rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
+const paginationButtonClass = "min-h-11 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-40";

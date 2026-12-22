@@ -100,3 +100,20 @@ export type FareKey = {
   to_stop_order: number;
   seat_code: string;
 };
+
+export type OperatorStatus = "pending" | "approved" | "suspended";
+
+export type OperatorProfile = {
+  id: string;
+  display_name: string | null;
+  phone: string | null;
+  upi_id: string | null;
+  status: OperatorStatus;
+  created_at: string;
+};
+
+export type OperatorProfileInput = {
+  display_name: string;
+  phone: string | null;
+  upi_id: string | null;
+};

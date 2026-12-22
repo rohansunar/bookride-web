@@ -3,6 +3,8 @@ import { REST_BASE_URL } from "@/src/lib/api/config";
 import type { Location } from "@/src/features/locations/api";
 import type {
   OperatorBooking,
+  OperatorProfile,
+  OperatorProfileInput,
   OperatorStop,
   OperatorTrip,
   OperatorVehicle,
@@ -79,6 +81,17 @@ export const vehicleBookingsApi = {
       method: "PATCH",
       query: { vehicle_id: vehicleId, booking_id: bookingId },
       body: { payment_decision: decision },
+    }),
+};
+
+export const profileApi = {
+  get: (auth: Auth) =>
+    request<{ operator: OperatorProfile }>("operator-profile", auth),
+  update: (token: string, body: OperatorProfileInput) =>
+    request<{ operator: OperatorProfile }>("operator-profile", {
+      token,
+      method: "POST",
+      body,
     }),
 };
 

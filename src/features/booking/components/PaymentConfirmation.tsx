@@ -44,9 +44,9 @@ export default function PaymentConfirmation() {
   if (!draft.booking) {
     return (
       <NoticeState
-        message="Your seats are not held right now. Review your trip to hold them again."
-        actionHref="/book/summary"
-        actionLabel="Back to summary"
+        message="Your seat hold has expired. Start a new booking to select seats again."
+        actionHref="/"
+        actionLabel="Start a new booking"
       />
     );
   }
@@ -70,7 +70,7 @@ function Shell({ subtitle, children }: { subtitle: string; children: React.React
           </p>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-[448px] flex-1 flex-col gap-4 px-4 pb-6 pt-4">
+      <main className="mx-auto flex w-full max-w-[448px] flex-1 flex-col gap-3 px-4 pb-4 pt-3">
         {children}
       </main>
     </div>
@@ -116,19 +116,6 @@ function PaymentForm({ draft }: { draft: HeldDraft }) {
 
   return (
     <Shell subtitle="Shared Cab • Payment pending">
-      <section className="flex flex-col gap-1 rounded-2xl bg-brand px-5 py-4 text-white shadow-cta">
-        <p className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-white/80">
-          Total payable
-        </p>
-        <p className="text-[28px] font-bold leading-9 tracking-[-0.2px]">
-          {formatInr(draft.booking.totalAmount)}
-        </p>
-        <p className="text-[13px] leading-5 text-white/85">
-          {draft.seats.length} {draft.seats.length === 1 ? "seat" : "seats"} • Paid to{" "}
-          {draft.trip.operatorName}
-        </p>
-      </section>
-
       {upi.isPending && (
         <div aria-busy="true" aria-label="Preparing payment" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[19px] shadow-card animate-pulse">
           <div className="mx-auto size-52 rounded-2xl bg-field" />
@@ -147,13 +134,19 @@ function PaymentForm({ draft }: { draft: HeldDraft }) {
         </div>
       )}
 
-      {upi.data && <UpiPaymentPanel payment={upi.data} />}
+      {upi.data && (
+        <UpiPaymentPanel
+          payment={upi.data}
+          seatCount={draft.seats.length}
+          operatorName={draft.trip.operatorName}
+        />
+      )}
 
       <form
         method="post"
         noValidate
         onSubmit={submit}
-        className="flex flex-col gap-3 rounded-2xl border-2 border-brand/40 bg-white p-[19px] shadow-card ring-4 ring-brand/5"
+        className="flex flex-col gap-2.5 rounded-2xl border-2 border-brand/40 bg-white p-4 shadow-card ring-4 ring-brand/5"
       >
         <div className="flex items-center gap-2">
           <span

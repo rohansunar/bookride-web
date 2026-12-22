@@ -2,11 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import OperatorBookingsList from "@/src/features/operator/components/OperatorBookingsList";
-import {
-  ErrorCard,
-  PageHeader,
-  RetryButton,
-} from "@/src/features/operator/components/OperatorShell";
+import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
+import PageHeader from "@/src/features/operator/components/ui/PageHeader";
+import RetryButton from "@/src/features/operator/components/ui/RetryButton";
 import {
   fetchOperatorBookings,
   operatorQueryKeys,
