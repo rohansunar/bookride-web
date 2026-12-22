@@ -1,4 +1,4 @@
-export type UpiAppId = "gpay" | "phonepe" | "paytm" | "other";
+export type UpiAppId = "gpay" | "phonepe" | "paytm" | "bhim";
 
 export type UpiAppLink = { id: UpiAppId; label: string; href: string };
 
@@ -14,6 +14,7 @@ export function upiAppLinks(upiUri: string): UpiAppLink[] {
     { id: "gpay", label: "Google Pay", href: `tez://upi/pay${query}` },
     { id: "phonepe", label: "PhonePe", href: `phonepe://pay${query}` },
     { id: "paytm", label: "Paytm", href: `paytmmp://pay${query}` },
-    { id: "other", label: "Other UPI", href: upiUri },
+    // BHIM has no app-specific scheme of its own; the standard UPI intent opens it.
+    { id: "bhim", label: "BHIM", href: `upi://pay${query}` },
   ];
 }

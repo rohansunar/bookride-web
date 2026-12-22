@@ -128,7 +128,10 @@ function PaymentForm({ draft }: { draft: HeldDraft }) {
           <p role="alert" className="text-[14px] font-medium leading-5 text-red-600">
             {upi.error.message}
           </p>
-          <Link href="/" className="text-[13px] font-semibold text-brand">
+          <Link
+            href="/"
+            className="flex min-h-[52px] w-full items-center justify-center rounded-3xl bg-brand px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
             Start a new booking
           </Link>
         </div>

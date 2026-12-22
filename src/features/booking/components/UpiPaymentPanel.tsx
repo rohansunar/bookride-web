@@ -12,18 +12,12 @@ const CARD = "flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sh
 const SECTION = "text-[16px] font-semibold leading-[22px] text-ink";
 const SMALL = "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-muted";
 
-const APP_TILE: Record<UpiAppId, string> = {
-  gpay: "bg-white text-[#1a73e8] ring-1 ring-line",
-  phonepe: "bg-[#5f259f] text-white",
-  paytm: "bg-[#00b9f1] text-white",
-  other: "bg-brand-soft text-brand",
-};
-
-const APP_MARK: Record<UpiAppId, string> = {
-  gpay: "G",
-  phonepe: "pe",
-  paytm: "P",
-  other: "₹",
+// Brand logos from public/images. Each is drawn at a fixed height inside a white tile.
+const APP_LOGO: Record<UpiAppId, { src: string; width: number; height: number }> = {
+  gpay: { src: "/images/gpay.svg", width: 58, height: 40 },
+  phonepe: { src: "/images/phonepe-icon.svg", width: 512, height: 512 },
+  paytm: { src: "/images/paytm-icon.svg", width: 123, height: 39 },
+  bhim: { src: "/images/bhim-upi-icon.svg", width: 123, height: 60 },
 };
 
 /** QR code and UPI app shortcuts for a held booking. Everything comes from the backend. */
@@ -115,11 +109,15 @@ export default function UpiPaymentPanel({
               href={app.href}
               className="flex flex-col items-center gap-1 rounded-xl px-1 py-1.5 transition-colors hover:bg-field focus-visible:outline-2 focus-visible:outline-brand"
             >
-              <span
-                aria-hidden
-                className={`grid size-10 place-items-center rounded-xl text-[14px] font-bold shadow-card ${APP_TILE[app.id]}`}
-              >
-                {APP_MARK[app.id]}
+              <span className="flex h-8 items-center justify-center rounded-lg bg-white px-2 shadow-card ring-1 ring-line">
+                <Image
+                  src={APP_LOGO[app.id].src}
+                  alt=""
+                  width={APP_LOGO[app.id].width}
+                  height={APP_LOGO[app.id].height}
+                  unoptimized
+                  className="h-5 w-auto"
+                />
               </span>
               <span className="text-center text-[12px] font-medium leading-4 text-ink">
                 {app.label}
