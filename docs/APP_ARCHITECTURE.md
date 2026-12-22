@@ -43,7 +43,7 @@ src/
     └── utils/    date and formatting helpers
 ```
 
-Rules: a feature owns its `api.ts`, `schema.ts` and `components/`. All backend calls go through `lib/api/client.ts`. The Supabase SDK is used for authentication only. Tests sit beside the code they cover.
+Rules: a feature owns its `api.ts`, `schema.ts` and `components/`. All backend calls go through `lib/api/client.ts`, and every endpoint path and base URL is defined once in `lib/api/endpoints.ts` (`ENDPOINTS`). Add or change an endpoint there only. The Supabase SDK is used for authentication only. Tests sit beside the code they cover.
 
 ## 4. Current Implementation Status
 

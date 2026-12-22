@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiRequest, parseResponse } from "@/src/lib/api/client";
+import { ENDPOINTS } from "@/src/lib/api/endpoints";
 
 // Shape returned by the `get-locations` Edge Function, kept exactly as the backend sends it.
 export const locationSchema = z.object({
@@ -15,6 +16,6 @@ const locationsResponseSchema = z.object({
 });
 
 export async function fetchLocations({ signal }: { signal?: AbortSignal } = {}): Promise<Location[]> {
-  const data = await apiRequest("get-locations", { signal });
+  const data = await apiRequest(ENDPOINTS.getLocations, { signal });
   return parseResponse(locationsResponseSchema, data).locations;
 }

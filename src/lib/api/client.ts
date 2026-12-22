@@ -1,5 +1,6 @@
 import type { z } from "zod";
-import { FUNCTIONS_BASE_URL, PUBLISHABLE_KEY } from "./config";
+import { PUBLISHABLE_KEY } from "./config";
+import type { Endpoint } from "./endpoints";
 
 // A ceiling so a hung backend can't leave the UI loading forever.
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -22,7 +23,6 @@ export interface ApiRequestOptions {
   token?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
-  baseUrl?: string;
 }
 
 // Client errors carry a message meant for the caller; server errors do not.
@@ -33,9 +33,12 @@ function errorMessage(status: number, body: unknown) {
     : "The request could not be completed. Please try again.";
 }
 
-/** The only place the app performs HTTP requests to the backend. */
+/**
+ * The only place the app performs HTTP requests to the backend.
+ * Callers pass an entry from `ENDPOINTS` (lib/api/endpoints.ts), never a raw path.
+ */
 export async function apiRequest(
-  path: string,
+  endpoint: Endpoint,
   {
     method = "GET",
     query,
@@ -43,10 +46,9 @@ export async function apiRequest(
     token,
     signal,
     timeoutMs = DEFAULT_TIMEOUT_MS,
-    baseUrl = FUNCTIONS_BASE_URL,
   }: ApiRequestOptions = {}
 ): Promise<unknown> {
-  const url = new URL(`${baseUrl}/${path}`);
+  const url = new URL(`${endpoint.baseUrl}/${endpoint.path}`);
   Object.entries(query ?? {}).forEach(([key, value]) =>
     url.searchParams.set(key, String(value))
   );
