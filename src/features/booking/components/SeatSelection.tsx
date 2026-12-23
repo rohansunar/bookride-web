@@ -26,12 +26,6 @@ const FIELD_LABEL =
 
 const CARD = "rounded-2xl border border-line/80 bg-white shadow-card";
 
-const LEGEND: readonly (readonly [string, string])[] = [
-  ["Available", "border border-brand bg-white"],
-  ["Selected", "bg-brand"],
-  ["Booked", "bg-[#cbd5e1]"],
-];
-
 export default function SeatSelection() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -277,7 +271,7 @@ export default function SeatSelection() {
             <section aria-label="Seat map" className={`${CARD} flex flex-col gap-5 p-4`}>
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-[14px] font-semibold leading-5 text-ink">
-                  Step 1 · Choose seats
+                  Choose your seats
                 </h2>
                 <p className="text-[12px] leading-[17px] text-muted">
                   {selectionLimit > 0
@@ -285,20 +279,6 @@ export default function SeatSelection() {
                     : "No seats available"}
                 </p>
               </div>
-
-              <ul
-                aria-label="Seat legend"
-                className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
-              >
-                {LEGEND.map(([label, cls]) => (
-                  <li key={label} className="flex items-center gap-1.5">
-                    <span className={`size-3.5 rounded ${cls}`} aria-hidden />
-                    <span className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-muted">
-                      {label}
-                    </span>
-                  </li>
-                ))}
-              </ul>
 
               <SeatMap
                 data={seatsData}
@@ -308,78 +288,28 @@ export default function SeatSelection() {
               />
             </section>
 
-            {selectedSeats.length > 0 && (
-              <section aria-label="Selected seats" className={`${CARD} p-4`}>
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-[14px] font-semibold leading-5 text-ink">
-                    Selected seats
-                  </h2>
-                  <p className="text-[12px] leading-[17px] text-muted">
-                    Tap a seat to remove it
-                  </p>
-                </div>
-                <ul
-                  aria-label="Selected seat list"
-                  className="mt-3 flex flex-wrap gap-1.5"
-                >
-                  {selectedSeats.map((seat) => (
-                    <li key={seat.seat_code}>
-                      <button
-                        type="button"
-                        onClick={() => toggleSeat(seat.seat_code)}
-                        aria-label={`Remove seat ${seat.seat_code}, ${formatInr(seat.total_price ?? 0)}`}
-                        className="flex flex-col items-center rounded-lg border border-brand/30 bg-brand-soft px-2 py-1 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-                      >
-                        <span className="text-[11px] font-semibold leading-3 text-ink">
-                          {seat.seat_code}
-                        </span>
-                        <span className="text-[9px] font-medium leading-3 text-brand-dark">
-                          {formatInr(seat.total_price ?? 0)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-2 flex items-center justify-between border-t border-line pt-3">
-                  <span className="text-[14px] font-semibold text-ink">
-                    Total for {selectedSeats.length}{" "}
-                    {selectedSeats.length === 1 ? "seat" : "seats"}
-                  </span>
-                  <span className="text-[18px] font-bold text-brand">
-                    {formatInr(totalFare)}
-                  </span>
-                </div>
-              </section>
-            )}
-
             {selected.size > 0 && (
               <section
                 ref={stopsRef}
                 aria-label="Stops"
-                className="scroll-mt-24 flex flex-col gap-3 rounded-2xl border-2 border-brand/40 bg-white p-4 shadow-card ring-4 ring-brand/5"
+                className={`${CARD} scroll-mt-24 flex flex-col gap-3 p-4`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-[14px] font-semibold leading-5 text-ink">
-                      Step 2 · Boarding &amp; drop-off
+                      Boarding &amp; drop-off
                     </h2>
                     <p className="mt-0.5 text-[12px] leading-[17px] text-muted">
-                      Next, choose where you&apos;ll board and get off.
+                      Choose where you&apos;ll board and get off.
                     </p>
                   </div>
-                  {canContinue && (
-                    <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold uppercase leading-[13px] tracking-[0.3px] text-brand">
-                      Ready
-                    </span>
-                  )}
                 </div>
                 {!noPoints && missingStops.length > 0 && (
                   <p
                     role="status"
-                    className="rounded-xl bg-brand-soft/70 px-3 py-2.5 text-[12px] font-medium leading-[17px] text-brand-dark"
+                    className="text-[12px] font-medium leading-[17px] text-brand-dark"
                   >
-                    Seats selected. Now choose your {missingStops.join(" and ")} to
-                    continue.
+                    Select your {missingStops.join(" and ")} to continue.
                   </p>
                 )}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -399,11 +329,7 @@ export default function SeatSelection() {
                           onChange={(e) => setter(e.target.value)}
                           aria-label={label}
                           aria-required="true"
-                          className={`min-h-12 w-full appearance-none rounded-xl border bg-white pl-3 pr-9 text-[14px] text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 ${
-                            value
-                              ? "border-line"
-                              : "border-brand/50 ring-2 ring-brand/10"
-                          }`}
+                          className="min-h-12 w-full appearance-none rounded-xl border border-line bg-white pl-3 pr-9 text-[14px] text-ink outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20"
                         >
                           <option value="" disabled>
                             Select {label.toLowerCase()}
@@ -441,10 +367,10 @@ export default function SeatSelection() {
         <footer className="sticky bottom-0 border-t border-line/80 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
           <div className="mx-auto flex w-full max-w-md items-center gap-4">
             <div className="min-w-0 flex-1">
-              <p className={FIELD_LABEL}>
+              <p className={`${FIELD_LABEL} truncate`}>
                 {selected.size === 0
                   ? "Total"
-                  : `Total • ${selected.size} ${selected.size === 1 ? "seat" : "seats"}`}
+                  : `${selected.size === 1 ? "Seat" : "Seats"} ${selectedSeats.map((seat) => seat.seat_code).join(", ")}`}
               </p>
               <p className="truncate text-[18px] font-bold leading-6 text-ink">
                 {formatInr(totalFare)}

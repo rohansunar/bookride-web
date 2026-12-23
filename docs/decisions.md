@@ -189,3 +189,22 @@ Needs confirmation: a public locations endpoint; a customer bookings endpoint. (
 ## 2026-12-21 — Compact payment confirmation and expiry CTA
 - Removed the top Total payable card on `/book/payment-confirmation`; total payable amount (with seats and operator) now appears below the QR code in the UPI panel. Compacted QR/paddings to keep payment info on one screen.
 - Expired holds now show a highlighted "Start a new booking" button in the hold-progress panel and in the expired-booking notice; `NoticeState` links are styled as visible buttons.
+
+## 2026-12-23 — Seat maps replace flat seat rows (feature 1 of seat-layout work)
+- `vehicle_layouts` is keyed by `id`, not `seat_count`, so several layouts can share a capacity. Layouts may belong to an operator (`operator_id`; null = platform catalog). `vehicles.seat_count` was removed; capacity comes from the linked layout.
+- `seat_rows` is replaced by `seat_map`: rows of cells (`seat`, `driver`, `space`). Each seat carries `position` (window | middle | aisle | none) and `facing`. Rows may differ in length, so bench rows and rows of four are representable. Schema: `schemas/tables/12a_seat_maps.sql`; migration: `migrations/20261223100000_seat_maps.sql`.
+- Existing layouts were converted in place with positions set to `none`. Window/middle/aisle must be set per seat by the operator.
+- `seat_count` is still stored as a declared capacity and is not checked against the seat cells. Seeded data disagrees for Tata Savari (10 declared, 10 seats + driver) and Force Traveller (14 declared, 15 seats + driver); left unchanged pending confirmation.
+- The API keeps returning `seat_rows` (driver as "D", gaps dropped) so the current seat screen works; `seat_map` is added to `get-vehicle-seats`. Remove `seat_rows` once the seat map is rendered directly.
+
+## 2026-12-23 — Frontend reads seat maps (vehicle layout update)
+- `src/features/seat-map/schema.ts` is the single zod schema for layout seat maps. The customer seat response (`get-vehicle-seats`) and the operator layout catalog both validate against it.
+- `SeatMap` draws from the cells: a driver cell shows "Driver" (no more `"D"` string check), gap cells keep spacing, and seats are matched to availability by code. The seat grid looks the same as before.
+- Operator layout catalog rows are validated on read. Layouts are read-only for operators; only platform admins edit them.
+- The response still includes the legacy `seat_rows`, which the web app no longer reads. It can be removed from the backend once deployed clients are confirmed to be on this version.
+
+## 2026-12-23 — Seat selection redesign (requested by product owner)
+- Departs from the Figma seat screen (`5:25`) on request: the fixed car artwork is replaced by a vehicle body whose height follows the seat-map rows, with uniform top-view seats rotated by `facing`. Existing colour tokens only.
+- Each seat shows its fare. Window seats (`position: "window"`) have an accent edge; sold and no-fare seats look different. The legend lists only the states present.
+- `seat_layout_image_url`, when set, is shown as an optional "View vehicle drawing" reference. Seats are not overlaid on it: the image carries no seat coordinates.
+- "Step 1/2" labels and the separate selected-seats card were removed; selected codes and the single total are in the sticky footer.

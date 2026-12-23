@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { seatMapSchema } from "@/src/features/seat-map/schema";
 
 const text = z.string().min(1);
 
@@ -10,7 +11,9 @@ export const seatLayoutResponseSchema = z.object({
     vehicle_id: text,
     vehicle_name: text,
     plate_no: text,
-    seat_rows: z.array(z.array(z.string())),
+    seat_map: seatMapSchema,
+    /** Optional drawing of the vehicle uploaded by the platform admin. */
+    seat_layout_image_url: z.string().nullish(),
     from_stop_id: text,
     to_stop_id: text,
     seats: z.array(

@@ -1,4 +1,6 @@
-import { apiRequest } from "@/src/lib/api/client";
+import { apiRequest, parseResponse } from "@/src/lib/api/client";
+import { z } from "zod";
+import { vehicleLayoutSchema } from "@/src/features/seat-map/schema";
 import { ENDPOINTS } from "@/src/lib/api/endpoints";
 import type { Location } from "@/src/features/locations/api";
 import type {
@@ -12,7 +14,6 @@ import type {
   TripFareData,
   TripFields,
   VehicleFields,
-  VehicleLayout,
   FareKey,
   ReviewBookingPaymentInput,
 } from "./types";
@@ -102,9 +103,11 @@ export const catalogApi = {
       ...auth,
       query: { select: "id,name", order: "name" },
     }),
-  vehicleLayouts: (auth: Auth) =>
-    request<VehicleLayout[]>(ENDPOINTS.catalogVehicleLayouts, {
+  vehicleLayouts: async (auth: Auth) => {
+    const rows = await request<unknown[]>(ENDPOINTS.catalogVehicleLayouts, {
       ...auth,
-      query: { select: "id,name,seat_count,seat_rows", order: "seat_count" },
-    }),
+      query: { select: "id,name,seat_count,seat_map", order: "seat_count" },
+    });
+    return parseResponse(z.array(vehicleLayoutSchema), rows);
+  },
 };

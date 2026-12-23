@@ -1,3 +1,7 @@
+import type { VehicleLayout } from "@/src/features/seat-map/schema";
+
+export type { VehicleLayout };
+
 export type VehicleStatus =
   | "draft"
   | "pending"
@@ -14,12 +18,6 @@ export type OperatorVehicle = {
   vehicle_layout_id: string;
 };
 
-export type VehicleLayout = {
-  id: string;
-  name: string;
-  seat_count: number;
-  seat_rows: string[][];
-};
 
 export type OperatorTrip = {
   id: string;
@@ -50,7 +48,7 @@ export type TripFareRoute = {
 };
 
 export type TripFareData = {
-  layout: Pick<VehicleLayout, "id" | "seat_count" | "seat_rows"> | null;
+  layout: Pick<VehicleLayout, "id" | "seat_count" | "seat_map"> | null;
   fares: TripFareRoute[];
 };
 
