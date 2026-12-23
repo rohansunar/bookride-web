@@ -59,7 +59,7 @@ export default function UpiPaymentPanel({
         </h2>
       </div>
 
-      <PaymentHoldProgress expiresAt={payment.expires_at} />
+      <PaymentHoldProgress expiresAt={payment.expires_at} holdMinutes={payment.hold_minutes} />
 
       <div className="mx-auto rounded-2xl border border-line bg-white p-2">
         <Image

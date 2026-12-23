@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-export const PAYMENT_HOLD_SECONDS = 10 * 60;
-
 export function useSecondsLeft(expiresAt: string): number {
   const end = new Date(expiresAt).getTime();
   const [now, setNow] = useState(() => Date.now());

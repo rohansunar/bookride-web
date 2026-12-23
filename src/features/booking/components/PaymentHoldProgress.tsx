@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import {
-  formatClock,
-  PAYMENT_HOLD_SECONDS,
-  useSecondsLeft,
-} from "../useHoldCountdown";
+import { formatClock, useSecondsLeft } from "../useHoldCountdown";
 
-export default function PaymentHoldProgress({ expiresAt }: { expiresAt: string }) {
+export default function PaymentHoldProgress({
+  expiresAt,
+  holdMinutes,
+}: {
+  expiresAt: string;
+  holdMinutes: number;
+}) {
+  const holdSeconds = holdMinutes * 60;
   const secondsLeft = useSecondsLeft(expiresAt);
   const expired = secondsLeft === 0;
-  const boundedSeconds = Math.min(secondsLeft, PAYMENT_HOLD_SECONDS);
-  const progress = Math.max(0, Math.min(100, (boundedSeconds / PAYMENT_HOLD_SECONDS) * 100));
+  const boundedSeconds = Math.min(secondsLeft, holdSeconds);
+  const progress = Math.max(0, Math.min(100, (boundedSeconds / holdSeconds) * 100));
   const timeLeft = formatClock(secondsLeft);
   const barColor = expired
     ? "bg-red-500"
@@ -34,7 +37,7 @@ export default function PaymentHoldProgress({ expiresAt }: { expiresAt: string }
         role="progressbar"
         aria-label="Time left to pay"
         aria-valuemin={0}
-        aria-valuemax={PAYMENT_HOLD_SECONDS}
+        aria-valuemax={holdSeconds}
         aria-valuenow={boundedSeconds}
         aria-valuetext={expired ? "Expired" : `${timeLeft} left`}
         className="h-1.5 w-full overflow-hidden rounded-full bg-field"

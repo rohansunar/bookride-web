@@ -70,6 +70,7 @@ describe("booking API", () => {
 
 describe("booking summary API", () => {
   const summary = {
+    hold_minutes: 10,
     trip_id: "trip",
     travel_date: "2026-12-20",
     origin: "Darjeeling",

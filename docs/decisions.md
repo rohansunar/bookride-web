@@ -213,3 +213,8 @@ Needs confirmation: a public locations endpoint; a customer bookings endpoint. (
 - The operator trip screen's seat fares use the same top-view seat map as the customer seat screen. Shared drawing code lives in `src/features/seat-map/components/seat-map-layout.tsx` (vehicle body, seat shape, facing, window marker, tooltip, legend); each screen supplies its own seat control.
 - Flow: pick a pickup/drop-off segment, select a seat, then set or remove its fare in the editor below the map. Saving and removing reuse the existing fare endpoints and validation.
 - Seats with no fare show "Set fare" with a dashed outline. Window, middle and aisle labels appear on hover, the same as the customer screen.
+
+## 2026-12-24 — Seat hold length is a setting
+- The hold length lives in the database table `booking_settings` (key `booking_hold_minutes`). `booking_hold_interval()` reads it, and `book_seats` / `book_guest_seats` use that function. To change it, run `update booking_settings set int_value = <minutes> where key = 'booking_hold_minutes';`. No migration is needed.
+- The backend sends `hold_minutes` in the booking summary (`booking-summary`) and in the UPI payment response (`booking-payment`), read through `_shared/booking-hold.ts`. The frontend has no copy: the summary text and the payment progress bar use these values.
+- Deploy order: the database migration and both edge functions must be live before the frontend. The frontend now rejects responses without `hold_minutes`.

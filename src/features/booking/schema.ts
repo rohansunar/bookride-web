@@ -79,6 +79,7 @@ export const createBookingResponseSchema = z.object({
 /** Server-computed review of a seat selection, shown before the seats are held. */
 export const bookingSummarySchema = z.object({
   trip_id: text,
+  hold_minutes: z.number().int().positive(),
   travel_date: text,
   origin: text,
   destination: text,
@@ -125,6 +126,7 @@ export const upiPaymentResponseSchema = z.object({
   upi_uri: text,
   qr_svg: text,
   expires_at: text,
+  hold_minutes: z.number().int().positive(),
 });
 
 export type UpiPayment = z.infer<typeof upiPaymentResponseSchema>;

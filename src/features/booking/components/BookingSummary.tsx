@@ -301,7 +301,7 @@ function SummaryDetails({ summary }: { summary: Summary }) {
           <p className="text-[18px] font-bold leading-6 text-brand">{formatInr(fare.total)}</p>
         </div>
         <p className="text-center text-[11px] font-normal leading-[14px] text-muted">
-          Your seats are held for 10 minutes while you pay.
+          Your seats are held for {summary.hold_minutes} minutes while you pay.
         </p>
       </section>
 
