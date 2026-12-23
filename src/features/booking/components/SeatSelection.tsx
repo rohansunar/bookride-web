@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { routeSearchQuery } from "@/src/features/search/queries";
@@ -15,6 +14,7 @@ import {
   formatTripTime,
 } from "@/src/lib/utils/format";
 import VehicleImage from "@/src/components/ui/VehicleImage";
+import NoticeState from "@/src/components/ui/NoticeState";
 import BackButton from "@/src/components/ui/BackButton";
 import { draftStore } from "../draft-store";
 import { seatLayoutQuery } from "../queries";
@@ -176,7 +176,7 @@ export default function SeatSelection() {
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="sticky top-0 z-10 border-b border-line/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4 py-3.5">
-          <BackButton href="/" label="Back to results" />
+          <BackButton href="/" label="Back to Home" />
           {route && (
             <VehicleImage
               src={route.vehicle_image_url}
@@ -201,7 +201,7 @@ export default function SeatSelection() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-6 pt-4">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-6 pt-4 stagger">
         {viewStatus === "loading" && (
           <div className={`${CARD} flex animate-pulse flex-col gap-3 p-4`}>
             <div className="h-5 w-48 rounded-md bg-field" />
@@ -211,38 +211,37 @@ export default function SeatSelection() {
         )}
 
         {viewStatus === "error" && (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <p className="text-[14px] font-medium leading-5 text-muted">
-              {missingSelection
+          <NoticeState
+            inline
+            icon={missingSelection ? "search" : "alert"}
+            title={missingSelection ? "No ride selected" : "We couldn't load seats"}
+            message={
+              missingSelection
                 ? "Please go back and select a ride first."
-                : "We couldn't load seats for this ride right now. Please try again."}
-            </p>
-            {!missingSelection && (
-              <button
-                type="button"
-                onClick={() => {
-                  void (search.isError ? search.refetch() : seatsQuery.refetch());
-                }}
-                className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white shadow-cta"
-              >
-                Retry
-              </button>
-            )}
-            <Link href="/" className="text-[13px] font-semibold text-brand">
-              Back to results
-            </Link>
-          </div>
+                : "We couldn't load seats for this ride right now. Please try again."
+            }
+            action={
+              missingSelection
+                ? { href: "/", label: "Back to Home" }
+                : {
+                    label: "Retry",
+                    onClick: () => void (search.isError ? search.refetch() : seatsQuery.refetch()),
+                  }
+            }
+            secondaryAction={
+              missingSelection ? undefined : { href: "/", label: "Back to Home" }
+            }
+          />
         )}
 
         {viewStatus === "done" && !route && (
-          <div className="flex flex-col items-center gap-2 py-16 text-center">
-            <p className="text-[14px] font-medium leading-5 text-muted">
-              This ride is no longer available. Availability may have changed.
-            </p>
-            <Link href="/" className="mt-2 text-[13px] font-semibold text-brand">
-              Back to results
-            </Link>
-          </div>
+          <NoticeState
+            inline
+            icon="clock"
+            title="This ride is no longer available"
+            message="Availability may have changed. Search again to see the rides open now."
+            action={{ href: "/", label: "Back to Home" }}
+          />
         )}
 
         {showContent && (
@@ -380,7 +379,7 @@ export default function SeatSelection() {
               type="button"
               disabled={!canContinue}
               onClick={handleContinue}
-              className="flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-brand px-6 text-[14px] font-semibold text-white shadow-cta transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-brand/30 disabled:shadow-none"
+              className="flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-brand px-6 text-[14px] font-semibold text-white shadow-cta transition hover:bg-brand-dark enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-brand/30 disabled:shadow-none"
             >
               {ctaLabel}
             </button>

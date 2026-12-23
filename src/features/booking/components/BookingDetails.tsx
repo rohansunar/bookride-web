@@ -10,6 +10,7 @@ import {
   formatTripTime,
 } from "@/src/lib/utils/format";
 import { draftStore } from "../draft-store";
+import HeldSeatsNotice from "./HeldSeatsNotice";
 import { ArrowRightIcon, MailIcon, PhoneIcon, UserIcon } from "./BookingIcons";
 import {
   customerSchema,
@@ -40,20 +41,17 @@ export default function BookingDetails() {
   if (!draft) {
     return (
       <NoticeState
+        icon="seat"
+        title="Choose your seats first"
         message="Please complete seat and stop selection first."
-        actionHref="/"
-        actionLabel="Back to Home"
+        action={{ href: "/", label: "Back to Home" }}
       />
     );
   }
   // The backend already holds the seats under the earlier details.
   if (draft.booking) {
     return (
-      <NoticeState
-        message="Your seats are already held under these details."
-        actionHref="/book/payment-confirmation"
-        actionLabel="Continue to payment"
-      />
+      <HeldSeatsNotice bookingId={draft.booking.id} />
     );
   }
   return <DetailsForm draft={draft} />;
@@ -135,7 +133,7 @@ function DetailsForm({ draft }: { draft: BookingDraft }) {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-6 pt-4">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pb-6 pt-4 stagger">
         <section aria-label="Trip summary" className={`${CARD} p-4`}>
           <p className={FIELD_LABEL}>Your trip</p>
           <div className="mt-2 flex items-start justify-between gap-3">

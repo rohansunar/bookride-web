@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { RouteResult } from "../schema";
 import { formatDuration, formatInr, formatTripTime } from "@/src/lib/utils/format";
 import VehicleImage from "@/src/components/ui/VehicleImage";
+import CancellationPolicyDialog from "./CancellationPolicyDialog";
 
 function FareSummary({ min, max }: { min: number | null | undefined; max: number | null | undefined }) {
   if (min == null) return <span className="text-[12px] text-muted">Fare on request</span>;
@@ -87,7 +88,10 @@ export default function RideResultCard({ route }: { route: RouteResult }) {
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-line/70 pt-4">
-          <FareSummary min={route.min_fare} max={route.max_fare} />
+          <div className="flex min-w-0 flex-col items-start gap-2">
+            <FareSummary min={route.min_fare} max={route.max_fare} />
+            <CancellationPolicyDialog vehicleLabel={vehicleLabel} />
+          </div>
           <Link
             href={seatHref}
             aria-label={`View seats for ${vehicleLabel}`}

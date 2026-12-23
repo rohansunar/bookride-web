@@ -35,18 +35,20 @@ export default function PaymentConfirmation() {
   if (!draft) {
     return (
       <NoticeState
-        message="There is no booking to pay for. Please start from seat selection."
-        actionHref="/"
-        actionLabel="Back to Home"
+        icon="seat"
+        title="No booking to pay for"
+        message="Please start from seat selection."
+        action={{ href: "/", label: "Back to Home" }}
       />
     );
   }
   if (!draft.booking) {
     return (
       <NoticeState
-        message="Your seat hold has expired. Start a new booking to select seats again."
-        actionHref="/"
-        actionLabel="Start a new booking"
+        icon="clock"
+        title="Your seat hold has expired"
+        message="Start a new booking to select seats again."
+        action={{ href: "/", label: "Start a new booking" }}
       />
     );
   }
@@ -70,7 +72,7 @@ function Shell({ subtitle, children }: { subtitle: string; children: React.React
           </p>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-[448px] flex-1 flex-col gap-3 px-4 pb-4 pt-3">
+      <main className="mx-auto flex w-full max-w-[448px] flex-1 flex-col gap-3 px-4 pb-4 pt-3 stagger">
         {children}
       </main>
     </div>
@@ -124,17 +126,13 @@ function PaymentForm({ draft }: { draft: HeldDraft }) {
       )}
 
       {upi.isError && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[19px] text-center shadow-card">
-          <p role="alert" className="text-[14px] font-medium leading-5 text-red-600">
-            {upi.error.message}
-          </p>
-          <Link
-            href="/"
-            className="flex min-h-[52px] w-full items-center justify-center rounded-3xl bg-brand px-5 py-3.5 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-          >
-            Start a new booking
-          </Link>
-        </div>
+        <NoticeState
+          inline
+          icon="alert"
+          title="Payment isn't available"
+          message={upi.error.message}
+          action={{ href: "/", label: "Start a new booking" }}
+        />
       )}
 
       {upi.data && (

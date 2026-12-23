@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { formatTravelDate } from "@/src/lib/utils/format";
 import { routeSearchQuery } from "../queries";
 import type { SearchRequest } from "../schema";
+import NoticeState from "@/src/components/ui/NoticeState";
 import RideResultCard from "./RideResultCard";
+import RideDisclaimer from "./RideDisclaimer";
 
 function SkeletonCard() {
   return (
@@ -38,7 +40,7 @@ export default function SearchResults({
   const { from, to, travelDate, minSeats } = request;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
+    <div className="flex flex-col bg-surface">
       <header className="sticky top-0 z-10 border-b border-line/80 bg-white/95 px-4 pb-[15px] pt-3.5 backdrop-blur">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
@@ -51,7 +53,7 @@ export default function SearchResults({
           </div>
       </header>
 
-      <main className="flex flex-1 flex-col gap-4 px-4 pb-[133px] pt-5">
+      <main className="flex flex-1 flex-col gap-4 px-4 pb-4 pt-5 stagger">
         {viewStatus === "loading" && (
           <>
             <SkeletonCard />
@@ -61,42 +63,26 @@ export default function SearchResults({
         )}
 
         {viewStatus === "error" && (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <p className="text-[14px] font-medium leading-5 text-muted">
-              We couldn&apos;t load rides right now. Please try again.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                void query.refetch();
-              }}
-              className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
-            >
-              Retry
-            </button>
-          </div>
+          <NoticeState
+            inline
+            icon="alert"
+            title="We couldn't load rides"
+            message="Something went wrong on the way. Please try again."
+            action={{ label: "Retry", onClick: () => void query.refetch() }}
+          />
         )}
 
         {viewStatus === "done" && routes.length === 0 && (
-          <div className="flex flex-col items-center gap-2 py-16 text-center">
-            <p className="text-[14px] font-medium leading-5 text-muted">
-              No shared rides found for {from} → {to} on{" "}
-              {formatTravelDate(travelDate)}.
-            </p>
-            <p className="text-[12px] leading-[17px] text-muted/70">
-              Your search required at least {minSeats} available seat
-              {minSeats === 1 ? "" : "s"}. Try fewer passengers, a different
-              date, or another route.
-            </p>
-            <button
-              type="button"
-              onClick={onEdit}
-              className="mt-2 rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white"
-            >
-              Edit Search
-            </button>
-          </div>
+          <NoticeState
+            inline
+            icon="search"
+            title="No shared rides found"
+            message={`Nothing from ${from} to ${to} on ${formatTravelDate(travelDate)} with at least ${minSeats} available seat${minSeats === 1 ? "" : "s"}. Try fewer passengers, another date or another route.`}
+            action={{ label: "Edit Search", onClick: onEdit }}
+          />
         )}
+
+        {viewStatus === "done" && routes.length > 0 && <RideDisclaimer />}
 
         {viewStatus === "done" &&
           routes.map((route) => (

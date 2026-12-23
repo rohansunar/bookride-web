@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
+import NoticeState from "@/src/components/ui/NoticeState";
 import BackButton from "@/src/components/ui/BackButton";
 import { ApiError } from "@/src/lib/api/client";
 import {
@@ -209,32 +210,25 @@ export default function BookingLookup() {
         )}
 
         {notFound && (
-          <div
-            role="status"
-            className={`${CARD} items-center gap-1 px-6 py-8 text-center`}
-          >
-            <p className="text-[14px] font-semibold leading-5 text-ink">
-              No booking found for {submittedReference}
-            </p>
-            <p className="text-[12px] leading-[17px] text-muted">
-              Check the reference and try again.
-            </p>
+          <div role="status">
+            <NoticeState
+              inline
+              icon="search"
+              title={`No booking found for ${submittedReference}`}
+              message="Check the reference and try again."
+              action={{ href: "/", label: "Back to Home" }}
+            />
           </div>
         )}
 
         {submittedReference && lookup.isError && !notFound && (
-          <div className={`${CARD} items-center gap-3 px-6 py-8 text-center`}>
-            <p role="alert" className="text-[14px] font-medium leading-5 text-red-600">
-              {lookup.error.message}
-            </p>
-            <button
-              type="button"
-              onClick={() => void lookup.refetch()}
-              className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white shadow-cta"
-            >
-              Retry
-            </button>
-          </div>
+          <NoticeState
+            inline
+            icon="alert"
+            title="We couldn't search right now"
+            message={lookup.error.message}
+            action={{ label: "Retry", onClick: () => void lookup.refetch() }}
+          />
         )}
 
         {showResult && <BookingResult booking={lookup.data} />}

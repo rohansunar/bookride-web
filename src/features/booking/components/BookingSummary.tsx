@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import BackButton from "@/src/components/ui/BackButton";
@@ -13,6 +13,7 @@ import {
 } from "@/src/lib/utils/format";
 import { createBooking } from "../api";
 import { draftStore } from "../draft-store";
+import HeldSeatsNotice from "./HeldSeatsNotice";
 import { bookingSummaryQuery } from "../queries";
 import {
   toCreateBookingRequest,
@@ -51,30 +52,44 @@ function groupFares(items: Summary["fare_breakdown"]["items"]) {
 
 export default function BookingSummary() {
   const draft = draftStore.useValue();
+  const [confirming, setConfirming] = useState(false);
+  // Next keeps this page's state after leaving it, so reset on the way out. Coming
+  // back with the browser or phone back button must show the held-seats notice.
+  useLayoutEffect(() => () => setConfirming(false), []);
   if (draft === undefined) return null;
   if (!draft?.customer) {
     return (
       <NoticeState
-        message="Booking details are missing. Please start from seat selection."
-        actionHref="/"
-        actionLabel="Back to Home"
+        icon="seat"
+        title="Booking details are missing"
+        message="Please start again from seat selection."
+        action={{ href: "/", label: "Back to Home" }}
       />
     );
   }
   // The seats are already held, so they would show as booked in a new summary.
-  if (draft.booking) {
-    return (
-      <NoticeState
-        message="Your seats are already held under these details."
-        actionHref="/book/payment-confirmation"
-        actionLabel="Continue to payment"
-      />
-    );
+  // Not while confirming here: the payment page is still on its way.
+  if (draft.booking && !confirming) {
+    return <HeldSeatsNotice bookingId={draft.booking.id} />;
   }
-  return <SummaryPage draft={draft} customer={draft.customer} />;
+  return (
+    <SummaryPage
+      draft={draft}
+      customer={draft.customer}
+      onConfirm={() => setConfirming(true)}
+    />
+  );
 }
 
-function SummaryPage({ draft, customer }: { draft: BookingDraft; customer: Customer }) {
+function SummaryPage({
+  draft,
+  customer,
+  onConfirm,
+}: {
+  draft: BookingDraft;
+  customer: Customer;
+  onConfirm: () => void;
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const request = toCreateBookingRequest(draft, customer);
@@ -88,7 +103,11 @@ function SummaryPage({ draft, customer }: { draft: BookingDraft; customer: Custo
         ...draft,
         booking: { id: result.booking_id, totalAmount: result.total_amount },
       });
-      void queryClient.invalidateQueries({ queryKey: ["customer"] });
+      // The summary on screen is left alone: refetching it would report our own seats as taken.
+      void queryClient.invalidateQueries({
+        queryKey: ["customer"],
+        predicate: (query) => query.queryKey[1] !== "booking-summary",
+      });
       router.push("/book/payment-confirmation");
     },
   });
@@ -109,25 +128,18 @@ function SummaryPage({ draft, customer }: { draft: BookingDraft; customer: Custo
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[448px] flex-1 flex-col gap-3 px-4 pb-3 pt-3">
+      <main className="mx-auto flex w-full max-w-[448px] flex-1 flex-col gap-3 px-4 pb-3 pt-3 stagger">
         {summaryQuery.isPending && <SummarySkeleton />}
 
         {summaryQuery.isError && (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <p role="alert" className="text-[14px] font-medium leading-5 text-muted">
-              {summaryQuery.error.message}
-            </p>
-            <button
-              type="button"
-              onClick={() => void summaryQuery.refetch()}
-              className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white shadow-cta"
-            >
-              Retry
-            </button>
-            <Link href={seatHref} className="text-[13px] font-semibold text-brand">
-              Back to seat selection
-            </Link>
-          </div>
+          <NoticeState
+            inline
+            icon="alert"
+            title="We couldn't prepare your summary"
+            message={summaryQuery.error.message}
+            action={{ label: "Retry", onClick: () => void summaryQuery.refetch() }}
+            secondaryAction={{ href: seatHref, label: "Back to seat selection" }}
+          />
         )}
 
         {summary && <SummaryDetails summary={summary} />}
@@ -142,12 +154,15 @@ function SummaryPage({ draft, customer }: { draft: BookingDraft; customer: Custo
           )}
           <button
             type="button"
-            disabled={!summary || booking.isPending}
-            onClick={() => booking.mutate()}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-3 text-center text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={!summary || booking.isPending || booking.isSuccess}
+            onClick={() => {
+              onConfirm();
+              booking.mutate();
+            }}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-3 text-center text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="min-w-0 text-balance">
-              {booking.isPending
+              {booking.isPending || booking.isSuccess
                 ? "Holding your seats…"
                 : summary
                   ? `Confirm & Pay ${formatInr(summary.fare_breakdown.total)}`

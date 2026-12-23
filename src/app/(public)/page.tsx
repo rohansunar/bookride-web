@@ -9,7 +9,7 @@ export const metadata = {
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <div className="mx-auto flex w-full max-w-[448px] flex-1 flex-col pb-[149px]">
+      <div className="mx-auto flex w-full max-w-[448px] flex-1 flex-col">
         <HomeHeader />
         <main className="flex flex-1 flex-col gap-6">
           <HomeSearchSection />

@@ -215,6 +215,18 @@ Needs confirmation: a public locations endpoint; a customer bookings endpoint. (
 - Seats with no fare show "Set fare" with a dashed outline. Window, middle and aisle labels appear on hover, the same as the customer screen.
 
 ## 2026-12-24 — Seat hold length is a setting
-- The hold length lives in the database table `booking_settings` (key `booking_hold_minutes`). `booking_hold_interval()` reads it, and `book_seats` / `book_guest_seats` use that function. To change it, run `update booking_settings set int_value = <minutes> where key = 'booking_hold_minutes';`. No migration is needed.
+- The hold length lives in the database table `setting` (key `booking_hold_minutes`). `booking_hold_interval()` reads it, and `book_seats` / `book_guest_seats` use that function. To change it, run `update setting set int_value = <minutes> where key = 'booking_hold_minutes';`. No migration is needed.
 - The backend sends `hold_minutes` in the booking summary (`booking-summary`) and in the UPI payment response (`booking-payment`), read through `_shared/booking-hold.ts`. The frontend has no copy: the summary text and the payment progress bar use these values.
 - Deploy order: the database migration and both edge functions must be live before the frontend. The frontend now rejects responses without `hold_minutes`.
+
+## 2026-12-23 — Renamed booking_settings table to setting
+- Added migration `20261225100000_rename_booking_settings_to_setting.sql` to rename `public.booking_settings` to `public.setting` (including primary key/check constraint names) and redefined `booking_hold_interval()` to read `setting`.
+- Updated schema/seed files, shared `booking-hold` helper, `admin-booking-settings` service, and API docs to use `public.setting`.
+- Follow-up: renamed the admin feature and Edge Function from `admin-booking-settings` / "Booking settings" to `admin-settings` / "Settings" (`features/settings`, `SettingsManagement`), matching the renamed `setting` table. API docs and config updated.
+
+## 2026-12-23: Notice screens and booking flow animation
+
+- Empty, unavailable and error states use the shared `NoticeState` card (icon, title, message, full-width buttons).
+- The "seats are reserved" notice appears only when the customer returns to Details or Summary after the seats are held, not while Summary is moving to payment.
+- Seat page exits are labelled "Back to Home".
+- Animations are CSS only (`rise`, `pop`, `.stagger`) and respect reduced motion.

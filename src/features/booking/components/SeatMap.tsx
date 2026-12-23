@@ -59,7 +59,11 @@ function SeatButton({
         unavailable || disabled ? "cursor-not-allowed" : "cursor-pointer"
       }`}
     >
-      <span className={`relative block w-full ${disabled && !unavailable ? "opacity-40" : ""}`}>
+      <span
+        className={`relative block w-full transition-transform group-enabled:group-active:scale-90 ${
+          selected ? "motion-safe:animate-pop" : ""
+        } ${disabled && !unavailable ? "opacity-40" : ""}`}
+      >
         <SeatShape className={shape} rotation={FACING_ROTATION[cell.facing]} />
         <span
           className={`absolute inset-0 flex items-center justify-center text-[12px] font-semibold ${
