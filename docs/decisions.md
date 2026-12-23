@@ -208,3 +208,8 @@ Needs confirmation: a public locations endpoint; a customer bookings endpoint. (
 - Each seat shows its fare. Window seats (`position: "window"`) have an accent edge; sold and no-fare seats look different. The legend lists only the states present.
 - `seat_layout_image_url`, when set, is shown as an optional "View vehicle drawing" reference. Seats are not overlaid on it: the image carries no seat coordinates.
 - "Step 1/2" labels and the separate selected-seats card were removed; selected codes and the single total are in the sticky footer.
+
+## 2026-12-23 — Operator sets fares on the seat map
+- The operator trip screen's seat fares use the same top-view seat map as the customer seat screen. Shared drawing code lives in `src/features/seat-map/components/seat-map-layout.tsx` (vehicle body, seat shape, facing, window marker, tooltip, legend); each screen supplies its own seat control.
+- Flow: pick a pickup/drop-off segment, select a seat, then set or remove its fare in the editor below the map. Saving and removing reuse the existing fare endpoints and validation.
+- Seats with no fare show "Set fare" with a dashed outline. Window, middle and aisle labels appear on hover, the same as the customer screen.
