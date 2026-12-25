@@ -6,8 +6,7 @@ export const OPERATOR_PROFILE_FIELDS = [
   { key: "upi_id", label: "UPI ID" },
 ] as const;
 
-export type OperatorProfileFieldKey =
-  (typeof OPERATOR_PROFILE_FIELDS)[number]["key"];
+export type OperatorProfileFieldKey = (typeof OPERATOR_PROFILE_FIELDS)[number]["key"];
 
 export const OPERATOR_STATUS_META: Record<
   OperatorStatus,
@@ -31,7 +30,7 @@ export const OPERATOR_STATUS_META: Record<
 };
 
 export function getMissingProfileFields(
-  profile: Pick<OperatorProfile, OperatorProfileFieldKey> | null
+  profile: Pick<OperatorProfile, OperatorProfileFieldKey> | null,
 ): string[] {
   if (!profile) return OPERATOR_PROFILE_FIELDS.map((field) => field.label);
   return OPERATOR_PROFILE_FIELDS.filter((field) => {

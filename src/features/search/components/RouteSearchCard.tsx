@@ -1,13 +1,12 @@
 "use client";
 
-import { useId, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ALL_TOUCHED,
   EMPTY_TOUCHED,
-  MAX_LOCATION_LENGTH,
   isKnownLocation,
   travelDateError,
   validateSearchForm,
@@ -18,165 +17,9 @@ import { MAX_PASSENGERS, buildSearchRequest, type SearchRequest } from "../schem
 import { searchStore } from "../store";
 import { todayLocal } from "@/src/lib/utils/date";
 import { locationsQuery } from "@/src/features/locations/queries";
-import type { Location } from "@/src/features/locations/api";
-
-const FIELD_LABEL =
-  "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
-const INPUT_BOX =
-  "min-h-12 rounded-3xl border border-line/80 bg-field/70 px-4 py-3.5";
-const ERROR_TEXT = "text-[12px] font-medium leading-[17px] text-red-600";
-
-function LocationField({
-  label,
-  value,
-  selected,
-  error,
-  onChange,
-  onSelect,
-  onBlurField,
-  exclude,
-  dot,
-  locations,
-}: {
-  label: string;
-  value: string;
-  selected: boolean;
-  error?: string;
-  onChange: (value: string) => void;
-  onSelect: (name: string) => void;
-  onBlurField: () => void;
-  exclude: string;
-  dot: React.ReactNode;
-  locations: Location[];
-}) {
-  const listId = useId();
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const inputId = `${listId}-input`;
-  const errorId = `${listId}-error`;
-
-  const query = value.trim().toLowerCase();
-  const excludeName = exclude.trim().toLowerCase();
-  const suggestions = locations
-    .map((loc) => loc.name)
-    .filter(
-      (name) => name.toLowerCase() !== excludeName && (query === "" || name.toLowerCase().includes(query))
-    );
-  const showEmpty = open && query !== "" && suggestions.length === 0;
-
-  const select = (name: string) => {
-    onSelect(name);
-    setOpen(false);
-    setActiveIndex(-1);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape") {
-      setOpen(false);
-      setActiveIndex(-1);
-      return;
-    }
-    if (!open || suggestions.length === 0) {
-      if (e.key === "ArrowDown") setOpen(true);
-      return;
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIndex((i) => (i + 1) % suggestions.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
-    } else if (e.key === "Enter") {
-      if (activeIndex >= 0 && suggestions[activeIndex]) {
-        e.preventDefault();
-        select(suggestions[activeIndex]);
-      }
-    }
-  };
-
-  return (
-    <div className="flex items-center gap-3 px-3.5 pb-3 pt-[13px]">
-      {dot}
-      <div className="relative min-w-0 flex-1">
-        <p className={FIELD_LABEL}>{label}</p>
-        <input
-          id={inputId}
-          type="text"
-          value={value}
-          maxLength={MAX_LOCATION_LENGTH}
-          onChange={(e) => {
-            onChange(e.target.value);
-            setOpen(true);
-            setActiveIndex(-1);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => {
-            setOpen(false);
-            setActiveIndex(-1);
-            onBlurField();
-          }}
-          onKeyDown={handleKeyDown}
-          placeholder="Location"
-          aria-label={label}
-          role="combobox"
-          aria-expanded={open && suggestions.length > 0}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            activeIndex >= 0 ? `${listId}-opt-${activeIndex}` : undefined
-          }
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
-          autoComplete="off"
-          className="w-full bg-transparent text-[14px] font-semibold leading-5 text-ink outline-none placeholder:font-medium placeholder:text-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        />
-        {value !== "" && !selected && !error && (
-          <p className="mt-0.5 text-[11px] font-medium leading-[14px] text-amber-600">
-            Select a suggestion to confirm this location.
-          </p>
-        )}
-        {error && (
-          <p id={errorId} className={`mt-0.5 ${ERROR_TEXT}`}>
-            {error}
-          </p>
-        )}
-        {open && suggestions.length > 0 && (
-          <ul
-            id={listId}
-            role="listbox"
-            aria-label={`${label} suggestions`}
-            className="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-auto rounded-2xl border border-line bg-white py-1 shadow-card"
-          >
-            {suggestions.map((name, i) => (
-              <li
-                key={name}
-                id={`${listId}-opt-${i}`}
-                role="option"
-                aria-selected={i === activeIndex}
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => setActiveIndex(i)}
-                onClick={() => select(name)}
-                className={`cursor-pointer px-4 py-2.5 text-[14px] font-medium leading-5 text-ink ${
-                  i === activeIndex ? "bg-field" : "hover:bg-field"
-                }`}
-              >
-                {name}
-              </li>
-            ))}
-          </ul>
-        )}
-        {showEmpty && (
-          <p
-            role="status"
-            className="absolute left-0 right-0 top-full z-20 mt-1 rounded-2xl border border-line bg-white px-4 py-2.5 text-[12px] font-medium leading-[17px] text-muted shadow-card"
-          >
-            No matching locations. Try a different search term.
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
+import LocationField from "./LocationField";
+import SearchIcon from "./SearchIcon";
+import { ERROR_TEXT, FIELD_LABEL, INPUT_BOX } from "./search-field-styles";
 
 export default function RouteSearchCard({
   mode,
@@ -199,15 +42,11 @@ export default function RouteSearchCard({
   // (or restored from a previous search). Any manual edit clears the flag
   // until another suggestion is selected.
   const [fromSelected, setFromSelected] = useState(() =>
-    isKnownLocation(initial?.from ?? "", locations)
+    isKnownLocation(initial?.from ?? "", locations),
   );
-  const [toSelected, setToSelected] = useState(() =>
-    isKnownLocation(initial?.to ?? "", locations)
-  );
+  const [toSelected, setToSelected] = useState(() => isKnownLocation(initial?.to ?? "", locations));
   const [seats, setSeats] = useState(initial?.minSeats ?? 1);
-  const [travelDate, setTravelDate] = useState(
-    () => initial?.travelDate ?? todayLocal()
-  );
+  const [travelDate, setTravelDate] = useState(() => initial?.travelDate ?? todayLocal());
   // A restored date may have passed since the search was made.
   const [touched, setTouched] = useState<SearchFormTouched>(() => ({
     ...EMPTY_TOUCHED,
@@ -225,7 +64,7 @@ export default function RouteSearchCard({
 
   const values = useMemo(
     () => ({ from, to, fromSelected, toSelected, travelDate, seats }),
-    [from, to, fromSelected, toSelected, travelDate, seats]
+    [from, to, fromSelected, toSelected, travelDate, seats],
   );
   const errors = useMemo(() => validateSearchForm(values, locations), [values, locations]);
 
@@ -234,8 +73,7 @@ export default function RouteSearchCard({
   const visible = (field: keyof SearchFormTouched) =>
     (touched[field] || submitted ? errors[field] : undefined) ?? undefined;
 
-  const touch = (field: keyof SearchFormTouched) =>
-    setTouched((t) => ({ ...t, [field]: true }));
+  const touch = (field: keyof SearchFormTouched) => setTouched((t) => ({ ...t, [field]: true }));
 
   const handleSearch = async () => {
     if (isPending || isSearching) return;
@@ -269,7 +107,7 @@ export default function RouteSearchCard({
         setSearchError(
           error instanceof Error
             ? error.message
-            : "We couldn't search rides right now. Please try again."
+            : "We couldn't search rides right now. Please try again.",
         );
         setIsSearching(false);
         return;
@@ -445,8 +283,8 @@ export default function RouteSearchCard({
 
       {!isShared && (
         <p className="text-[12px] font-normal leading-[17px] text-muted">
-          Private Cab booking is coming soon — this opens a preview page. No
-          private search is available yet.
+          Private Cab booking is coming soon — this opens a preview page. No private search is
+          available yet.
         </p>
       )}
       {searchError && (
@@ -459,20 +297,8 @@ export default function RouteSearchCard({
         disabled={isPending || isSearching}
         className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-3xl bg-brand px-5 py-4 text-[14px] font-semibold leading-5 tracking-[0.1px] text-white shadow-cta disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <svg
-          aria-hidden
-          className="size-[15px] shrink-0"
-          viewBox="0 0 15 15"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path d="M13.8333 15L8.58333 9.75C8.16667 10.0833 7.6875 10.3472 7.14583 10.5417C6.60417 10.7361 6.02778 10.8333 5.41667 10.8333C3.90278 10.8333 2.62153 10.309 1.57292 9.26042C0.524305 8.21181 0 6.93056 0 5.41667C0 3.90278 0.524305 2.62153 1.57292 1.57292C2.62153 0.524305 3.90278 0 5.41667 0C6.93056 0 8.21181 0.524305 9.26042 1.57292C10.309 2.62153 10.8333 3.90278 10.8333 5.41667C10.8333 6.02778 10.7361 6.60417 10.5417 7.14583C10.3472 7.6875 10.0833 8.16667 9.75 8.58333L15 13.8333L13.8333 15V15M5.41667 9.16667C6.45833 9.16667 7.34375 8.80208 8.07292 8.07292C8.80208 7.34375 9.16667 6.45833 9.16667 5.41667C9.16667 4.375 8.80208 3.48958 8.07292 2.76042C7.34375 2.03125 6.45833 1.66667 5.41667 1.66667C4.375 1.66667 3.48958 2.03125 2.76042 2.76042C2.03125 3.48958 1.66667 4.375 1.66667 5.41667C1.66667 6.45833 2.03125 7.34375 2.76042 8.07292C3.48958 8.80208 4.375 9.16667 5.41667 9.16667V9.16667" fill="currentColor" />
-        </svg>
-        {isShared
-          ? isSearching
-            ? "Searching…"
-            : "Search"
-          : "Private Cab — Coming Soon"}
+        <SearchIcon />
+        {isShared ? (isSearching ? "Searching…" : "Search") : "Private Cab — Coming Soon"}
       </button>
     </form>
   );

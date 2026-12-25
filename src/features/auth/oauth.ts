@@ -8,6 +8,8 @@ export async function signInOperatorWithGoogle(): Promise<void> {
     provider: "google",
     options: {
       redirectTo: new URL(OPERATOR_CALLBACK_PATH, window.location.origin).toString(),
+      // Without this Google silently signs the previous account back in.
+      queryParams: { prompt: "select_account" },
     },
   });
   if (error) throw error;

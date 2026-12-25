@@ -1,6 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
-import { catalogApi, faresApi, profileApi, stopsApi, tripsApi, vehicleBookingsApi, vehiclesApi } from "./api";
+import { registerOperatorSessionRecovery } from "./session";
+import {
+  catalogApi,
+  faresApi,
+  profileApi,
+  stopsApi,
+  subscriptionsApi,
+  tripsApi,
+  vehicleBookingsApi,
+  vehiclesApi,
+} from "./api";
 import type {
   OperatorBooking,
   OperatorBookingListItem,
@@ -8,12 +18,18 @@ import type {
   OperatorVehicle,
 } from "./types";
 
+// The server has no browser session to renew.
+if (typeof window !== "undefined") registerOperatorSessionRecovery();
+
 export const operatorQueryKeys = {
   all: ["operator"] as const,
   dashboard: ["operator", "dashboard"] as const,
   profile: ["operator", "profile"] as const,
   vehicles: ["operator", "vehicles"] as const,
   layouts: ["operator", "vehicle-layouts"] as const,
+  subscriptionPlans: ["operator", "subscription-plans"] as const,
+  subscriptions: ["operator", "subscriptions"] as const,
+  subscriptionPayment: (id: string) => ["operator", "subscription-payment", id] as const,
   trips: ["operator", "trips"] as const,
   bookings: ["operator", "bookings"] as const,
   trip: (tripId: string) => ["operator", "trip", tripId] as const,
@@ -38,7 +54,7 @@ export async function getOperatorAccessToken(signal?: AbortSignal) {
 async function loadOperatorProfile(
   token: string,
   email: string | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<OperatorProfileWithEmail> {
   const { operator } = await profileApi.get({ token, signal });
   return { ...operator, email };
@@ -46,21 +62,16 @@ async function loadOperatorProfile(
 
 export async function fetchOperatorProfile(signal?: AbortSignal) {
   const session = await getOperatorSession(signal);
-  return loadOperatorProfile(
-    session.access_token,
-    session.user.email ?? null,
-    signal
-  );
+  return loadOperatorProfile(session.access_token, session.user.email ?? null, signal);
 }
 
 /** Runs an operator write, then refreshes every cached operator read. */
-export function useOperatorMutation<TVariables>(
-  request: (token: string, variables: TVariables) => Promise<unknown>,
+export function useOperatorMutation<TVariables, TResult = unknown>(
+  request: (token: string, variables: TVariables) => Promise<TResult>,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (variables: TVariables) =>
-      request(await getOperatorAccessToken(), variables),
+    mutationFn: async (variables: TVariables) => request(await getOperatorAccessToken(), variables),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: operatorQueryKeys.all }),
   });
 }
@@ -73,6 +84,23 @@ export async function fetchVehicleLayouts(signal?: AbortSignal) {
   return catalogApi.vehicleLayouts({ token: await getOperatorAccessToken(signal), signal });
 }
 
+export async function fetchSubscriptionPlans(signal?: AbortSignal) {
+  return (await subscriptionsApi.plans({ token: await getOperatorAccessToken(signal), signal }))
+    .plans;
+}
+
+export async function fetchSubscriptions(signal?: AbortSignal) {
+  return (await subscriptionsApi.list({ token: await getOperatorAccessToken(signal), signal }))
+    .subscriptions;
+}
+
+export async function fetchSubscriptionPayment(subscriptionId: string, signal?: AbortSignal) {
+  return subscriptionsApi.payment(
+    { token: await getOperatorAccessToken(signal), signal },
+    subscriptionId,
+  );
+}
+
 export async function fetchOperatorVehicles(signal?: AbortSignal) {
   return listVehicles(await getOperatorAccessToken(signal), signal);
 }
@@ -80,26 +108,16 @@ export async function fetchOperatorVehicles(signal?: AbortSignal) {
 export async function fetchOperatorDashboard(signal?: AbortSignal) {
   const session = await getOperatorSession(signal);
   const token = session.access_token;
-  const profilePromise = loadOperatorProfile(
-    token,
-    session.user.email ?? null,
-    signal
-  )
+  const profilePromise = loadOperatorProfile(token, session.user.email ?? null, signal)
     .then((profile) => ({ profile, profileError: null }))
     .catch((error) => {
       if (signal?.aborted) throw error;
       return {
         profile: null,
-        profileError:
-          error instanceof Error
-            ? error.message
-            : "Operator profile is unavailable.",
+        profileError: error instanceof Error ? error.message : "Operator profile is unavailable.",
       };
     });
-  const [vehicles, profileData] = await Promise.all([
-    listVehicles(token, signal),
-    profilePromise,
-  ]);
+  const [vehicles, profileData] = await Promise.all([listVehicles(token, signal), profilePromise]);
   const today = dateInIndia();
   let bookings: OperatorBooking[] = [];
   let bookingError: string | null = null;
@@ -126,7 +144,9 @@ export async function fetchOperatorDashboard(signal?: AbortSignal) {
   };
 }
 
-export async function fetchOperatorBookings(signal?: AbortSignal): Promise<OperatorBookingListItem[]> {
+export async function fetchOperatorBookings(
+  signal?: AbortSignal,
+): Promise<OperatorBookingListItem[]> {
   const token = await getOperatorAccessToken(signal);
   const vehicles = await listVehicles(token, signal);
   const bookings = await loadOperatorBookings(token, vehicles, signal);
@@ -138,10 +158,14 @@ function withVehicleDetails(
   vehicles: OperatorVehicle[],
 ): OperatorBookingListItem[] {
   const vehicleById = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
-  return bookings.flatMap((booking) => {
-    const vehicle = vehicleById.get(booking.trip.vehicle_id);
-    return vehicle ? [{ ...booking, vehicle: { id: vehicle.id, plate_no: vehicle.plate_no } }] : [];
-  }).sort((left, right) => right.created_at.localeCompare(left.created_at));
+  return bookings
+    .flatMap((booking) => {
+      const vehicle = vehicleById.get(booking.trip.vehicle_id);
+      return vehicle
+        ? [{ ...booking, vehicle: { id: vehicle.id, plate_no: vehicle.plate_no } }]
+        : [];
+    })
+    .sort((left, right) => right.created_at.localeCompare(left.created_at));
 }
 
 export const reviewBookingPayment = vehicleBookingsApi.reviewPayment;
@@ -166,10 +190,7 @@ async function loadOperatorBookings(
   return perVehicle.flat();
 }
 
-export async function fetchOperatorTrips(
-  vehicles: OperatorVehicle[],
-  signal?: AbortSignal,
-) {
+export async function fetchOperatorTrips(vehicles: OperatorVehicle[], signal?: AbortSignal) {
   const token = await getOperatorAccessToken(signal);
   const tripGroups = await Promise.all(
     vehicles.map((vehicle) => tripsApi.list({ token, signal }, vehicle.id)),
@@ -180,10 +201,7 @@ export async function fetchOperatorTrips(
   };
 }
 
-export async function fetchOperatorTripDetails(
-  tripId: string,
-  signal?: AbortSignal,
-) {
+export async function fetchOperatorTripDetails(tripId: string, signal?: AbortSignal) {
   const token = await getOperatorAccessToken(signal);
   const vehicles = await listVehicles(token, signal);
   const tripGroups = await Promise.all(

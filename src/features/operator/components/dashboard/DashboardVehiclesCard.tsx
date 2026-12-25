@@ -1,18 +1,28 @@
 import Link from "next/link";
-import type { OperatorVehicle } from "../../types";
+import { subscriptionState, type SubscriptionState } from "@/src/features/operator/subscription";
+import type { OperatorSubscription, OperatorVehicle } from "@/src/features/operator/types";
+import { SubscriptionBadge } from "@/src/features/operator/components/ui/SubscriptionBadge";
+
+type Props = {
+  vehicles: OperatorVehicle[];
+  subscriptions: OperatorSubscription[];
+  subscriptionsLoading: boolean;
+  subscriptionsError: boolean;
+};
 
 export default function DashboardVehiclesCard({
   vehicles,
-}: {
-  vehicles: OperatorVehicle[];
-}) {
+  subscriptions,
+  subscriptionsLoading,
+  subscriptionsError,
+}: Props) {
   return (
     <section className="mt-5 rounded-2xl border border-line bg-white p-4 shadow-route sm:mt-7 sm:p-6">
       <div className="mb-4 flex flex-col gap-2 min-[420px]:flex-row min-[420px]:items-start min-[420px]:justify-between min-[420px]:gap-4">
         <div className="min-w-0">
           <h2 className="text-base font-bold text-ink">Your vehicles</h2>
           <p className="mt-1 text-sm leading-5 text-muted">
-            Start here to review vehicle and trip setup.
+            Subscription status for each vehicle. Renew or upgrade from the vehicles page.
           </p>
         </div>
         <Link
@@ -22,6 +32,11 @@ export default function DashboardVehiclesCard({
           Manage vehicles
         </Link>
       </div>
+      {subscriptionsError && (
+        <p role="status" className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          Subscription status could not be loaded. Open the vehicles page to try again.
+        </p>
+      )}
       {vehicles.length === 0 ? (
         <EmptyState
           title="No vehicles yet"
@@ -31,33 +46,58 @@ export default function DashboardVehiclesCard({
         />
       ) : (
         <div className="divide-y divide-line">
-          {vehicles.slice(0, 5).map((vehicle) => (
-            <div
-              key={vehicle.id}
-              className="flex items-center justify-between gap-3 py-3"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
-                >
-                  ▣
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-ink">
-                    {vehicle.plate_no}
-                  </p>
-                  <p className="text-xs text-muted">{vehicle.seat_count} seats</p>
-                </div>
-              </div>
-              <span className="shrink-0 rounded-full bg-field px-2.5 py-1 text-xs font-semibold capitalize text-muted">
-                {vehicle.status}
-              </span>
-            </div>
-          ))}
+          {vehicles.slice(0, 5).map((vehicle) => {
+            const state = subscriptionState(
+              subscriptions.filter((item) => item.vehicle_id === vehicle.id),
+            );
+            return (
+              <VehicleSummaryRow
+                key={vehicle.id}
+                vehicle={vehicle}
+                state={state}
+                loading={subscriptionsLoading}
+              />
+            );
+          })}
         </div>
       )}
     </section>
+  );
+}
+
+function VehicleSummaryRow({
+  vehicle,
+  state,
+  loading,
+}: {
+  vehicle: OperatorVehicle;
+  state: SubscriptionState;
+  loading: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+        >
+          ▣
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-ink">{vehicle.plate_no}</p>
+          <p className="text-xs text-muted">
+            {vehicle.seat_count} seats
+            {state.kind === "active" && ` · ${state.subscription.plan_name}`}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <span className="rounded-full bg-field px-2.5 py-1 text-xs font-semibold capitalize text-muted">
+          {vehicle.status}
+        </span>
+        <SubscriptionBadge state={state} loading={loading} />
+      </div>
+    </div>
   );
 }
 

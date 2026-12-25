@@ -5,15 +5,12 @@ import {
   locationError,
   passengersError,
   travelDateError,
+  locationSuggestions,
+  MAX_ADVANCE_DAYS,
   validateSearchForm,
   type SearchFormValues,
 } from "./validation";
-import {
-  addDaysLocal,
-  isRealCalendarDate,
-  todayLocal,
-} from "@/src/lib/utils/date";
-import { isKnownLocation } from "./validation";
+import { addDaysLocal, isRealCalendarDate, todayLocal } from "@/src/lib/utils/date";
 import { MAX_PASSENGERS, buildSearchRequest } from "./schema";
 
 const KNOWN_LOCATIONS = [
@@ -64,11 +61,11 @@ describe("travelDateError", () => {
   it("rejects past dates, accepts today and future", () => {
     expect(travelDateError(addDaysLocal(todayLocal(), -1))).toMatch(/past/);
     expect(travelDateError(todayLocal())).toBeUndefined();
-    expect(travelDateError(addDaysLocal(todayLocal(), 30))).toBeUndefined();
+    expect(travelDateError(addDaysLocal(todayLocal(), MAX_ADVANCE_DAYS))).toBeUndefined();
   });
   it("enforces the configurable advance window", () => {
-    expect(travelDateError(addDaysLocal(todayLocal(), 400))).toMatch(
-      /within the next/
+    expect(travelDateError(addDaysLocal(todayLocal(), MAX_ADVANCE_DAYS + 1))).toMatch(
+      /within the next/,
     );
   });
 });
@@ -125,7 +122,7 @@ describe("buildSearchRequest (POST body validation)", () => {
     { to: "a" },
     { travelDate: "2026-02-30" },
     { minSeats: 0 },
-    { minSeats: 9 },
+    { minSeats: MAX_PASSENGERS + 1 },
     { minSeats: 2.5 },
     { minSeats: "2" },
   ])("rejects %j", (override) => {
@@ -137,5 +134,22 @@ describe("touched state constants", () => {
   it("starts untouched and can mark all fields", () => {
     expect(Object.values(EMPTY_TOUCHED).every((v) => v === false)).toBe(true);
     expect(Object.values(ALL_TOUCHED).every((v) => v === true)).toBe(true);
+  });
+});
+
+describe("locationSuggestions", () => {
+  const list = [{ name: "Darjeeling" }, { name: "Gangtok" }, { name: "Siliguri" }];
+
+  it("lists every location when nothing is typed", () => {
+    expect(locationSuggestions(list, "", "")).toEqual(["Darjeeling", "Gangtok", "Siliguri"]);
+  });
+
+  it("matches anywhere in the name, ignoring case and spaces around the text", () => {
+    expect(locationSuggestions(list, "  GANG ", "")).toEqual(["Gangtok"]);
+    expect(locationSuggestions(list, "ling", "")).toEqual(["Darjeeling"]);
+  });
+
+  it("leaves out the location chosen in the other field", () => {
+    expect(locationSuggestions(list, "", "siliguri")).toEqual(["Darjeeling", "Gangtok"]);
   });
 });

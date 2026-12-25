@@ -6,8 +6,6 @@ import type { SearchRequest } from "./schema";
 export function routeSearchQuery(request: SearchRequest | null | undefined) {
   return queryOptions({
     queryKey: ["customer", "route-search", request],
-    queryFn: request
-      ? ({ signal }) => searchAvailableRoutes(request, signal)
-      : skipToken,
+    queryFn: request ? ({ signal }) => searchAvailableRoutes(request, signal) : skipToken,
   });
 }

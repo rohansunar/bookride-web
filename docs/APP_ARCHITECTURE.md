@@ -45,6 +45,30 @@ src/
 
 Rules: a feature owns its `api.ts`, `schema.ts` and `components/`. All backend calls go through `lib/api/client.ts`, and every endpoint path and base URL is defined once in `lib/api/endpoints.ts` (`ENDPOINTS`). Add or change an endpoint there only. The Supabase SDK is used for authentication only. Tests sit beside the code they cover.
 
+### Operator feature layout
+
+```text
+features/operator/
+├── api.ts, queries.ts, types.ts   Edge Function calls, data loading, shared types
+├── session.ts                     recovery from a rejected token
+├── subscription.ts, profile.ts    pure business rules
+└── components/
+    ├── shell/       layout, sign-in check, navigation
+    ├── dashboard/   overview page
+    ├── vehicles/    list, form, subscription steps
+    ├── trips/       trips, stops, seat fares
+    ├── bookings/    bookings page and list
+    ├── profile/     operator profile
+    └── ui/          pieces shared by these screens
+```
+
+A `*View.tsx` file owns a page's data and actions; the files beside it render one part each. Logic that needs no React lives in a plain `.ts` file with a test.
+
+### Debugging
+
+- `ApiError.request` names the failed call (for example `GET operator-vehicles`) and `ApiError.status` its HTTP status. In development each failure is also logged as `[api] ...`.
+- Run `npm run check` (type-check, lint, tests) before committing.
+
 ## 4. Current Implementation Status
 
 Customer flow (no sign-in):
@@ -216,7 +240,7 @@ TanStack Query holds server data. The current search and booking draft are tab-s
 
 The Figma inventory includes a Login screen and customer/operator experiences.
 
-The operator workspace uses Supabase Auth Google OAuth and an SSR cookie-based browser client. Supabase Edge Functions validate bearer JWTs and active operator membership/permissions. The operator shell redirects users without a session to `/operator/login`; the shell does not replace backend authorization. Customer authentication, driver login policy, and customer route access remain unimplemented.
+The operator workspace uses Supabase Auth Google OAuth and an SSR cookie-based browser client. Supabase Edge Functions validate bearer JWTs and active operator membership/permissions. The operator shell redirects users without a session to `/operator/login`; the shell does not replace backend authorization. When the backend answers `401` to an operator request, the session is refreshed and the request retried once; if that fails, this device's session is cleared and the shell redirects to login (`features/operator/session.ts`). Sign out ends the session on the current device only. Google sign-in always asks which account to use, and cached operator data is discarded whenever the signed-in account changes. Customer authentication, driver login policy, and customer route access remain unimplemented.
 
 Frontend route handling is not sufficient authorization. The backend must validate the authenticated identity and permissions for protected operations.
 

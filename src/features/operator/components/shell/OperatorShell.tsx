@@ -16,11 +16,10 @@ const navItems = [
   { href: "/operator/profile", label: "Profile", icon: "◉" },
 ];
 
-export default function OperatorShell({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// The account whose data is in the query cache. Module level so it outlives the shell.
+let cacheOwner: string | null = null;
+
+export default function OperatorShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
@@ -29,27 +28,31 @@ export default function OperatorShell({
 
   useEffect(() => {
     let active = true;
+    // Cached operator data must never outlive the account it was loaded for.
+    const applyUser = (next: User | null) => {
+      const nextId = next?.id ?? null;
+      if (!nextId || (cacheOwner && cacheOwner !== nextId))
+        queryClient.removeQueries({ queryKey: ["operator"] });
+      cacheOwner = nextId;
+      setUser(next);
+      setAuthReady(true);
+    };
     const initialize = async () => {
       await Promise.resolve();
       try {
         const supabase = getSupabaseBrowserClient();
         void supabase.auth.getSession().then(({ data }) => {
           if (!active) return;
-          setUser(data.session?.user ?? null);
-          setAuthReady(true);
+          applyUser(data.session?.user ?? null);
         });
         const { data } = supabase.auth.onAuthStateChange((_event, session) => {
           if (!active) return;
-          if (!session) queryClient.removeQueries({ queryKey: ["operator"] });
-          setUser(session?.user ?? null);
-          setAuthReady(true);
+          applyUser(session?.user ?? null);
         });
         return data.subscription;
       } catch (error) {
         if (!active) return null;
-        setConfigError(
-          error instanceof Error ? error.message : "Supabase is not configured."
-        );
+        setConfigError(error instanceof Error ? error.message : "Supabase is not configured.");
         setAuthReady(true);
         return null;
       }
@@ -69,7 +72,8 @@ export default function OperatorShell({
   }, [authReady, user, configError, router]);
 
   const signOut = async () => {
-    await getSupabaseBrowserClient().auth.signOut();
+    // "local" keeps the same account signed in on the operator's other devices.
+    await getSupabaseBrowserClient().auth.signOut({ scope: "local" });
     queryClient.removeQueries({ queryKey: ["operator"] });
     router.replace("/operator/login");
   };
@@ -77,8 +81,7 @@ export default function OperatorShell({
   const accessPending = !authReady || !user;
   const accessBlocked = accessPending || Boolean(configError);
   const displayName =
-    (typeof user?.user_metadata.full_name === "string" &&
-      user.user_metadata.full_name) ||
+    (typeof user?.user_metadata.full_name === "string" && user.user_metadata.full_name) ||
     user?.email ||
     "Operator";
 
@@ -109,21 +112,12 @@ export default function OperatorShell({
               </button>
             </div>
           </div>
-          <Suspense
-            fallback={
-              <div
-                className="mt-3 h-11 lg:mt-9 lg:h-12"
-                aria-hidden="true"
-              />
-            }
-          >
+          <Suspense fallback={<div className="mt-3 h-11 lg:mt-9 lg:h-12" aria-hidden="true" />}>
             <OperatorNavigation />
           </Suspense>
           <div className="hidden lg:absolute lg:inset-x-5 lg:bottom-5 lg:block">
             <div className="mb-3 rounded-xl bg-surface p-3">
-              <p className="truncate text-sm font-semibold text-ink">
-                {displayName}
-              </p>
+              <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
               <p className="truncate text-xs text-muted">{user?.email}</p>
             </div>
             <button
@@ -136,7 +130,9 @@ export default function OperatorShell({
           </div>
         </aside>
 
-        <div className="min-w-0">{children}</div>
+        <div key={user?.id ?? "signed-out"} className="min-w-0">
+          {children}
+        </div>
       </div>
 
       {accessBlocked && (
@@ -165,23 +161,17 @@ function OperatorNavigation() {
       {navItems.map((item) => {
         const active =
           pathname === item.href ||
-          (item.href === "/operator/vehicles" &&
-            pathname.startsWith("/operator/trips"));
+          (item.href === "/operator/vehicles" && pathname.startsWith("/operator/trips"));
         return (
           <Link
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={`flex min-h-11 shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
-              active
-                ? "bg-brand-soft text-brand-dark"
-                : "text-muted hover:bg-field"
+              active ? "bg-brand-soft text-brand-dark" : "text-muted hover:bg-field"
             }`}
           >
-            <span
-              aria-hidden="true"
-              className="grid size-6 place-items-center text-base"
-            >
+            <span aria-hidden="true" className="grid size-6 place-items-center text-base">
               {item.icon}
             </span>
             {item.label}

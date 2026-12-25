@@ -8,7 +8,9 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 export class ApiError extends Error {
   constructor(
     message: string,
-    public readonly status?: number
+    public readonly status?: number,
+    /** Which call failed, e.g. "GET operator-vehicles". For debugging, not for display. */
+    public readonly request?: string
   ) {
     super(message);
     this.name = "ApiError";
@@ -33,11 +35,47 @@ function errorMessage(status: number, body: unknown) {
     : "The request could not be completed. Please try again.";
 }
 
+export interface UnauthorizedHandler {
+  /** A fresh access token, or null if the session cannot be renewed. */
+  renew: () => Promise<string | null>;
+  /** Called when a freshly renewed token is rejected too. */
+  expire: () => Promise<void>;
+}
+
+let unauthorized: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+  unauthorized = handler;
+}
+
+const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
+
 /**
  * The only place the app performs HTTP requests to the backend.
  * Callers pass an entry from `ENDPOINTS` (lib/api/endpoints.ts), never a raw path.
+ * A signed-in request rejected with 401 is retried once with a renewed token.
  */
 export async function apiRequest(
+  endpoint: Endpoint,
+  options: ApiRequestOptions = {}
+): Promise<unknown> {
+  try {
+    return await send(endpoint, options);
+  } catch (error) {
+    if (!options.token || !unauthorized || !isUnauthorized(error)) throw error;
+    const token = await unauthorized.renew();
+    if (!token) throw error;
+    try {
+      // Safe for writes too: a 401 is refused before anything is processed.
+      return await send(endpoint, { ...options, token });
+    } catch (retryError) {
+      if (isUnauthorized(retryError)) await unauthorized.expire();
+      throw retryError;
+    }
+  }
+}
+
+async function send(
   endpoint: Endpoint,
   {
     method = "GET",
@@ -60,6 +98,14 @@ export async function apiRequest(
   }
   headers.apikey = PUBLISHABLE_KEY;
 
+  const fail = (message: string, status?: number) => {
+    const request = `${method} ${endpoint.path}`;
+    // The path only: query strings and bodies can carry personal data.
+    if (process.env.NODE_ENV === "development")
+      console.warn(`[api] ${request} failed (${status ?? "no response"}): ${message}`);
+    return new ApiError(message, status, request);
+  };
+
   const timeout = AbortSignal.timeout(timeoutMs);
   let response: Response;
   try {
@@ -71,7 +117,7 @@ export async function apiRequest(
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new ApiError(
+    throw fail(
       (error as Error | null)?.name === "TimeoutError"
         ? "Request timed out. Please try again."
         : "Network error. Please check your connection."
@@ -81,10 +127,10 @@ export async function apiRequest(
   if (response.status === 204) return null;
   const result: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
-    throw new ApiError(errorMessage(response.status, result), response.status);
+    throw fail(errorMessage(response.status, result), response.status);
   }
   if (result === undefined) {
-    throw new ApiError("Unexpected response from server.", response.status);
+    throw fail("Unexpected response from server.", response.status);
   }
   return result;
 }

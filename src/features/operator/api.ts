@@ -9,8 +9,11 @@ import type {
   OperatorProfileInput,
   OperatorStop,
   OperatorTrip,
+  OperatorSubscription,
   OperatorVehicle,
   StopFields,
+  SubscriptionPayment,
+  SubscriptionPlan,
   TripFareData,
   TripFields,
   VehicleFields,
@@ -24,12 +27,20 @@ type Auth = { token: string; signal?: AbortSignal };
 const request = <T>(...args: Parameters<typeof apiRequest>) => apiRequest(...args) as Promise<T>;
 
 export const vehiclesApi = {
-  list: (auth: Auth) =>
-    request<{ vehicles: OperatorVehicle[] }>(ENDPOINTS.operatorVehicles, auth),
+  list: (auth: Auth) => request<{ vehicles: OperatorVehicle[] }>(ENDPOINTS.operatorVehicles, auth),
   create: (token: string, body: VehicleFields & { status: "draft" }) =>
-    request(ENDPOINTS.operatorVehicles, { token, method: "POST", body }),
+    request<{ vehicle: OperatorVehicle }>(ENDPOINTS.operatorVehicles, {
+      token,
+      method: "POST",
+      body,
+    }),
   update: (token: string, vehicle_id: string, body: VehicleFields) =>
-    request(ENDPOINTS.operatorVehicles, { token, method: "PATCH", query: { vehicle_id }, body }),
+    request<{ vehicle: OperatorVehicle }>(ENDPOINTS.operatorVehicles, {
+      token,
+      method: "PATCH",
+      query: { vehicle_id },
+      body,
+    }),
   remove: (token: string, vehicle_id: string) =>
     request(ENDPOINTS.operatorVehicles, { token, method: "DELETE", query: { vehicle_id } }),
 };
@@ -53,7 +64,12 @@ export const stopsApi = {
   create: (token: string, trip: TripRef, fields: StopFields) =>
     request(ENDPOINTS.operatorTripStops, { token, method: "POST", body: { ...trip, ...fields } }),
   update: (token: string, trip: TripRef, stop_id: string, body: StopFields) =>
-    request(ENDPOINTS.operatorTripStops, { token, method: "PATCH", query: { ...trip, stop_id }, body }),
+    request(ENDPOINTS.operatorTripStops, {
+      token,
+      method: "PATCH",
+      query: { ...trip, stop_id },
+      body,
+    }),
   remove: (token: string, trip: TripRef, stop_id: string) =>
     request(ENDPOINTS.operatorTripStops, { token, method: "DELETE", query: { ...trip, stop_id } }),
 };
@@ -85,9 +101,40 @@ export const vehicleBookingsApi = {
     }),
 };
 
+// A vehicle is paid for in steps: choose a plan, pay by UPI, then submit the UTR.
+export const subscriptionsApi = {
+  plans: (auth: Auth) =>
+    request<{ plans: SubscriptionPlan[] }>(ENDPOINTS.operatorVehicleSubscriptions, {
+      ...auth,
+      query: { resource: "plans" },
+    }),
+  list: (auth: Auth) =>
+    request<{ subscriptions: OperatorSubscription[] }>(
+      ENDPOINTS.operatorVehicleSubscriptions,
+      auth,
+    ),
+  subscribe: (token: string, body: { vehicle_id: string; plan_id: string }) =>
+    request<{ subscription: OperatorSubscription }>(ENDPOINTS.operatorVehicleSubscriptions, {
+      token,
+      method: "POST",
+      body,
+    }),
+  payment: (auth: Auth, subscription_id: string) =>
+    request<SubscriptionPayment>(ENDPOINTS.operatorVehicleSubscriptions, {
+      ...auth,
+      query: { resource: "payment", subscription_id },
+    }),
+  submitPayment: (token: string, subscription_id: string, upi_transaction_id: string) =>
+    request<{ subscription: OperatorSubscription }>(ENDPOINTS.operatorVehicleSubscriptions, {
+      token,
+      method: "PATCH",
+      query: { subscription_id },
+      body: { upi_transaction_id },
+    }),
+};
+
 export const profileApi = {
-  get: (auth: Auth) =>
-    request<{ operator: OperatorProfile }>(ENDPOINTS.operatorProfile, auth),
+  get: (auth: Auth) => request<{ operator: OperatorProfile }>(ENDPOINTS.operatorProfile, auth),
   update: (token: string, body: OperatorProfileInput) =>
     request<{ operator: OperatorProfile }>(ENDPOINTS.operatorProfile, {
       token,

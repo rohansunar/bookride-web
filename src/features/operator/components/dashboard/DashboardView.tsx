@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
-import OperatorBookingsList from "@/src/features/operator/components/OperatorBookingsList";
+import OperatorBookingsList from "@/src/features/operator/components/bookings/OperatorBookingsList";
 import DashboardAccountCard from "@/src/features/operator/components/dashboard/DashboardAccountCard";
 import DashboardMetrics, {
   MetricSkeleton,
@@ -12,12 +12,21 @@ import DashboardVehiclesCard from "@/src/features/operator/components/dashboard/
 import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
 import PageHeader from "@/src/features/operator/components/ui/PageHeader";
 import RetryButton from "@/src/features/operator/components/ui/RetryButton";
-import { fetchOperatorDashboard, operatorQueryKeys } from "@/src/features/operator/queries";
+import {
+  fetchOperatorDashboard,
+  fetchSubscriptions,
+  operatorQueryKeys,
+} from "@/src/features/operator/queries";
 
 export default function DashboardView() {
   const dashboard = useQuery({
     queryKey: operatorQueryKeys.dashboard,
     queryFn: ({ signal }) => fetchOperatorDashboard(signal),
+  });
+  // Same cache entry as the vehicles page, so both show one status.
+  const subscriptionsQuery = useQuery({
+    queryKey: operatorQueryKeys.subscriptions,
+    queryFn: ({ signal }) => fetchSubscriptions(signal),
   });
   const vehicles = dashboard.data?.vehicles ?? [];
   const futureBookings = dashboard.data?.futureBookings ?? null;
@@ -84,13 +93,15 @@ export default function DashboardView() {
               />
             </div>
           )}
-          <DashboardVehiclesCard vehicles={vehicles} />
+          <DashboardVehiclesCard
+            vehicles={vehicles}
+            subscriptions={subscriptionsQuery.data ?? []}
+            subscriptionsLoading={subscriptionsQuery.isPending}
+            subscriptionsError={subscriptionsQuery.isError}
+          />
           {!bookingError && (
             <div className="mt-4 sm:mt-5">
-              <OperatorBookingsList
-                bookings={dashboard.data.bookings}
-                title="Booking list"
-              />
+              <OperatorBookingsList bookings={dashboard.data.bookings} title="Booking list" />
             </div>
           )}
           <DashboardQuickLinks />

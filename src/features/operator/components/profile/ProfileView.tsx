@@ -15,15 +15,14 @@ import {
   OPERATOR_STATUS_META,
   UPI_ID_PATTERN,
 } from "@/src/features/operator/profile";
-import ErrorCard from "./ui/ErrorCard";
-import OperatorStatusBadge from "./ui/OperatorStatusBadge";
-import PageHeader from "./ui/PageHeader";
-import RetryButton from "./ui/RetryButton";
+import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
+import OperatorStatusBadge from "@/src/features/operator/components/ui/OperatorStatusBadge";
+import PageHeader from "@/src/features/operator/components/ui/PageHeader";
+import RetryButton from "@/src/features/operator/components/ui/RetryButton";
 
 const INPUT =
   "min-h-12 w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink outline-none placeholder:text-muted/60 focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20 aria-[invalid=true]:border-red-600";
-const LABEL =
-  "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
+const LABEL = "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.55px] text-muted";
 
 type FormValues = {
   display_name: string;
@@ -83,10 +82,7 @@ export default function ProfileView() {
       )}
 
       {profileQuery.isSuccess && (
-        <ProfileForm
-          key={profileQuery.data.id}
-          profile={profileQuery.data}
-        />
+        <ProfileForm key={profileQuery.data.id} profile={profileQuery.data} />
       )}
     </main>
   );
@@ -111,11 +107,7 @@ function ProfileSkeleton() {
   );
 }
 
-function ProfileForm({
-  profile,
-}: {
-  profile: Awaited<ReturnType<typeof fetchOperatorProfile>>;
-}) {
+function ProfileForm({ profile }: { profile: Awaited<ReturnType<typeof fetchOperatorProfile>> }) {
   const [values, setValues] = useState<FormValues>({
     display_name: profile.display_name ?? "",
     phone: profile.phone ?? "",
@@ -123,9 +115,7 @@ function ProfileForm({
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [success, setSuccess] = useState(false);
-  const updateProfile = useOperatorMutation<OperatorProfileInput>(
-    profileApi.update
-  );
+  const updateProfile = useOperatorMutation<OperatorProfileInput>(profileApi.update);
   const missingFields = getMissingProfileFields(profile);
   const statusMeta = OPERATOR_STATUS_META[profile.status];
 
@@ -147,7 +137,7 @@ function ProfileForm({
         phone: values.phone.trim(),
         upi_id: values.upi_id.trim(),
       },
-      { onSuccess: () => setSuccess(true) }
+      { onSuccess: () => setSuccess(true) },
     );
   };
 
@@ -157,16 +147,14 @@ function ProfileForm({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className={LABEL}>Account status</p>
-            <p className="mt-1.5 text-sm leading-5 text-muted">
-              {statusMeta.description}
-            </p>
+            <p className="mt-1.5 text-sm leading-5 text-muted">{statusMeta.description}</p>
           </div>
           <OperatorStatusBadge status={profile.status} />
         </div>
         {missingFields.length > 0 && (
           <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">
-            Complete your {formatFieldList(missingFields)} to finish setting up
-            your operator profile.
+            Complete your {formatFieldList(missingFields)} to finish setting up your operator
+            profile.
           </p>
         )}
       </section>
@@ -184,9 +172,7 @@ function ProfileForm({
             Profile updated successfully.
           </p>
         )}
-        {updateProfile.error && (
-          <ErrorCard message={updateProfile.error.message} />
-        )}
+        {updateProfile.error && <ErrorCard message={updateProfile.error.message} />}
 
         <ProfileField
           id="profile-email"
@@ -204,12 +190,7 @@ function ProfileForm({
           />
         </ProfileField>
 
-        <ProfileField
-          id="profile-name"
-          label="Name"
-          required
-          error={errors.display_name}
-        >
+        <ProfileField id="profile-name" label="Name" required error={errors.display_name}>
           <input
             id="profile-name"
             type="text"
@@ -223,12 +204,7 @@ function ProfileForm({
           />
         </ProfileField>
 
-        <ProfileField
-          id="profile-phone"
-          label="Phone"
-          required
-          error={errors.phone}
-        >
+        <ProfileField id="profile-phone" label="Phone" required error={errors.phone}>
           <input
             id="profile-phone"
             type="tel"
@@ -262,9 +238,7 @@ function ProfileForm({
             placeholder="e.g. name@bank"
             aria-invalid={Boolean(errors.upi_id)}
             aria-describedby={
-              errors.upi_id
-                ? "profile-upi-error profile-upi-hint"
-                : "profile-upi-hint"
+              errors.upi_id ? "profile-upi-error profile-upi-hint" : "profile-upi-hint"
             }
             className={INPUT}
           />
@@ -311,7 +285,11 @@ function ProfileField({
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-[12px] font-medium leading-[17px] text-red-600">
+        <p
+          id={errorId}
+          role="alert"
+          className="text-[12px] font-medium leading-[17px] text-red-600"
+        >
           {error}
         </p>
       )}

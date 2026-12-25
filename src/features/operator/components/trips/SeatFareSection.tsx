@@ -30,17 +30,28 @@ type Props = {
 const routeKey = (route: TripFareRoute) => `${route.from_stop_order}-${route.to_stop_order}`;
 
 /** Seat map for setting fares. Pick a pickup/drop-off segment, then a seat to edit its price. */
-export default function SeatFareSection({ fareData, stopNameAt, saving, draftValue, onDraftChange, onSave, onRemove }: Props) {
+export default function SeatFareSection({
+  fareData,
+  stopNameAt,
+  saving,
+  draftValue,
+  onDraftChange,
+  onSave,
+  onRemove,
+}: Props) {
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
   const [activeSeat, setActiveSeat] = useState<string | null>(null);
 
-  const route = fareData.fares.find((item) => routeKey(item) === selectedRoute) ?? fareData.fares[0];
+  const route =
+    fareData.fares.find((item) => routeKey(item) === selectedRoute) ?? fareData.fares[0];
   const layout = fareData.layout;
   const seat = route?.seats.find((item) => item.seat_code === activeSeat) ?? null;
 
   if (!route) return null;
 
-  const seatCell = layout?.seat_map.rows.flat().find((cell): cell is SeatSlot => cell.type === "seat" && cell.code === activeSeat);
+  const seatCell = layout?.seat_map.rows
+    .flat()
+    .find((cell): cell is SeatSlot => cell.type === "seat" && cell.code === activeSeat);
   const positionLabel = seatCell ? seatPositionLabel(seatCell.position) : null;
 
   const pickSegment = (next: TripFareRoute) => {
@@ -51,7 +62,9 @@ export default function SeatFareSection({ fareData, stopNameAt, saving, draftVal
   return (
     <div className="space-y-5">
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Pickup and drop-off</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+          Pickup and drop-off
+        </p>
         <div className="flex flex-wrap gap-2">
           {fareData.fares.map((item) => {
             const active = routeKey(item) === routeKey(route);
@@ -62,10 +75,13 @@ export default function SeatFareSection({ fareData, stopNameAt, saving, draftVal
                 aria-pressed={active}
                 onClick={() => pickSegment(item)}
                 className={`rounded-xl border px-3 py-2 text-left text-sm transition-colors ${
-                  active ? "border-brand bg-brand-soft font-semibold text-brand-dark" : "border-line bg-white text-ink hover:border-brand/50"
+                  active
+                    ? "border-brand bg-brand-soft font-semibold text-brand-dark"
+                    : "border-line bg-white text-ink hover:border-brand/50"
                 }`}
               >
-                {stopNameAt(item.from_stop_order)} <span className="text-brand">→</span> {stopNameAt(item.to_stop_order)}
+                {stopNameAt(item.from_stop_order)} <span className="text-brand">→</span>{" "}
+                {stopNameAt(item.to_stop_order)}
               </button>
             );
           })}
@@ -75,7 +91,9 @@ export default function SeatFareSection({ fareData, stopNameAt, saving, draftVal
       {!layout ? (
         <div className="rounded-xl bg-surface px-5 py-8 text-center">
           <p className="font-semibold text-ink">No seat layout for this vehicle</p>
-          <p className="mt-1 text-sm text-muted">Seat fares can be set once the vehicle has a layout.</p>
+          <p className="mt-1 text-sm text-muted">
+            Seat fares can be set once the vehicle has a layout.
+          </p>
         </div>
       ) : (
         <SeatFareMap
@@ -124,7 +142,12 @@ function SeatFareMap({
       items={[
         { label: "Fare set", swatch: "size-3.5 rounded-[5px] border border-slate-400 bg-white" },
         ...(hasUnset
-          ? [{ label: "No fare", swatch: "size-3.5 rounded-[5px] border border-dashed border-slate-400" }]
+          ? [
+              {
+                label: "No fare",
+                swatch: "size-3.5 rounded-[5px] border border-dashed border-slate-400",
+              },
+            ]
           : []),
         { label: "Editing", swatch: "size-3.5 rounded-[5px] border border-brand-dark bg-brand" },
         ...(hasWindow ? [{ label: "Window", swatch: "h-3.5 w-[3px] rounded-full bg-accent" }] : []),
@@ -170,7 +193,11 @@ function SeatFareMap({
             </span>
             <span
               className={`${SEAT_CAPTION} ${
-                active ? "font-semibold text-brand-dark" : unset ? "italic text-slate-400" : "text-muted"
+                active
+                  ? "font-semibold text-brand-dark"
+                  : unset
+                    ? "italic text-slate-400"
+                    : "text-muted"
               }`}
               aria-hidden
             >
@@ -220,7 +247,11 @@ function SeatFareEditor({
           </p>
           <p className="mt-0.5 text-xs text-muted">{segmentLabel}</p>
         </div>
-        <button type="button" onClick={onClose} className="shrink-0 text-sm font-semibold text-muted hover:text-ink">
+        <button
+          type="button"
+          onClick={onClose}
+          className="shrink-0 text-sm font-semibold text-muted hover:text-ink"
+        >
           Close
         </button>
       </div>

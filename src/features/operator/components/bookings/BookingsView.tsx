@@ -1,14 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import OperatorBookingsList from "@/src/features/operator/components/OperatorBookingsList";
+import OperatorBookingsList from "@/src/features/operator/components/bookings/OperatorBookingsList";
 import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
 import PageHeader from "@/src/features/operator/components/ui/PageHeader";
 import RetryButton from "@/src/features/operator/components/ui/RetryButton";
-import {
-  fetchOperatorBookings,
-  operatorQueryKeys,
-} from "@/src/features/operator/queries";
+import { fetchOperatorBookings, operatorQueryKeys } from "@/src/features/operator/queries";
 
 export default function BookingsView() {
   const bookingsQuery = useQuery({
@@ -55,9 +52,13 @@ function BookingsSkeleton() {
 function EmptyBookings() {
   return (
     <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-14 text-center">
-      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-soft text-xl text-brand">▦</span>
+      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-soft text-xl text-brand">
+        ▦
+      </span>
       <h2 className="mt-4 font-bold text-ink">No bookings yet</h2>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-muted">New bookings for your vehicles will appear here.</p>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
+        New bookings for your vehicles will appear here.
+      </p>
     </div>
   );
 }

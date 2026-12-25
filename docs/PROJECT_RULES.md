@@ -34,42 +34,9 @@ The backend is described as a separate NestJS application, but backend source co
 
 Do not assume additional libraries are installed. Check `package.json` before using a dependency.
 
-## 3. Verified Source Structure
+## 3. Source Structure
 
-The current source files include:
-
-```text
-src/
-├── app/
-│   ├── (public)/
-│   ├── (customer)/
-│   ├── (operator-auth)/
-│   ├── (operator)/
-│   ├── favicon.ico
-│   ├── globals.css
-│   └── layout.tsx
-├── components/
-├── features/
-│   ├── booking/
-│   ├── home/
-│   └── operator/
-└── lib/
-    ├── api/
-    ├── supabase/
-    └── utils/
-```
-
-These planned directories currently contain no implementation files:
-
-```text
-src/hooks/
-src/config/
-src/types/
-```
-
-Introduce files there only when the architecture requires them. Do not assume files or reusable components already exist inside them.
-
-The `(public)` directory is a Next.js route group. Its name does not appear in the browser URL. The current homepage source maps to `/`.
+The source structure is described in `APP_ARCHITECTURE.md`; keep it there so it is maintained in one place.
 
 ## 4. General Development Principles
 

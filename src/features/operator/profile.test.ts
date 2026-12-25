@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatFieldList,
-  getMissingProfileFields,
-  UPI_ID_PATTERN,
-} from "./profile";
+import { formatFieldList, getMissingProfileFields, UPI_ID_PATTERN } from "./profile";
 
 describe("operator profile helpers", () => {
   it("detects missing required profile fields", () => {
@@ -12,23 +8,21 @@ describe("operator profile helpers", () => {
         display_name: "Asha",
         phone: null,
         upi_id: "  ",
-      })
+      }),
     ).toEqual(["Phone", "UPI ID"]);
     expect(
       getMissingProfileFields({
         display_name: "Asha",
         phone: "9845012345",
         upi_id: "asha@bank",
-      })
+      }),
     ).toEqual([]);
   });
 
   it("formats missing field lists for prompts", () => {
     expect(formatFieldList(["Phone"])).toBe("Phone");
     expect(formatFieldList(["Phone", "UPI ID"])).toBe("Phone and UPI ID");
-    expect(formatFieldList(["Name", "Phone", "UPI ID"])).toBe(
-      "Name, Phone, and UPI ID"
-    );
+    expect(formatFieldList(["Name", "Phone", "UPI ID"])).toBe("Name, Phone, and UPI ID");
   });
 
   it("accepts expected UPI IDs and rejects malformed ones", () => {

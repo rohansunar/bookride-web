@@ -2,12 +2,7 @@ import type { VehicleLayout } from "@/src/features/seat-map/schema";
 
 export type { VehicleLayout };
 
-export type VehicleStatus =
-  | "draft"
-  | "pending"
-  | "approved"
-  | "active"
-  | "suspended";
+export type VehicleStatus = "draft" | "pending" | "approved" | "active" | "suspended";
 
 export type OperatorVehicle = {
   id: string;
@@ -17,7 +12,6 @@ export type OperatorVehicle = {
   seat_count: number;
   vehicle_layout_id: string;
 };
-
 
 export type OperatorTrip = {
   id: string;
@@ -39,7 +33,6 @@ export type OperatorStop = {
   arrives_time: string | null;
   departs_time: string | null;
 };
-
 
 export type TripFareRoute = {
   from_stop_order: number;
@@ -81,6 +74,47 @@ export type ReviewBookingPaymentInput = {
   decision: "confirm" | "reject";
 };
 
+export type SubscriptionStatus =
+  "pending_payment" | "payment_submitted" | "active" | "rejected" | "expired" | "cancelled";
+
+export type SubscriptionPlan = {
+  id: string;
+  name: string;
+  months: number;
+  base_price: number;
+  discount_percent: number;
+  /** What the operator pays: base_price less discount_percent. 0 means free. */
+  price: number;
+};
+
+export type OperatorSubscription = {
+  id: string;
+  vehicle_id: string;
+  plan_id: string;
+  plan_name: string;
+  months: number;
+  discount_percent: number;
+  amount: number;
+  status: SubscriptionStatus;
+  payment_submitted_at: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+};
+
+/** UPI request for an unpaid subscription. `qr_svg` is an SVG document rendered as an image. */
+export type SubscriptionPayment = {
+  subscription_id: string;
+  plan_name: string;
+  months: number;
+  plate_no: string;
+  amount: string;
+  currency: "INR";
+  payee_name: string;
+  upi_id: string;
+  upi_uri: string;
+  qr_svg: string;
+};
 
 export type VehicleFields = { plate_no: string; vehicle_layout_id: string };
 export type TripFields = { operating_days: number[] | null; time_zone: string };

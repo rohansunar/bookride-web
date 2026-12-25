@@ -44,13 +44,12 @@ export default function SearchResults({
       <header className="sticky top-0 z-10 border-b border-line/80 bg-white/95 px-4 pb-[15px] pt-3.5 backdrop-blur">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-              <p className="text-[12px] font-normal leading-[17px] tracking-[0.1px] text-muted">
-                {formatTravelDate(travelDate)} •{" "}
-                {viewStatus === "done" ? routes.length : "…"}{" "}
-                {routes.length === 1 ? "Shared Ride" : "Shared Rides"}
-              </p>
-            </div>
+            <p className="text-[12px] font-normal leading-[17px] tracking-[0.1px] text-muted">
+              {formatTravelDate(travelDate)} • {viewStatus === "done" ? routes.length : "…"}{" "}
+              {routes.length === 1 ? "Shared Ride" : "Shared Rides"}
+            </p>
           </div>
+        </div>
       </header>
 
       <main className="flex flex-1 flex-col gap-4 px-4 pb-4 pt-5 stagger">
@@ -85,9 +84,7 @@ export default function SearchResults({
         {viewStatus === "done" && routes.length > 0 && <RideDisclaimer />}
 
         {viewStatus === "done" &&
-          routes.map((route) => (
-            <RideResultCard key={route.trip_id} route={route} />
-          ))}
+          routes.map((route) => <RideResultCard key={route.trip_id} route={route} />)}
       </main>
     </div>
   );

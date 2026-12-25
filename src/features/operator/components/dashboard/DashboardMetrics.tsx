@@ -6,22 +6,12 @@ type MetricCardProps = {
   className?: string;
 };
 
-export function MetricCard({
-  label,
-  value,
-  detail,
-  icon,
-  className = "",
-}: MetricCardProps) {
+export function MetricCard({ label, value, detail, icon, className = "" }: MetricCardProps) {
   return (
-    <div
-      className={`rounded-2xl border border-line bg-white p-4 shadow-route sm:p-6 ${className}`}
-    >
+    <div className={`rounded-2xl border border-line bg-white p-4 shadow-route sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold leading-4 text-muted sm:text-sm">
-            {label}
-          </p>
+          <p className="text-xs font-semibold leading-4 text-muted sm:text-sm">{label}</p>
           <p className="mt-2 text-2xl font-bold tracking-tight text-ink sm:mt-3 sm:text-4xl">
             {value}
           </p>

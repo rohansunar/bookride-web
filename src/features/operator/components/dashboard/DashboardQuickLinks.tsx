@@ -23,10 +23,7 @@ const QUICK_LINKS = [
 
 export default function DashboardQuickLinks() {
   return (
-    <section
-      aria-label="Quick links"
-      className="mt-4 grid gap-3 sm:mt-5 sm:gap-4 md:grid-cols-3"
-    >
+    <section aria-label="Quick links" className="mt-4 grid gap-3 sm:mt-5 sm:gap-4 md:grid-cols-3">
       {QUICK_LINKS.map((link) => (
         <QuickLink key={link.href} {...link} />
       ))}
@@ -34,12 +31,7 @@ export default function DashboardQuickLinks() {
   );
 }
 
-function QuickLink({
-  href,
-  title,
-  description,
-  icon,
-}: (typeof QUICK_LINKS)[number]) {
+function QuickLink({ href, title, description, icon }: (typeof QUICK_LINKS)[number]) {
   return (
     <Link
       href={href}
@@ -55,9 +47,7 @@ function QuickLink({
         <span className="block font-bold leading-5 text-ink group-hover:text-brand">
           {title} <span aria-hidden="true">→</span>
         </span>
-        <span className="mt-1 block text-sm leading-5 text-muted">
-          {description}
-        </span>
+        <span className="mt-1 block text-sm leading-5 text-muted">{description}</span>
       </span>
     </Link>
   );

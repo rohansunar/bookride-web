@@ -3,10 +3,8 @@ export const MAX_LOCATION_LENGTH = 80;
 // Display timing is decided by the component via touched/submitted state.
 import { isRealCalendarDate, todayLocal, addDaysLocal } from "@/src/lib/utils/date";
 import { MAX_PASSENGERS } from "./schema";
-// Falls back to 365 if the env var is missing or not a finite number.
-const configuredAdvanceDays = Number(
-  process.env.NEXT_PUBLIC_MAX_ADVANCE_BOOKING_DAYS ?? "15"
-);
+// 15 days when the env var is unset; 365 when it is set to something that is not a number.
+const configuredAdvanceDays = Number(process.env.NEXT_PUBLIC_MAX_ADVANCE_BOOKING_DAYS ?? "15");
 export const MAX_ADVANCE_DAYS = Number.isFinite(configuredAdvanceDays)
   ? configuredAdvanceDays
   : 365;
@@ -44,6 +42,25 @@ export const ALL_TOUCHED: SearchFormTouched = {
 };
 
 /**
+ * Suggestions for one location field: names containing what was typed, minus
+ * the other field's location so From and To cannot match.
+ */
+export function locationSuggestions(
+  locations: { name: string }[],
+  typed: string,
+  exclude: string,
+): string[] {
+  const query = typed.trim().toLowerCase();
+  const excluded = exclude.trim().toLowerCase();
+  return locations
+    .map((location) => location.name)
+    .filter(
+      (name) =>
+        name.toLowerCase() !== excluded && (query === "" || name.toLowerCase().includes(query)),
+    );
+}
+
+/**
  * Check if a value matches a known location from the provided list.
  * When no locations list is provided, returns true (lenient validation).
  */
@@ -58,7 +75,7 @@ export function locationError(
   value: string,
   selected: boolean,
   label: "From" | "To",
-  locations?: { id: string; name: string }[]
+  locations?: { id: string; name: string }[],
 ): string | undefined {
   const trimmed = value.trim();
   if (!trimmed) return `Please select a ${label} location.`;
@@ -69,8 +86,7 @@ export function locationError(
 
 export function travelDateError(value: string): string | undefined {
   if (!value) return "Please select a travel date.";
-  if (!isRealCalendarDate(value))
-    return "Please enter a valid calendar date (YYYY-MM-DD).";
+  if (!isRealCalendarDate(value)) return "Please enter a valid calendar date (YYYY-MM-DD).";
   const today = todayLocal();
   if (value < today) return "Travel date cannot be in the past.";
   if (value > addDaysLocal(today, MAX_ADVANCE_DAYS))
@@ -88,7 +104,7 @@ export function passengersError(seats: number): string | undefined {
 // From and To must differ (case-insensitive); reported on `to`.
 export function validateSearchForm(
   values: SearchFormValues,
-  locations?: { id: string; name: string }[]
+  locations?: { id: string; name: string }[],
 ): SearchFormErrors {
   const errors: SearchFormErrors = {};
 
@@ -98,9 +114,7 @@ export function validateSearchForm(
   const toErr = locationError(values.to, values.toSelected, "To", locations);
   if (toErr) {
     errors.to = toErr;
-  } else if (
-    values.from.trim().toLowerCase() === values.to.trim().toLowerCase()
-  ) {
+  } else if (values.from.trim().toLowerCase() === values.to.trim().toLowerCase()) {
     errors.to = "From and To locations must be different.";
   }
 

@@ -34,9 +34,7 @@ function SearchSummary({
   return (
     <section className="flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-white px-4 py-3 shadow-card">
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.4px] text-muted">
-          Route
-        </p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.4px] text-muted">Route</p>
         <p className="truncate text-[14px] font-semibold leading-5 text-ink">
           {from} <span aria-hidden="true">→</span> {to}
         </p>
@@ -63,39 +61,34 @@ export default function HomeSearchSection() {
 
   return (
     <div className="flex flex-col gap-6 px-4">
-      {!results && <div
-        role="tablist"
-        aria-label="Booking mode"
-        className="flex gap-1.5 rounded-3xl border border-line/70 bg-line/70 p-[7px]"
-      >
-        {TABS.map((tab) => {
-          const selected = mode === tab.mode;
-          return (
-            <button
-              key={tab.mode}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setMode(tab.mode)}
-              className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-[13px] ${
-                selected
-                  ? "bg-white shadow-chip text-brand"
-                  : "text-muted"
-              }`}
-            >
-              <Image
-                src={selected ? tab.iconActive : tab.icon}
-                alt=""
-                width={18}
-                height={18}
-              />
-              <span className="text-[12px] font-semibold leading-4 tracking-[0.2px]">
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>}
+      {!results && (
+        <div
+          role="tablist"
+          aria-label="Booking mode"
+          className="flex gap-1.5 rounded-3xl border border-line/70 bg-line/70 p-[7px]"
+        >
+          {TABS.map((tab) => {
+            const selected = mode === tab.mode;
+            return (
+              <button
+                key={tab.mode}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setMode(tab.mode)}
+                className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-[13px] ${
+                  selected ? "bg-white shadow-chip text-brand" : "text-muted"
+                }`}
+              >
+                <Image src={selected ? tab.iconActive : tab.icon} alt="" width={18} height={18} />
+                <span className="text-[12px] font-semibold leading-4 tracking-[0.2px]">
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {results ? (
         <>

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import type { OperatorProfileWithEmail } from "../../queries";
+import type { OperatorProfileWithEmail } from "@/src/features/operator/queries";
 import {
   formatFieldList,
   getMissingProfileFields,
   OPERATOR_STATUS_META,
-} from "../../profile";
-import OperatorStatusBadge from "../ui/OperatorStatusBadge";
+} from "@/src/features/operator/profile";
+import OperatorStatusBadge from "@/src/features/operator/components/ui/OperatorStatusBadge";
 
 export default function DashboardAccountCard({
   profile,
@@ -64,9 +64,7 @@ export default function DashboardAccountCard({
             <p className="truncate text-sm font-bold text-ink">
               {displayName || "Operator profile"}
             </p>
-            <p className="truncate text-xs text-muted">
-              {profile.email ?? "Email unavailable"}
-            </p>
+            <p className="truncate text-xs text-muted">{profile.email ?? "Email unavailable"}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
@@ -86,8 +84,7 @@ export default function DashboardAccountCard({
           <div className="min-w-0">
             <p className="text-sm font-semibold">Complete your operator profile</p>
             <p className="mt-0.5 text-xs leading-5">
-              Add your {formatFieldList(missingFields)} so customers can reach
-              you and pay you.
+              Add your {formatFieldList(missingFields)} so customers can reach you and pay you.
             </p>
           </div>
           <Link

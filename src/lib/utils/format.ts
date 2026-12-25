@@ -34,3 +34,15 @@ export function formatTravelDate(isoDate: string): string {
 export function formatInr(amount: number): string {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
+
+/** A timestamp as an Indian-time calendar date, e.g. 23 Jan 2027. */
+export function formatDay(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: TIME_ZONE,
+  });
+}

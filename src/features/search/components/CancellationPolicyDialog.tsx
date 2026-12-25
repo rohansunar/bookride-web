@@ -36,7 +36,9 @@ export default function CancellationPolicyDialog({ vehicleLabel }: { vehicleLabe
               <h2 id="cancellation-policy-title" className="text-[18px] font-bold leading-6">
                 {CANCELLATION_POLICY?.title ?? "Cancellation policy"}
               </h2>
-              <p className="mt-0.5 truncate text-[12px] leading-[17px] text-muted">{vehicleLabel}</p>
+              <p className="mt-0.5 truncate text-[12px] leading-[17px] text-muted">
+                {vehicleLabel}
+              </p>
             </div>
             <button
               type="button"
@@ -44,7 +46,16 @@ export default function CancellationPolicyDialog({ vehicleLabel }: { vehicleLabe
               aria-label="Close cancellation policy"
               className="grid size-9 shrink-0 place-items-center rounded-full bg-field text-ink hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             >
-              <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>

@@ -13,7 +13,7 @@ const SECTION = "text-[16px] font-semibold leading-[22px] text-ink";
 const SMALL = "text-[11px] font-semibold uppercase leading-[14px] tracking-[0.3px] text-muted";
 
 // Brand logos from public/images. Each is drawn at a fixed height inside a white tile.
-const APP_LOGO: Record<UpiAppId, { src: string; width: number; height: number }> = {
+export const APP_LOGO: Record<UpiAppId, { src: string; width: number; height: number }> = {
   gpay: { src: "/images/gpay.svg", width: 58, height: 40 },
   phonepe: { src: "/images/phonepe-icon.svg", width: 512, height: 512 },
   paytm: { src: "/images/paytm-icon.svg", width: 123, height: 39 },

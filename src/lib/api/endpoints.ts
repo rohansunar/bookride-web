@@ -31,6 +31,7 @@ export const ENDPOINTS = {
   operatorProfile: edgeFunction("operator-profile"),
   operatorVehicles: edgeFunction("operator-vehicles"),
   operatorVehicleBookings: edgeFunction("operator-vehicle-bookings"),
+  operatorVehicleSubscriptions: edgeFunction("operator-vehicle-subscriptions"),
   operatorTrips: edgeFunction("operator-trips"),
   operatorTripStops: edgeFunction("operator-trip-stops"),
   operatorTripFares: edgeFunction("operator-trip-fares"),

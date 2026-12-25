@@ -4,7 +4,13 @@ import { formatDuration, formatInr, formatTripTime } from "@/src/lib/utils/forma
 import VehicleImage from "@/src/components/ui/VehicleImage";
 import CancellationPolicyDialog from "./CancellationPolicyDialog";
 
-function FareSummary({ min, max }: { min: number | null | undefined; max: number | null | undefined }) {
+function FareSummary({
+  min,
+  max,
+}: {
+  min: number | null | undefined;
+  max: number | null | undefined;
+}) {
   if (min == null) return <span className="text-[12px] text-muted">Fare on request</span>;
   const showRange = max != null && max !== min;
   return (

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://api.test/functions/v1");
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "public-key");
 
-const { apiRequest, ApiError } = await import("./client");
+const { apiRequest, ApiError, setUnauthorizedHandler } = await import("./client");
 
 const thing = { baseUrl: "https://api.test/functions/v1", path: "thing" };
 const x = { ...thing, path: "x" };
@@ -13,7 +13,10 @@ const respond = (body: unknown, status = 200) =>
     new Response(typeof body === "string" ? body : JSON.stringify(body), { status })
   );
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  setUnauthorizedHandler(null);
+});
 
 describe("apiRequest", () => {
   it("targets Edge Functions and sends JSON without credentials", async () => {
@@ -38,6 +41,7 @@ describe("apiRequest", () => {
     await expect(apiRequest(x)).rejects.toMatchObject({
       message: "Seat already booked",
       status: 409,
+      request: "GET x",
     });
     respond({ error: "relation trips missing" }, 500);
     const error = await apiRequest(x).catch((e: unknown) => e as Error);
@@ -53,5 +57,50 @@ describe("apiRequest", () => {
     const timeout = Object.assign(new Error(), { name: "TimeoutError" });
     vi.spyOn(globalThis, "fetch").mockRejectedValue(timeout);
     await expect(apiRequest(x)).rejects.toThrow(/timed out/i);
+  });
+});
+
+describe("apiRequest with a rejected token", () => {
+  const reply = (status: number) => new Response("{}", { status });
+  const handler = (token: string | null) => {
+    const spies = { renew: vi.fn(async () => token), expire: vi.fn(async () => {}) };
+    setUnauthorizedHandler(spies);
+    return spies;
+  };
+
+  it("retries once with the renewed token", async () => {
+    const spies = handler("new");
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(reply(401))
+      .mockResolvedValueOnce(reply(200));
+    await apiRequest(x, { token: "old" });
+    const [, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ Authorization: "Bearer new" });
+    expect(spies.expire).not.toHaveBeenCalled();
+  });
+
+  it("ends the session when the renewed token is rejected too", async () => {
+    const spies = handler("new");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => reply(401));
+    await expect(apiRequest(x, { token: "old" })).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(spies.expire).toHaveBeenCalledOnce();
+  });
+
+  it("does not retry when the session cannot be renewed", async () => {
+    handler(null);
+    const fetchMock = respond({}, 401);
+    await expect(apiRequest(x, { token: "old" })).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("leaves public requests and other errors alone", async () => {
+    const spies = handler("new");
+    respond({}, 401);
+    await expect(apiRequest(x)).rejects.toMatchObject({ status: 401 });
+    respond({}, 403);
+    await expect(apiRequest(x, { token: "old" })).rejects.toMatchObject({ status: 403 });
+    expect(spies.renew).not.toHaveBeenCalled();
   });
 });
