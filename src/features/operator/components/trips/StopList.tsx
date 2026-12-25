@@ -1,4 +1,5 @@
 import type { OperatorStop } from "@/src/features/operator/types";
+import IconButton from "@/src/features/operator/components/ui/IconButton";
 import { stopTimes } from "@/src/features/operator/components/trips/stop-form";
 
 type Props = {
@@ -32,20 +33,18 @@ export default function StopList({
             <p className="truncate text-sm font-bold text-ink">{locationName(stop.location_id)}</p>
             <p className="mt-0.5 text-xs text-muted">{stopTimes(stop, isRecurring)}</p>
           </div>
-          <button
+          <IconButton
+            icon="edit"
+            label={`Edit ${locationName(stop.location_id)}`}
             onClick={() => onEdit(stop)}
-            className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink"
-          >
-            Edit
-          </button>
+          />
           {index === stops.length - 1 && (
-            <button
+            <IconButton
+              icon="delete"
+              label={`Remove ${locationName(stop.location_id)}`}
               onClick={() => onRemove(stop)}
               disabled={saving}
-              className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
-            >
-              Remove
-            </button>
+            />
           )}
         </li>
       ))}

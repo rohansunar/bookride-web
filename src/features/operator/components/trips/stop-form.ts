@@ -42,6 +42,19 @@ export function toStopFields(
       };
 }
 
+/**
+ * Why a stop cannot be saved, or null when it can. Mirrors the server rules:
+ * a stop needs one time, and a departure cannot be before its arrival.
+ */
+export function stopFormError(fields: StopFields, recurring: boolean): string | null {
+  const arrives = recurring ? fields.arrives_time : fields.arrives_at;
+  const departs = recurring ? fields.departs_time : fields.departs_at;
+  if (!arrives && !departs) return "Enter an arrival or departure time for this stop.";
+  if (!recurring && fields.arrives_at && fields.departs_at && fields.departs_at < fields.arrives_at)
+    return "The departure cannot be before the arrival.";
+  return null;
+}
+
 /** "Arrives 09:00 · Departs 09:15", leaving out whichever is not set. */
 export function stopTimes(stop: OperatorStop, recurring: boolean): string {
   const arrives = recurring

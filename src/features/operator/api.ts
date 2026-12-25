@@ -1,6 +1,6 @@
 import { apiRequest, parseResponse } from "@/src/lib/api/client";
 import { z } from "zod";
-import { vehicleLayoutSchema } from "@/src/features/seat-map/schema";
+import { vehicleLayoutSchema, withSeatPositions } from "@/src/features/seat-map/schema";
 import { ENDPOINTS } from "@/src/lib/api/endpoints";
 import type { Location } from "@/src/features/locations/api";
 import type {
@@ -43,6 +43,13 @@ export const vehiclesApi = {
     }),
   remove: (token: string, vehicle_id: string) =>
     request(ENDPOINTS.operatorVehicles, { token, method: "DELETE", query: { vehicle_id } }),
+  setBookingStatus: (token: string, vehicle_id: string, accepting_bookings: boolean) =>
+    request<{ vehicle: OperatorVehicle }>(ENDPOINTS.operatorVehicles, {
+      token,
+      method: "PATCH",
+      query: { vehicle_id, resource: "bookings" },
+      body: { accepting_bookings },
+    }),
 };
 
 export const tripsApi = {
@@ -75,8 +82,13 @@ export const stopsApi = {
 };
 
 export const faresApi = {
-  list: (auth: Auth, trip: TripRef) =>
-    request<TripFareData>(ENDPOINTS.operatorTripFares, { ...auth, query: trip }),
+  list: async (auth: Auth, trip: TripRef) => {
+    const data = await request<TripFareData>(ENDPOINTS.operatorTripFares, { ...auth, query: trip });
+    const { layout } = data;
+    return layout
+      ? { ...data, layout: { ...layout, seat_map: withSeatPositions(layout.seat_map) } }
+      : data;
+  },
   create: (token: string, fare: FareKey, price: number) =>
     request(ENDPOINTS.operatorTripFares, { token, method: "POST", body: { ...fare, price } }),
   update: (token: string, fare: FareKey, price: number) =>

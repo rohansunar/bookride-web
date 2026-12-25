@@ -4,9 +4,16 @@ import type {
   OperatorSubscription,
   OperatorVehicle,
   SubscriptionPlan,
+  VehicleStatus,
 } from "@/src/features/operator/types";
+import IconButton from "@/src/features/operator/components/ui/IconButton";
 import { SubscriptionBadge } from "@/src/features/operator/components/ui/SubscriptionBadge";
 import { SubscriptionAction } from "@/src/features/operator/components/vehicles/SubscriptionControls";
+import {
+  NOT_APPROVED_HINT,
+  VEHICLE_STATUS_META,
+  canToggleBookings,
+} from "@/src/features/operator/components/vehicles/vehicle-status";
 
 type Props = {
   vehicle: OperatorVehicle;
@@ -16,6 +23,9 @@ type Props = {
   subscriptionsLoading: boolean;
   subscriptionsUnavailable: boolean;
   removing: boolean;
+  /** Turning bookings on or off; `busy` disables the switch while the request is running. */
+  bookingBusy: boolean;
+  onToggleBookings: (accepting: boolean) => void;
   onSubscribe: (resume: OperatorSubscription | null, currentMonths: number) => void;
   onEdit: () => void;
   onRemove: () => void;
@@ -29,6 +39,8 @@ export default function VehicleRow({
   subscriptionsLoading,
   subscriptionsUnavailable,
   removing,
+  bookingBusy,
+  onToggleBookings,
   onSubscribe,
   onEdit,
   onRemove,
@@ -48,12 +60,14 @@ export default function VehicleRow({
         {layoutName} <span className="text-muted">· {vehicle.seat_count} seats</span>
       </p>
       <div className="flex flex-col items-start gap-1.5">
-        <span className="w-fit rounded-full bg-field px-2.5 py-1 text-xs font-semibold capitalize text-muted">
-          {vehicle.status}
+        <span
+          className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${VEHICLE_STATUS_META[vehicle.status].className}`}
+        >
+          {VEHICLE_STATUS_META[vehicle.status].label}
         </span>
         <SubscriptionBadge state={state} loading={subscriptionsLoading} />
       </div>
-      <div className="flex flex-wrap gap-2 md:justify-end">
+      <div className="flex flex-wrap items-center gap-2 md:justify-end">
         <SubscriptionAction
           state={state}
           plans={plans}
@@ -66,20 +80,51 @@ export default function VehicleRow({
         >
           Manage stops & fares
         </Link>
-        <button
-          onClick={onEdit}
-          className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink hover:bg-surface"
-        >
-          Edit
-        </button>
-        <button
+        <IconButton icon="edit" label={`Edit ${vehicle.plate_no}`} onClick={onEdit} />
+        <IconButton
+          icon="delete"
+          label={`Remove ${vehicle.plate_no}`}
           onClick={onRemove}
           disabled={removing}
-          className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
-        >
-          Remove
-        </button>
+        />
+        <div className="ml-auto flex items-center md:ml-1">
+          <BookingSwitch status={vehicle.status} busy={bookingBusy} onChange={onToggleBookings} />
+        </div>
       </div>
     </article>
+  );
+}
+
+function BookingSwitch({
+  status,
+  busy,
+  onChange,
+}: {
+  status: VehicleStatus;
+  busy: boolean;
+  onChange: (accepting: boolean) => void;
+}) {
+  if (!canToggleBookings(status))
+    return <p className="max-w-40 text-[11px] text-muted">{NOT_APPROVED_HINT[status]}</p>;
+  const on = status === "active";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={busy}
+      onClick={() => onChange(!on)}
+      className="flex items-center gap-2 text-[11px] font-semibold text-ink disabled:opacity-50"
+    >
+      <span
+        aria-hidden="true"
+        className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${on ? "bg-brand" : "bg-line"}`}
+      >
+        <span
+          className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform ${on ? "translate-x-4" : "translate-x-0.5"}`}
+        />
+      </span>
+      {on ? "Taking bookings" : "Take bookings"}
+    </button>
   );
 }

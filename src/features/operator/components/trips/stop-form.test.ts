@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseFare } from "./fare-input";
-import { stopTimes, stopToForm, toStopFields } from "./stop-form";
+import { stopFormError, stopTimes, stopToForm, toStopFields } from "./stop-form";
 import type { OperatorStop } from "@/src/features/operator/types";
 
 const stop: OperatorStop = {
@@ -45,5 +45,37 @@ describe("parseFare", () => {
 
   it.each(["", " ", "-1", "abc", "1.234"])("rejects %j", (text) => {
     expect(parseFare(text)).toBeNull();
+  });
+});
+
+describe("stopFormError", () => {
+  const base = {
+    location_id: "l",
+    arrives_at: null,
+    departs_at: null,
+    arrives_time: null,
+    departs_time: null,
+  };
+
+  it("accepts a one-time stop with only a departure, as route search expects for the first stop", () => {
+    expect(stopFormError({ ...base, departs_at: "2027-03-01T09:00:00.000Z" }, false)).toBeNull();
+  });
+
+  it("accepts a repeating stop with only an arrival time", () => {
+    expect(stopFormError({ ...base, arrives_time: "09:00" }, true)).toBeNull();
+  });
+
+  it("requires at least one time", () => {
+    expect(stopFormError(base, false)).toMatch(/Enter/);
+    expect(stopFormError(base, true)).toMatch(/Enter/);
+  });
+
+  it("rejects a departure before the arrival on a one-time trip", () => {
+    expect(
+      stopFormError(
+        { ...base, arrives_at: "2027-03-01T10:00:00.000Z", departs_at: "2027-03-01T09:00:00.000Z" },
+        false,
+      ),
+    ).toMatch(/cannot be before/);
   });
 });

@@ -117,7 +117,7 @@ export type SubscriptionPayment = {
 };
 
 export type VehicleFields = { plate_no: string; vehicle_layout_id: string };
-export type TripFields = { operating_days: number[] | null; time_zone: string };
+export type TripFields = { operating_days: number[]; time_zone: string };
 export type StopFields = {
   location_id: string;
   arrives_at: string | null;

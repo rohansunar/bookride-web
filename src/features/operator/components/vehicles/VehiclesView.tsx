@@ -72,7 +72,12 @@ export default function VehiclesView() {
   const removeVehicle = useOperatorMutation((token, vehicleId: string) =>
     vehiclesApi.remove(token, vehicleId),
   );
-  const error = saveVehicle.error ?? removeVehicle.error ?? vehiclesQuery.error;
+  const toggleBookings = useOperatorMutation(
+    (token, { vehicleId, accepting }: { vehicleId: string; accepting: boolean }) =>
+      vehiclesApi.setBookingStatus(token, vehicleId, accepting),
+  );
+  const error =
+    saveVehicle.error ?? removeVehicle.error ?? toggleBookings.error ?? vehiclesQuery.error;
 
   const save = (body: VehicleFields) => {
     const id = editing?.id ?? "";
@@ -188,6 +193,11 @@ export default function VehiclesView() {
                   subscriptionsQuery.isPending || subscriptionsQuery.isError
                 }
                 removing={removeVehicle.isPending}
+                bookingBusy={toggleBookings.isPending}
+                onToggleBookings={(accepting) => {
+                  toggleBookings.reset();
+                  toggleBookings.mutate({ vehicleId: vehicle.id, accepting });
+                }}
                 onSubscribe={(resume, currentMonths) =>
                   setSubscribing({ vehicle, resume, currentMonths })
                 }

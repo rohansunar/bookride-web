@@ -1,7 +1,8 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { Location } from "@/src/features/locations/api";
 import type { StopFields } from "@/src/features/operator/types";
 import {
+  stopFormError,
   toStopFields,
   type StopFormState,
 } from "@/src/features/operator/components/trips/stop-form";
@@ -19,16 +20,19 @@ type Props = {
 
 /** Inputs are uncontrolled, so give this a `key` per stop. */
 export default function StopForm({ stop, locations, isRecurring, saving, onSave, onClose }: Props) {
+  const [problem, setProblem] = useState<string | null>(null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const value = (name: string) => String(form.get(name) ?? "");
-    onSave(
-      toStopFields(
-        { location_id: value("location_id"), arrives: value("arrives"), departs: value("departs") },
-        isRecurring,
-      ),
+    const fields = toStopFields(
+      { location_id: value("location_id"), arrives: value("arrives"), departs: value("departs") },
+      isRecurring,
     );
+    // Checked here so the operator sees the reason before the request is sent.
+    const error = stopFormError(fields, isRecurring);
+    setProblem(error);
+    if (!error) onSave(fields);
   };
 
   return (
@@ -50,6 +54,11 @@ export default function StopForm({ stop, locations, isRecurring, saving, onSave,
           ×
         </button>
       </div>
+      {problem && (
+        <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+          {problem}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="text-sm font-semibold text-ink sm:col-span-1">
           Location

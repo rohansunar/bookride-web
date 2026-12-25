@@ -203,7 +203,10 @@ function SeatFareMap({
             >
               {unset ? "Set fare" : formatInr(price)}
             </span>
-            <SeatTooltip>{position ? `${position} seat` : `Seat ${cell.code}`}</SeatTooltip>
+            <SeatTooltip
+              title={`Seat ${cell.code}`}
+              details={[position && `${position} seat`, unset ? "No fare set" : formatInr(price)]}
+            />
           </button>
         );
       }}

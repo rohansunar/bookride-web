@@ -1,4 +1,5 @@
 import type { OperatorTrip, OperatorVehicle } from "@/src/features/operator/types";
+import IconButton from "@/src/features/operator/components/ui/IconButton";
 import { WEEKDAYS } from "@/src/features/operator/components/trips/trip-form";
 
 type Props = {
@@ -33,20 +34,10 @@ export default function TripCard({ trip, vehicle, removing, onEdit, onRemove, on
             <p className="mt-1 text-xs capitalize text-muted">{trip.status} schedule</p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 sm:justify-end">
-          <button
-            onClick={onEdit}
-            className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink hover:bg-surface"
-          >
-            Edit schedule
-          </button>
-          <button
-            onClick={onRemove}
-            disabled={removing}
-            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
-          >
-            Delete
-          </button>
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {/* Old one-time trips have no days to edit. */}
+          {trip.operating_days && <IconButton icon="edit" label="Edit schedule" onClick={onEdit} />}
+          <IconButton icon="delete" label="Delete trip" onClick={onRemove} disabled={removing} />
           <button
             onClick={onManage}
             className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-dark"

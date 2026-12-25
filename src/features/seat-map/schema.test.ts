@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookableSeatCodes, seatMapSchema, vehicleLayoutSchema } from "./schema";
+import { bookableSeatCodes, seatMapSchema, vehicleLayoutSchema, withSeatPositions } from "./schema";
 
 const map = {
   rows: [
@@ -38,5 +38,40 @@ describe("seat map schema", () => {
     const layout = { id: "l1", name: "Van", seat_count: 3, seat_map: map };
     expect(vehicleLayoutSchema.safeParse(layout).success).toBe(true);
     expect(vehicleLayoutSchema.safeParse({ ...layout, seat_map: undefined }).success).toBe(false);
+  });
+});
+
+describe("withSeatPositions", () => {
+  const seat = (code: string, position: "none" | "window" = "none") =>
+    ({ type: "seat", code, position, facing: "forward" }) as const;
+  const driver = { type: "driver", facing: "forward" } as const;
+  const space = { type: "space" } as const;
+  const positions = (rows: Parameters<typeof withSeatPositions>[0]["rows"]) =>
+    withSeatPositions({ rows }).rows.map((row) =>
+      row.flatMap((cell) => (cell.type === "seat" ? [cell.position] : [])),
+    );
+
+  it("puts row ends by a window and inner seats in the middle", () => {
+    expect(
+      positions([
+        [seat("1A"), driver],
+        [seat("2A"), seat("2B"), seat("2C")],
+        [seat("3A"), seat("3B"), seat("3C"), seat("3D")],
+      ]),
+    ).toEqual([
+      ["window"],
+      ["window", "middle", "window"],
+      ["window", "middle", "middle", "window"],
+    ]);
+  });
+
+  it("marks an inner seat beside a gap as aisle", () => {
+    expect(positions([[seat("1A"), seat("1B"), space, seat("1C")]])).toEqual([
+      ["window", "aisle", "window"],
+    ]);
+  });
+
+  it("keeps a layout that already has positions", () => {
+    expect(positions([[seat("1A"), seat("1B", "window")]])).toEqual([["none", "window"]]);
   });
 });

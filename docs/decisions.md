@@ -230,3 +230,13 @@ Needs confirmation: a public locations endpoint; a customer bookings endpoint. (
 - The "seats are reserved" notice appears only when the customer returns to Details or Summary after the seats are held, not while Summary is moving to payment.
 - Seat page exits are labelled "Back to Home".
 - Animations are CSS only (`rise`, `pop`, `.stagger`) and respect reduced motion.
+
+## Trips always repeat
+
+- The trip form has no schedule type: new trips repeat on the chosen days, every day by default (form, `operator-trips` and the `trips.operating_days` column default).
+- One-time trips created earlier are not converted. They keep working, but their schedule cannot be edited.
+
+## Seat positions (window / middle / aisle)
+
+- Stored layouts carry `position: "none"` for every seat, so the frontend fills positions in when a layout has none at all: row ends are window seats, an inner seat beside a gap is aisle, other inner seats are middle (`withSeatPositions` in `src/features/seat-map/schema.ts`). NEEDS CONFIRMATION that this matches the real vehicles.
+- A layout with any position set is used exactly as stored.

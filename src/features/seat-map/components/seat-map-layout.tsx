@@ -34,7 +34,9 @@ export function seatPositionLabel(position: SeatPosition): string | null {
 }
 
 export function hasWindowSeat(map: SeatMap): boolean {
-  return map.rows.some((row) => row.some((cell) => cell.type === "seat" && cell.position === "window"));
+  return map.rows.some((row) =>
+    row.some((cell) => cell.type === "seat" && cell.position === "window"),
+  );
 }
 
 /** Top view of a seat: cushion, two armrests and a backrest. */
@@ -65,14 +67,20 @@ export function WindowMarker({ side, muted = false }: { side: WindowSide; muted?
   );
 }
 
-/** Hover label placed above a seat. The parent button needs the classes `group relative`. */
-export function SeatTooltip({ children }: { children: ReactNode }) {
+/** Hover card placed above a seat. The parent button needs the classes `group relative`. */
+export function SeatTooltip({ title, details }: { title: string; details: (string | null)[] }) {
   return (
     <span
-      className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 flex -translate-x-1/2 translate-y-1 flex-col items-center gap-0.5 whitespace-nowrap rounded-xl bg-ink px-3 py-2 text-white opacity-0 shadow-card transition duration-150 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
       aria-hidden
     >
-      {children}
+      <span className="text-[12px] font-semibold leading-4">{title}</span>
+      {details.filter(Boolean).map((detail) => (
+        <span key={detail} className="text-[11px] font-medium leading-[14px] text-white/75">
+          {detail}
+        </span>
+      ))}
+      <span className="absolute left-1/2 top-full size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-ink" />
     </span>
   );
 }

@@ -34,11 +34,7 @@ function SeatButton({
   const noFare = !seat.booked && seat.total_price === null;
   const unavailable = seat.booked || noFare;
   const position = seatPositionLabel(cell.position);
-  const status = seat.booked
-    ? "sold"
-    : noFare
-      ? "not available"
-      : formatInr(seat.total_price ?? 0);
+  const status = seat.booked ? "sold" : noFare ? "not available" : formatInr(seat.total_price ?? 0);
 
   const shape = seat.booked
     ? "fill-slate-200 stroke-slate-200"
@@ -82,10 +78,13 @@ function SeatButton({
       >
         {seat.booked ? "Sold" : noFare ? "N/A" : status}
       </span>
-      <SeatTooltip>
-        {position ? `${position} seat` : `Seat ${seat.seat_code}`}
-        {seat.booked ? " · Sold" : noFare ? " · Not available" : ""}
-      </SeatTooltip>
+      <SeatTooltip
+        title={`Seat ${seat.seat_code}`}
+        details={[
+          position && `${position} seat`,
+          seat.booked ? "Sold" : noFare ? "Not available" : status,
+        ]}
+      />
     </button>
   );
 }
@@ -113,7 +112,12 @@ export default function SeatMap({
         { label: "Selected", swatch: "size-3.5 rounded-[5px] border border-brand-dark bg-brand" },
         { label: "Sold", swatch: "size-3.5 rounded-[5px] border border-slate-200 bg-slate-200" },
         ...(hasNoFare
-          ? [{ label: "Not available", swatch: "size-3.5 rounded-[5px] border border-dashed border-slate-400" }]
+          ? [
+              {
+                label: "Not available",
+                swatch: "size-3.5 rounded-[5px] border border-dashed border-slate-400",
+              },
+            ]
           : []),
         ...(hasWindow ? [{ label: "Window", swatch: "h-3.5 w-[3px] rounded-full bg-accent" }] : []),
       ]}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { subscriptionState, type SubscriptionState } from "@/src/features/operator/subscription";
 import type { OperatorSubscription, OperatorVehicle } from "@/src/features/operator/types";
 import { SubscriptionBadge } from "@/src/features/operator/components/ui/SubscriptionBadge";
+import { VEHICLE_STATUS_META } from "@/src/features/operator/components/vehicles/vehicle-status";
 
 type Props = {
   vehicles: OperatorVehicle[];
@@ -92,8 +93,10 @@ function VehicleSummaryRow({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-        <span className="rounded-full bg-field px-2.5 py-1 text-xs font-semibold capitalize text-muted">
-          {vehicle.status}
+        <span
+          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${VEHICLE_STATUS_META[vehicle.status].className}`}
+        >
+          {VEHICLE_STATUS_META[vehicle.status].label}
         </span>
         <SubscriptionBadge state={state} loading={loading} />
       </div>
