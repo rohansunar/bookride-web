@@ -1,5 +1,6 @@
 "use client";
 
+import Spinner from "@/src/features/operator/components/ui/Spinner";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { profileApi } from "@/src/features/operator/api";
@@ -247,8 +248,9 @@ function ProfileForm({ profile }: { profile: Awaited<ReturnType<typeof fetchOper
         <button
           type="submit"
           disabled={updateProfile.isPending}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-cta transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+          className="gap-2 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-cta transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
         >
+          {updateProfile.isPending && <Spinner />}
           {updateProfile.isPending ? "Saving…" : "Save changes"}
         </button>
       </form>

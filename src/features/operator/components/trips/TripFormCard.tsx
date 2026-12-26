@@ -1,3 +1,4 @@
+import Spinner from "@/src/features/operator/components/ui/Spinner";
 import type { FormEvent } from "react";
 import type { OperatorVehicle } from "@/src/features/operator/types";
 import { WEEKDAYS, type TripForm } from "@/src/features/operator/components/trips/trip-form";
@@ -96,8 +97,9 @@ export default function TripFormCard({
       <div className="mt-5 flex gap-3">
         <button
           disabled={saving || !form.vehicle_id || !operatingDays.length}
-          className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
+          {saving && <Spinner />}
           {saving ? "Saving…" : form.id ? "Save schedule" : "Create trip"}
         </button>
         <button

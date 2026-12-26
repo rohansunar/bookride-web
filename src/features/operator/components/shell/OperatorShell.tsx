@@ -1,5 +1,7 @@
 "use client";
 
+import Icon, { type IconName } from "@/src/features/operator/components/ui/Icon";
+import Toaster from "@/src/features/operator/components/ui/Toaster";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -9,11 +11,11 @@ import WayoLogo from "@/src/components/ui/WayoLogo";
 import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
 
-const navItems = [
-  { href: "/operator/dashboard", label: "Overview", icon: "⌂" },
-  { href: "/operator/bookings", label: "Bookings", icon: "▦" },
-  { href: "/operator/vehicles", label: "Vehicles", icon: "▣" },
-  { href: "/operator/profile", label: "Profile", icon: "◉" },
+const navItems: { href: string; label: string; icon: IconName }[] = [
+  { href: "/operator/dashboard", label: "Overview", icon: "home" },
+  { href: "/operator/bookings", label: "Bookings", icon: "bookings" },
+  { href: "/operator/vehicles", label: "Vehicles", icon: "vehicle" },
+  { href: "/operator/profile", label: "Profile", icon: "profile" },
 ];
 
 // The account whose data is in the query cache. Module level so it outlives the shell.
@@ -90,7 +92,7 @@ export default function OperatorShell({ children }: { children: React.ReactNode 
       <div
         inert={accessBlocked}
         aria-hidden={accessBlocked}
-        className="min-h-dvh bg-surface lg:grid lg:grid-cols-[250px_minmax(0,1fr)]"
+        className="operator-app min-h-dvh bg-surface lg:grid lg:grid-cols-[250px_minmax(0,1fr)]"
       >
         <aside className="sticky top-0 z-30 border-b border-line bg-white px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:border-b-0 lg:border-r lg:px-5 lg:pb-7 lg:pt-7">
           <div className="flex items-center justify-between gap-3">
@@ -106,8 +108,9 @@ export default function OperatorShell({ children }: { children: React.ReactNode 
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="min-h-11 rounded-xl px-3 py-2 text-sm font-semibold text-brand transition-colors hover:bg-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-brand transition-colors hover:bg-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               >
+                <Icon name="logout" />
                 Sign out
               </button>
             </div>
@@ -123,8 +126,9 @@ export default function OperatorShell({ children }: { children: React.ReactNode 
             <button
               type="button"
               onClick={() => void signOut()}
-              className="min-h-11 w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-muted hover:bg-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+              className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-muted hover:bg-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             >
+              <Icon name="logout" />
               Sign out
             </button>
           </div>
@@ -133,6 +137,7 @@ export default function OperatorShell({ children }: { children: React.ReactNode 
         <div key={user?.id ?? "signed-out"} className="min-w-0">
           {children}
         </div>
+        <Toaster />
       </div>
 
       {accessBlocked && (
@@ -171,8 +176,11 @@ function OperatorNavigation() {
               active ? "bg-brand-soft text-brand-dark" : "text-muted hover:bg-field"
             }`}
           >
-            <span aria-hidden="true" className="grid size-6 place-items-center text-base">
-              {item.icon}
+            <span
+              aria-hidden="true"
+              className={`grid size-6 place-items-center ${active ? "motion-safe:animate-pop" : ""}`}
+            >
+              <Icon name={item.icon} className="size-5" />
             </span>
             {item.label}
           </Link>

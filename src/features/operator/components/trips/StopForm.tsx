@@ -1,3 +1,4 @@
+import Spinner from "@/src/features/operator/components/ui/Spinner";
 import { useState, type FormEvent } from "react";
 import type { Location } from "@/src/features/locations/api";
 import type { StopFields } from "@/src/features/operator/types";
@@ -100,8 +101,9 @@ export default function StopForm({ stop, locations, isRecurring, saving, onSave,
       <div className="mt-4 flex gap-3">
         <button
           disabled={saving}
-          className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
         >
+          {saving && <Spinner />}
           {saving ? "Saving…" : "Save stop"}
         </button>
         <button

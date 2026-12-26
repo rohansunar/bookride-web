@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "@/src/features/operator/components/ui/Icon";
+import RevealPanel from "@/src/features/operator/components/ui/RevealPanel";
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -64,6 +66,11 @@ function TripDetails() {
   const [fareDrafts, setFareDrafts] = useState<Record<string, string>>({});
   const [fareError, setFareError] = useState("");
   const [stopForm, setStopForm] = useState<StopFormState | null>(null);
+  const [stopRequest, setStopRequest] = useState(0);
+  const openStopForm = (next: StopFormState) => {
+    setStopForm(next);
+    setStopRequest((count) => count + 1);
+  };
 
   const saveStopRequest = useOperatorMutation(
     (
@@ -75,17 +82,21 @@ function TripDetails() {
         ? stopsApi.update(token, ref, stopId, fields)
         : stopsApi.create(token, ref, fields);
     },
+    ({ stopId }) => (stopId ? "Stop updated" : "Stop added"),
   );
   const deleteStopRequest = useOperatorMutation(
     (token, { vehicleId, stopId }: { vehicleId: string; stopId: string }) =>
       stopsApi.remove(token, { vehicle_id: vehicleId, trip_id: tripId }, stopId),
+    "Stop removed",
   );
   const saveFareRequest = useOperatorMutation(
     (token, { exists, fare, price }: { exists: boolean; fare: FareKey; price: number }) =>
       exists ? faresApi.update(token, fare, price) : faresApi.create(token, fare, price),
+    "Fare saved",
   );
-  const deleteFareRequest = useOperatorMutation((token, fare: FareKey) =>
-    faresApi.remove(token, fare),
+  const deleteFareRequest = useOperatorMutation(
+    (token, fare: FareKey) => faresApi.remove(token, fare),
+    "Fare removed",
   );
   const mutations = [saveStopRequest, deleteStopRequest, saveFareRequest, deleteFareRequest];
   const saving = mutations.some((mutation) => mutation.isPending);
@@ -212,10 +223,11 @@ function TripDetails() {
                 </p>
               </div>
               <button
-                onClick={() => setStopForm(blankStop(locations[0]?.id ?? ""))}
+                onClick={() => openStopForm(blankStop(locations[0]?.id ?? ""))}
                 disabled={!locations.length}
-                className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
               >
+                <Icon name="plus" />
                 Add stop
               </button>
             </div>
@@ -235,21 +247,22 @@ function TripDetails() {
                 isRecurring={isRecurring}
                 saving={saving}
                 locationName={locationName}
-                onEdit={(stop) => setStopForm(stopToForm(stop, isRecurring))}
+                onEdit={(stop) => openStopForm(stopToForm(stop, isRecurring))}
                 onRemove={deleteStop}
               />
             )}
           </section>
           {stopForm && (
-            <StopForm
-              key={stopForm.id}
-              stop={stopForm}
-              locations={locations}
-              isRecurring={isRecurring}
-              saving={saving}
-              onSave={saveStop}
-              onClose={() => setStopForm(null)}
-            />
+            <RevealPanel key={stopForm.id} request={stopRequest}>
+              <StopForm
+                stop={stopForm}
+                locations={locations}
+                isRecurring={isRecurring}
+                saving={saving}
+                onSave={saveStop}
+                onClose={() => setStopForm(null)}
+              />
+            </RevealPanel>
           )}
           <section className="mt-5 rounded-2xl border border-line bg-white p-5 shadow-route sm:p-6">
             <div className="mb-5">

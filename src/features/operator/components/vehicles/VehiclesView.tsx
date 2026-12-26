@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "@/src/features/operator/components/ui/Icon";
+import RevealPanel from "@/src/features/operator/components/ui/RevealPanel";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { vehiclesApi } from "@/src/features/operator/api";
@@ -58,23 +60,43 @@ export default function VehiclesView() {
     resume: OperatorSubscription | null;
     currentMonths: number;
   } | null>(null);
+  const subscriptionsLookup = subscriptionsQuery.isPending
+    ? "loading"
+    : subscriptionsQuery.isError
+      ? "failed"
+      : "ready";
+  // Raised on every click so an already-open form scrolls back into view.
+  const [formRequest, setFormRequest] = useState(0);
+  const [planRequest, setPlanRequest] = useState(0);
   const stateOf = (vehicleId: string) =>
     subscriptionState(subscriptions.filter((item) => item.vehicle_id === vehicleId));
   const layouts = layoutsQuery.data ?? [];
   const [editing, setEditing] = useState<OperatorVehicle | null>(null);
+
+  const openForm = (vehicle: OperatorVehicle) => {
+    setEditing(vehicle);
+    setFormRequest((count) => count + 1);
+  };
+  const openPlans = (next: NonNullable<typeof subscribing>) => {
+    setSubscribing(next);
+    setPlanRequest((count) => count + 1);
+  };
 
   const saveVehicle = useOperatorMutation(
     (token, { id, body }: { id: string; body: VehicleFields }) =>
       id
         ? vehiclesApi.update(token, id, body)
         : vehiclesApi.create(token, { ...body, status: "draft" }),
+    ({ id }) => (id ? "Vehicle updated" : "Vehicle added"),
   );
-  const removeVehicle = useOperatorMutation((token, vehicleId: string) =>
-    vehiclesApi.remove(token, vehicleId),
+  const removeVehicle = useOperatorMutation(
+    (token, vehicleId: string) => vehiclesApi.remove(token, vehicleId),
+    "Vehicle removed",
   );
   const toggleBookings = useOperatorMutation(
     (token, { vehicleId, accepting }: { vehicleId: string; accepting: boolean }) =>
       vehiclesApi.setBookingStatus(token, vehicleId, accepting),
+    ({ accepting }) => (accepting ? "Now taking bookings" : "Bookings turned off"),
   );
   const error =
     saveVehicle.error ?? removeVehicle.error ?? toggleBookings.error ?? vehiclesQuery.error;
@@ -88,7 +110,7 @@ export default function VehiclesView() {
         onSuccess: ({ vehicle }) => {
           setEditing(null);
           // A new vehicle goes straight to choosing its subscription plan.
-          if (!id) setSubscribing({ vehicle, resume: null, currentMonths: 0 });
+          if (!id) openPlans({ vehicle, resume: null, currentMonths: 0 });
         },
       },
     );
@@ -111,9 +133,10 @@ export default function VehiclesView() {
         description="Keep your registrations and seat capacity up to date."
         action={
           <button
-            onClick={() => setEditing(BLANK_VEHICLE)}
-            className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-cta hover:bg-brand-dark"
+            onClick={() => openForm(BLANK_VEHICLE)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-cta hover:bg-brand-dark"
           >
+            <Icon name="plus" />
             Add vehicle
           </button>
         }
@@ -129,23 +152,25 @@ export default function VehiclesView() {
         </div>
       )}
       {subscribing && (
-        <VehicleSubscriptionFlow
-          key={subscribing.vehicle.id}
-          vehicle={subscribing.vehicle}
-          resume={subscribing.resume}
-          currentMonths={subscribing.currentMonths}
-          onClose={() => setSubscribing(null)}
-        />
+        <RevealPanel key={`subscribe-${subscribing.vehicle.id}`} request={planRequest}>
+          <VehicleSubscriptionFlow
+            vehicle={subscribing.vehicle}
+            resume={subscribing.resume}
+            currentMonths={subscribing.currentMonths}
+            onClose={() => setSubscribing(null)}
+          />
+        </RevealPanel>
       )}
       {editing && (
-        <VehicleForm
-          key={editing.id}
-          vehicle={editing}
-          layouts={layouts}
-          saving={saveVehicle.isPending}
-          onSave={save}
-          onClose={() => setEditing(null)}
-        />
+        <RevealPanel key={`edit-${editing.id}`} request={formRequest}>
+          <VehicleForm
+            vehicle={editing}
+            layouts={layouts}
+            saving={saveVehicle.isPending}
+            onSave={save}
+            onClose={() => setEditing(null)}
+          />
+        </RevealPanel>
       )}
       {vehiclesQuery.isPending && (
         <div className="animate-pulse rounded-2xl border border-line bg-white p-6">
@@ -158,14 +183,14 @@ export default function VehiclesView() {
       {vehiclesQuery.data && vehicles.length === 0 && (
         <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-14 text-center">
           <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-soft text-xl text-brand">
-            ▣
+            <Icon name="vehicle" className="size-6" />
           </span>
           <h2 className="mt-4 font-bold text-ink">No vehicles added</h2>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
             Add a registration and seat layout so your team can set up trips.
           </p>
           <button
-            onClick={() => setEditing(BLANK_VEHICLE)}
+            onClick={() => openForm(BLANK_VEHICLE)}
             className="mt-5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white"
           >
             Add your first vehicle
@@ -188,10 +213,7 @@ export default function VehiclesView() {
                 layoutName={layoutName(vehicle.vehicle_layout_id)}
                 state={stateOf(vehicle.id)}
                 plans={plansQuery.data ?? []}
-                subscriptionsLoading={subscriptionsQuery.isPending}
-                subscriptionsUnavailable={
-                  subscriptionsQuery.isPending || subscriptionsQuery.isError
-                }
+                subscriptionsLookup={subscriptionsLookup}
                 removing={removeVehicle.isPending}
                 bookingBusy={toggleBookings.isPending}
                 onToggleBookings={(accepting) => {
@@ -199,9 +221,9 @@ export default function VehiclesView() {
                   toggleBookings.mutate({ vehicleId: vehicle.id, accepting });
                 }}
                 onSubscribe={(resume, currentMonths) =>
-                  setSubscribing({ vehicle, resume, currentMonths })
+                  openPlans({ vehicle, resume, currentMonths })
                 }
-                onEdit={() => setEditing(vehicle)}
+                onEdit={() => openForm(vehicle)}
                 onRemove={() => remove(vehicle)}
               />
             ))}

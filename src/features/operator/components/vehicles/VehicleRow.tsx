@@ -1,5 +1,5 @@
-import Link from "next/link";
-import type { SubscriptionState } from "@/src/features/operator/subscription";
+import ManageTripsButton from "@/src/features/operator/components/ui/ManageTripsButton";
+import { tripsLockReason, type SubscriptionState } from "@/src/features/operator/subscription";
 import type {
   OperatorSubscription,
   OperatorVehicle,
@@ -20,8 +20,7 @@ type Props = {
   layoutName: string;
   state: SubscriptionState;
   plans: SubscriptionPlan[];
-  subscriptionsLoading: boolean;
-  subscriptionsUnavailable: boolean;
+  subscriptionsLookup: "loading" | "failed" | "ready";
   removing: boolean;
   /** Turning bookings on or off; `busy` disables the switch while the request is running. */
   bookingBusy: boolean;
@@ -36,8 +35,7 @@ export default function VehicleRow({
   layoutName,
   state,
   plans,
-  subscriptionsLoading,
-  subscriptionsUnavailable,
+  subscriptionsLookup,
   removing,
   bookingBusy,
   onToggleBookings,
@@ -46,7 +44,7 @@ export default function VehicleRow({
   onRemove,
 }: Props) {
   return (
-    <article className="grid gap-3 px-4 py-4 sm:px-5 md:grid-cols-[1fr_1fr_150px_400px] md:items-center">
+    <article className="grid transition-colors hover:bg-surface/60 gap-3 px-4 py-4 sm:px-5 md:grid-cols-[1fr_1fr_150px_400px] md:items-center">
       <div>
         <p className="text-[10px] font-bold uppercase tracking-wide text-muted md:hidden">
           Registration
@@ -65,21 +63,19 @@ export default function VehicleRow({
         >
           {VEHICLE_STATUS_META[vehicle.status].label}
         </span>
-        <SubscriptionBadge state={state} loading={subscriptionsLoading} />
+        <SubscriptionBadge state={state} loading={subscriptionsLookup === "loading"} />
       </div>
       <div className="flex flex-wrap items-center gap-2 md:justify-end">
         <SubscriptionAction
           state={state}
           plans={plans}
-          disabled={subscriptionsUnavailable}
+          disabled={subscriptionsLookup !== "ready"}
           onClick={onSubscribe}
         />
-        <Link
+        <ManageTripsButton
           href={`/operator/trips?vehicle_id=${vehicle.id}`}
-          className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
-        >
-          Manage stops & fares
-        </Link>
+          lockReason={tripsLockReason(state, subscriptionsLookup)}
+        />
         <IconButton icon="edit" label={`Edit ${vehicle.plate_no}`} onClick={onEdit} />
         <IconButton
           icon="delete"
@@ -104,8 +100,10 @@ function BookingSwitch({
   busy: boolean;
   onChange: (accepting: boolean) => void;
 }) {
-  if (!canToggleBookings(status))
-    return <p className="max-w-40 text-[11px] text-muted">{NOT_APPROVED_HINT[status]}</p>;
+  if (!canToggleBookings(status)) {
+    const hint = NOT_APPROVED_HINT[status];
+    return hint ? <p className="max-w-40 text-[11px] text-muted">{hint}</p> : null;
+  }
   const on = status === "active";
   return (
     <button

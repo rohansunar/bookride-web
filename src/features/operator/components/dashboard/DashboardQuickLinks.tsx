@@ -1,23 +1,24 @@
+import Icon from "@/src/features/operator/components/ui/Icon";
 import Link from "next/link";
 
 const QUICK_LINKS = [
   {
     href: "/operator/bookings",
     title: "Booking list",
-    description: "Review customer bookings and confirm or reject submitted payments.",
-    icon: "▦",
+    description: "Confirm or reject submitted payments.",
+    icon: "bookings",
   },
   {
     href: "/operator/vehicles",
     title: "Vehicles",
     description: "Add vehicles, update registration details, or remove a vehicle.",
-    icon: "▣",
+    icon: "vehicle",
   },
   {
     href: "/operator/trips",
     title: "Trips, stops & fares",
     description: "Set trip schedules, ordered stops, and seat-by-seat fares.",
-    icon: "⇄",
+    icon: "route",
   },
 ] as const;
 
@@ -41,7 +42,10 @@ function QuickLink({ href, title, description, icon }: (typeof QUICK_LINKS)[numb
         aria-hidden="true"
         className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg text-brand"
       >
-        {icon}
+        <Icon
+          name={icon}
+          className="size-5 transition-transform motion-safe:group-hover:scale-110"
+        />
       </span>
       <span className="min-w-0 sm:block">
         <span className="block font-bold leading-5 text-ink group-hover:text-brand">

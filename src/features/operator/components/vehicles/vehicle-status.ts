@@ -15,7 +15,6 @@ export function canToggleBookings(status: VehicleStatus): boolean {
 
 /** Why bookings cannot be switched on, shown next to the disabled switch. */
 export const NOT_APPROVED_HINT: Partial<Record<VehicleStatus, string>> = {
-  draft: "Submit this vehicle for approval to take bookings.",
   pending: "Waiting for platform approval.",
   suspended: "Suspended. Contact support to reinstate it.",
 };

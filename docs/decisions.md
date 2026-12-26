@@ -88,7 +88,7 @@
 
 - Operator routes use `/operator/login`, `/operator/auth/callback`, `/operator/dashboard`, `/operator/bookings`, `/operator/vehicles`, `/operator/trips`, and `/operator/trips/[tripId]`.
 - Google OAuth follows the `car-seat-booking` Supabase SSR flow: server callback exchanges the code, calls `provision_current_user_operator`, and refreshes the session so the operator claim is present. Browser/server/proxy clients use `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Add the local site and `/operator/auth/callback` URL to the Supabase Auth redirect allowlist. Edge Function JWT and operator permission checks remain authoritative.
-- Operator writes use the supplied `operator-vehicles`, `operator-trips`, `operator-trip-stops`, and `operator-trip-fares` contracts. Booking payments use the `payment_status` enum (`not_submitted`, `submitted`, `verified`, `rejected`); operators with `bookings.payment_review` may verify or reject submitted payments through `operator-vehicle-bookings`. The dashboard counts future service dates and submitted payments by paging bookings for each vehicle.
+- Operator writes use the supplied `operator-vehicles`, `operator-trips`, `operator-trip-stops`, and `operator-trip-fares` contracts. Booking payments use the `payment_status` enum (`not_submitted`, `submitted`, `verified`, `rejected`); operators with `bookings.payment_review` may verify or reject submitted payments through `operator-vehicle-bookings`. `operator-vehicle-bookings` returns only bookings whose payment is `submitted`, so operators see nothing else; the dashboard counts them by paging each vehicle.
 - Location and vehicle-layout pickers read the Supabase Data API catalogs. Locations are constrained by `locations_select` RLS. `vehicle_layouts` currently has no RLS policy in the supplied schema and only contains shared layout definitions; access still depends on the project's Data API grants.
 - Figma screens were not accessible through the available browser tool; the operator UI follows the existing WAYO frontend styles and responsive conventions pending visual review.
 
@@ -240,3 +240,10 @@ Needs confirmation: a public locations endpoint; a customer bookings endpoint. (
 
 - Stored layouts carry `position: "none"` for every seat, so the frontend fills positions in when a layout has none at all: row ends are window seats, an inner seat beside a gap is aisle, other inner seats are middle (`withSeatPositions` in `src/features/seat-map/schema.ts`). NEEDS CONFIRMATION that this matches the real vehicles.
 - A layout with any position set is used exactly as stored.
+
+## Operator: stops and fares need an active subscription
+
+- "Manage stops & fares" is locked until the vehicle has an active subscription (none, unpaid and under-review are all locked). It stays open if subscriptions cannot be loaded. Rule: `tripsLockReason` in `features/operator/subscription.ts`.
+- This is a screen-level lock only. The trip pages opened by URL and the trip, stop and fare Edge Functions do not check the subscription. NEEDS CONFIRMATION whether the server should.
+- The plan picker marks the paid plan with the lowest price per month as "Best value" (`bestValuePlan`). Nothing is preselected.
+- Forms opened by a button use `RevealPanel`, so pressing the button again scrolls back to the open form. Finished actions are confirmed with `showToast`.

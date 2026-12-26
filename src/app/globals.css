@@ -58,3 +58,14 @@ body {
     animation-delay: 180ms;
   }
 }
+
+/* Operator workspace: controls give under the finger or pointer. */
+@media (prefers-reduced-motion: no-preference) {
+  .operator-app :is(button:not(:disabled), a[href]) {
+    transition-property: color, background-color, border-color, box-shadow, translate, scale;
+    transition-duration: 150ms;
+  }
+  .operator-app :is(button:not(:disabled), a[href]):active {
+    scale: 0.96;
+  }
+}

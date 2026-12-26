@@ -1,3 +1,4 @@
+import Icon from "@/src/features/operator/components/ui/Icon";
 import Link from "next/link";
 import { subscriptionState, type SubscriptionState } from "@/src/features/operator/subscription";
 import type { OperatorSubscription, OperatorVehicle } from "@/src/features/operator/types";
@@ -82,7 +83,7 @@ function VehicleSummaryRow({
           aria-hidden="true"
           className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
         >
-          ▣
+          <Icon name="vehicle" className="size-5" />
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-ink">{vehicle.plate_no}</p>

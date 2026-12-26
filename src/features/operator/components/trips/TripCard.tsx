@@ -1,3 +1,5 @@
+import Icon from "@/src/features/operator/components/ui/Icon";
+import ManageTripsButton from "@/src/features/operator/components/ui/ManageTripsButton";
 import type { OperatorTrip, OperatorVehicle } from "@/src/features/operator/types";
 import IconButton from "@/src/features/operator/components/ui/IconButton";
 import { WEEKDAYS } from "@/src/features/operator/components/trips/trip-form";
@@ -8,17 +10,25 @@ type Props = {
   removing: boolean;
   onEdit: () => void;
   onRemove: () => void;
-  onManage: () => void;
+  /** Why stops and fares are locked for this vehicle, or null. */
+  manageLockReason: string | null;
 };
 
-export default function TripCard({ trip, vehicle, removing, onEdit, onRemove, onManage }: Props) {
+export default function TripCard({
+  trip,
+  vehicle,
+  removing,
+  onEdit,
+  onRemove,
+  manageLockReason,
+}: Props) {
   const recurrence = trip.operating_days?.map((day) => WEEKDAYS[day - 1]?.slice(0, 3)).join(", ");
   return (
     <article className="rounded-2xl border border-line bg-white p-4 shadow-route sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-lg text-brand">
-            ⇄
+            <Icon name="route" className="size-5" />
           </span>
           <div className="min-w-0">
             <p className="truncate font-bold text-ink">
@@ -38,12 +48,7 @@ export default function TripCard({ trip, vehicle, removing, onEdit, onRemove, on
           {/* Old one-time trips have no days to edit. */}
           {trip.operating_days && <IconButton icon="edit" label="Edit schedule" onClick={onEdit} />}
           <IconButton icon="delete" label="Delete trip" onClick={onRemove} disabled={removing} />
-          <button
-            onClick={onManage}
-            className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
-          >
-            Manage stops & fares
-          </button>
+          <ManageTripsButton href={`/operator/trips/${trip.id}`} lockReason={manageLockReason} />
         </div>
       </div>
     </article>

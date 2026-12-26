@@ -11,7 +11,7 @@ describe("canToggleBookings", () => {
   });
 
   it("explains every status that cannot be switched", () => {
-    for (const status of ["draft", "pending", "suspended"] as const) {
+    for (const status of ["pending", "suspended"] as const) {
       expect(NOT_APPROVED_HINT[status]).toBeTruthy();
     }
   });

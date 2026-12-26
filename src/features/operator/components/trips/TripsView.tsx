@@ -1,16 +1,20 @@
 "use client";
 
+import Icon from "@/src/features/operator/components/ui/Icon";
+import RevealPanel from "@/src/features/operator/components/ui/RevealPanel";
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { tripsApi } from "@/src/features/operator/api";
 import {
   fetchOperatorTrips,
+  fetchSubscriptions,
   fetchOperatorVehicles,
   operatorQueryKeys,
   useOperatorMutation,
 } from "@/src/features/operator/queries";
+import { subscriptionState, tripsLockReason } from "@/src/features/operator/subscription";
 import type { OperatorTrip } from "@/src/features/operator/types";
 import TripCard from "@/src/features/operator/components/trips/TripCard";
 import TripFormCard from "@/src/features/operator/components/trips/TripFormCard";
@@ -47,7 +51,6 @@ function TripsSkeleton() {
 }
 
 function OperatorTrips() {
-  const router = useRouter();
   const vehicleId = useSearchParams().get("vehicle_id");
   const vehiclesQuery = useQuery({
     queryKey: operatorQueryKeys.vehicles,
@@ -64,14 +67,34 @@ function OperatorTrips() {
   const trips = vehicleId ? allTrips.filter((trip) => trip.vehicle_id === vehicleId) : allTrips;
   const formVehicles = vehicleId ? (selectedVehicle ? [selectedVehicle] : []) : vehicles;
   const [form, setForm] = useState<TripForm | null>(null);
-
-  const saveTrip = useOperatorMutation((token, values: TripForm) => {
-    const fields = { operating_days: values.operating_days, time_zone: values.time_zone };
-    return values.id
-      ? tripsApi.update(token, values.id, fields)
-      : tripsApi.create(token, { ...fields, vehicle_id: values.vehicle_id });
+  const [formRequest, setFormRequest] = useState(0);
+  const openForm = (next: TripForm) => {
+    setForm(next);
+    setFormRequest((count) => count + 1);
+  };
+  const subscriptionsQuery = useQuery({
+    queryKey: operatorQueryKeys.subscriptions,
+    queryFn: ({ signal }) => fetchSubscriptions(signal),
   });
-  const removeTrip = useOperatorMutation((token, tripId: string) => tripsApi.remove(token, tripId));
+  const lockReason = (id: string) =>
+    tripsLockReason(
+      subscriptionState((subscriptionsQuery.data ?? []).filter((item) => item.vehicle_id === id)),
+      subscriptionsQuery.isPending ? "loading" : subscriptionsQuery.isError ? "failed" : "ready",
+    );
+
+  const saveTrip = useOperatorMutation(
+    (token, values: TripForm) => {
+      const fields = { operating_days: values.operating_days, time_zone: values.time_zone };
+      return values.id
+        ? tripsApi.update(token, values.id, fields)
+        : tripsApi.create(token, { ...fields, vehicle_id: values.vehicle_id });
+    },
+    ({ id }) => (id ? "Schedule saved" : "Trip created"),
+  );
+  const removeTrip = useOperatorMutation(
+    (token, tripId: string) => tripsApi.remove(token, tripId),
+    "Trip deleted",
+  );
   const error = saveTrip.error ?? removeTrip.error ?? tripsQuery.error ?? vehiclesQuery.error;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -116,9 +139,10 @@ function OperatorTrips() {
         action={
           <button
             disabled={!formVehicles.length}
-            onClick={() => setForm(blankTrip(formVehicles[0]?.id))}
-            className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-cta disabled:opacity-50"
+            onClick={() => openForm(blankTrip(formVehicles[0]?.id))}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-cta disabled:opacity-50"
           >
+            <Icon name="plus" />
             Create trip
           </button>
         }
@@ -135,14 +159,16 @@ function OperatorTrips() {
         </div>
       )}
       {form && (
-        <TripFormCard
-          form={form}
-          setForm={setForm}
-          vehicles={formVehicles}
-          saving={saveTrip.isPending}
-          onSubmit={submit}
-          onClose={() => setForm(null)}
-        />
+        <RevealPanel request={formRequest}>
+          <TripFormCard
+            form={form}
+            setForm={setForm}
+            vehicles={formVehicles}
+            saving={saveTrip.isPending}
+            onSubmit={submit}
+            onClose={() => setForm(null)}
+          />
+        </RevealPanel>
       )}
       {(vehiclesQuery.isPending || (vehiclesQuery.isSuccess && tripsQuery.isPending)) && (
         <TripsSkeleton />
@@ -164,14 +190,14 @@ function OperatorTrips() {
       {tripsQuery.data && formVehicles.length > 0 && trips.length === 0 && (
         <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-14 text-center">
           <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-soft text-xl text-brand">
-            ⇄
+            <Icon name="route" className="size-6" />
           </span>
           <h2 className="mt-4 font-bold text-ink">No trips set up</h2>
           <p className="mt-1 text-sm text-muted">
             Create a schedule to start adding stops and fares.
           </p>
           <button
-            onClick={() => setForm(blankTrip(formVehicles[0]?.id))}
+            onClick={() => openForm(blankTrip(formVehicles[0]?.id))}
             className="mt-5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white"
           >
             Create your first trip
@@ -186,9 +212,9 @@ function OperatorTrips() {
               trip={trip}
               vehicle={vehicleFor(trip.vehicle_id)}
               removing={removeTrip.isPending}
-              onEdit={() => setForm(fromTrip(trip))}
+              onEdit={() => openForm(fromTrip(trip))}
               onRemove={() => remove(trip)}
-              onManage={() => router.push(`/operator/trips/${trip.id}`)}
+              manageLockReason={lockReason(trip.vehicle_id)}
             />
           ))}
         </div>

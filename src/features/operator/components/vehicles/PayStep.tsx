@@ -1,5 +1,6 @@
 "use client";
 
+import Spinner from "@/src/features/operator/components/ui/Spinner";
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -160,8 +161,9 @@ export default function PayStep({
         )}
         <button
           disabled={submit.isPending || !payment.data}
-          className="min-h-12 rounded-2xl bg-brand px-5 text-sm font-semibold text-white disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 min-h-12 rounded-2xl bg-brand px-5 text-sm font-semibold text-white disabled:opacity-60"
         >
+          {submit.isPending && <Spinner />}
           {submit.isPending ? "Submitting details…" : "Submit payment details"}
         </button>
         <button

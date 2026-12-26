@@ -1,3 +1,4 @@
+import Icon from "@/src/features/operator/components/ui/Icon";
 import Link from "next/link";
 import type { OperatorProfileWithEmail } from "@/src/features/operator/queries";
 import {
@@ -55,7 +56,7 @@ export default function DashboardAccountCard({
             aria-hidden="true"
             className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
           >
-            ◉
+            <Icon name="profile" className="size-5" />
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase leading-4 tracking-[0.4px] text-muted">
@@ -80,16 +81,17 @@ export default function DashboardAccountCard({
       <p className="mt-2 text-xs leading-5 text-muted">{statusMeta.description}</p>
 
       {missingFields.length > 0 && (
-        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-red-900 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-sm font-semibold">Complete your operator profile</p>
             <p className="mt-0.5 text-xs leading-5">
-              Add your {formatFieldList(missingFields)} so customers can reach you and pay you.
+              Add your {formatFieldList(missingFields)} so customers can find your vehicles and book
+              trips with you.
             </p>
           </div>
           <Link
             href="/operator/profile"
-            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
           >
             Add profile details
           </Link>

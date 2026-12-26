@@ -1,8 +1,9 @@
+import Icon, { type IconName } from "@/src/features/operator/components/ui/Icon";
 type MetricCardProps = {
   label: string;
   value: string;
   detail: string;
-  icon: string;
+  icon: IconName;
   className?: string;
 };
 
@@ -20,7 +21,7 @@ export function MetricCard({ label, value, detail, icon, className = "" }: Metri
           aria-hidden="true"
           className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-base text-brand sm:size-11 sm:text-xl"
         >
-          {icon}
+          <Icon name={icon} className="size-5" />
         </span>
       </div>
       <p className="mt-2 text-xs leading-5 text-muted sm:mt-3">{detail}</p>
@@ -40,33 +41,24 @@ export function MetricSkeleton() {
 
 export default function DashboardMetrics({
   vehiclesCount,
-  futureBookings,
   pendingPayments,
 }: {
   vehiclesCount: number;
-  futureBookings: number | null;
   pendingPayments: number | null;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4">
       <MetricCard
         label="Vehicles"
         value={vehiclesCount.toLocaleString("en-IN")}
         detail="Vehicles linked to your operator account"
-        icon="▣"
+        icon="vehicle"
       />
       <MetricCard
-        label="Future bookings"
-        value={futureBookings === null ? "—" : futureBookings.toLocaleString("en-IN")}
-        detail="Bookings with a service date today or later"
-        icon="▦"
-      />
-      <MetricCard
-        label="Payments to review"
+        label="Booking Payments to review"
         value={pendingPayments === null ? "—" : pendingPayments.toLocaleString("en-IN")}
-        detail="Submitted payments waiting for confirmation"
-        icon="₹"
-        className="col-span-2 sm:col-span-1"
+        detail="Submitted booking payments waiting for confirmation"
+        icon="rupee"
       />
     </div>
   );

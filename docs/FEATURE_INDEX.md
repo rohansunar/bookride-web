@@ -55,15 +55,15 @@ Do not assume specific booking, cancellation, payment or tracking rules from the
 
 | Feature | Figma reference | Design observations | Backend dependency | Current status |
 |---|---|---|---|---|
-| Operator Home | Operator Home | Operator dashboard with vehicle, future booking, and payment-review counts | `operator-vehicles`, paginated `operator-vehicle-bookings` | IMPLEMENTED at `/operator/dashboard` |
-| Operator Booking List | NEEDS CONFIRMATION | Booking details, service-date and payment-status filters, pagination, and submitted-payment review actions | `operator-vehicle-bookings` GET/PATCH; `bookings.payment_review` permission | IMPLEMENTED on `/operator/dashboard` and `/operator/bookings` |
+| Operator Home | Operator Home | Operator dashboard with vehicle and payment-review counts | `operator-vehicles`, paginated `operator-vehicle-bookings` | IMPLEMENTED at `/operator/dashboard` |
+| Operator Booking List | NEEDS CONFIRMATION | Only bookings awaiting payment review: details, service-date filter, pagination, and confirm/reject actions | `operator-vehicle-bookings` GET/PATCH; `bookings.payment_review` permission | IMPLEMENTED on `/operator/bookings` |
 | Operator Profile | Operator Profile | Operator profile interface | Operator profile API | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Driver Registration | Operator Driver & Vehicle Registration | Driver registration interface | Driver management API | DESIGN AVAILABLE; NOT IMPLEMENTED |
 | Operator Google Login | Login | Operator-only Google sign-in | Supabase Auth Google provider | IMPLEMENTED at `/operator/login`; callback at `/operator/auth/callback`; API authorization remains server-enforced |
 | Vehicle Registration | Operator Driver & Vehicle Registration | Registration plate and seat layout selection | `operator-vehicles`; vehicle layout catalog read | IMPLEMENTED at `/operator/vehicles`; catalog access requires Supabase Data API read permission |
 | Vehicle Management | Operator Vehicles | Vehicle listing, creation, update and removal; a switch turns bookings on (`active`) or off (`approved`) for approved vehicles | `operator-vehicles` (`PATCH ?resource=bookings`) | IMPLEMENTED at `/operator/vehicles` |
 | Vehicle Subscription | Operator Vehicles | After adding a vehicle: choose a plan, pay by UPI QR, submit the UTR (same as seat booking); status shown per vehicle on the vehicles page and the dashboard (plan name and status badge) with Subscribe / Upgrade plan / Complete payment. A running subscription can only move to a longer plan (no same-length renewal, no downgrade), and nothing can be bought while a payment is under review; enforced by the Edge Function | `operator-vehicle-subscriptions` | IMPLEMENTED at `/operator/vehicles`; design NOT in Figma; plans, prices and the payee UPI ID are set in the admin panel |
-| Trip Management | Operator Home | Vehicle schedules; one-time and weekly recurring trips | `operator-trips` | IMPLEMENTED at `/operator/trips`, opened from "Manage stops & fares" on the vehicle list |
+| Trip Management | Operator Home | Vehicle schedules; one-time and weekly recurring trips | `operator-trips` | IMPLEMENTED at `/operator/trips`, opened from "Manage stops & fares" on the vehicle list (locked without an active subscription) |
 | Trip Stops | Operator Home | Ordered locations with arrival/departure times | `operator-trip-stops`; location catalog read | IMPLEMENTED at `/operator/trips/[tripId]`; uses existing location catalog and RLS visibility |
 | Trip Fares | Operator Home | Fares by stop pair and passenger seat | `operator-trip-fares` | IMPLEMENTED at `/operator/trips/[tripId]` |
 

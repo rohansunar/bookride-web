@@ -1,3 +1,4 @@
+import { showToast } from "@/src/features/operator/components/ui/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSupabaseBrowserClient } from "@/src/lib/supabase/browser";
 import { registerOperatorSessionRecovery } from "./session";
@@ -65,14 +66,21 @@ export async function fetchOperatorProfile(signal?: AbortSignal) {
   return loadOperatorProfile(session.access_token, session.user.email ?? null, signal);
 }
 
-/** Runs an operator write, then refreshes every cached operator read. */
+/** Runs an operator write, confirms it, then refreshes every cached operator read. */
 export function useOperatorMutation<TVariables, TResult = unknown>(
   request: (token: string, variables: TVariables) => Promise<TResult>,
+  successMessage?: string | ((variables: TVariables) => string),
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (variables: TVariables) => request(await getOperatorAccessToken(), variables),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: operatorQueryKeys.all }),
+    onSuccess: (_result, variables) => {
+      if (successMessage)
+        showToast(
+          typeof successMessage === "function" ? successMessage(variables) : successMessage,
+        );
+      return queryClient.invalidateQueries({ queryKey: operatorQueryKeys.all });
+    },
   });
 }
 
@@ -118,7 +126,6 @@ export async function fetchOperatorDashboard(signal?: AbortSignal) {
       };
     });
   const [vehicles, profileData] = await Promise.all([listVehicles(token, signal), profilePromise]);
-  const today = dateInIndia();
   let bookings: OperatorBooking[] = [];
   let bookingError: string | null = null;
 
@@ -133,13 +140,8 @@ export async function fetchOperatorDashboard(signal?: AbortSignal) {
     vehicles,
     profile: profileData.profile,
     profileError: profileData.profileError,
-    futureBookings: bookingError
-      ? null
-      : bookings.filter((booking) => booking.service_date >= today).length,
-    pendingPayments: bookingError
-      ? null
-      : bookings.filter((booking) => booking.payment_status === "submitted").length,
-    bookings: withVehicleDetails(bookings, vehicles),
+    // The bookings endpoint returns only payments waiting for review.
+    pendingPayments: bookingError ? null : bookings.length,
     bookingError,
   };
 }
@@ -229,15 +231,4 @@ export async function fetchOperatorTripDetails(tripId: string, signal?: AbortSig
     fareData,
     locations,
   };
-}
-
-function dateInIndia() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const get = (key: string) => parts.find((part) => part.type === key)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
 }

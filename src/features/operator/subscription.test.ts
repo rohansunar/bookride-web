@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availablePlans, subscriptionState } from "./subscription";
+import { availablePlans, bestValuePlan, subscriptionState, tripsLockReason } from "./subscription";
 import type { OperatorSubscription } from "./types";
 
 const NOW = new Date("2027-01-10T00:00:00Z");
@@ -97,5 +97,37 @@ describe("availablePlans", () => {
   it("offers only longer plans while subscribed", () => {
     expect(availablePlans(plans, 3).map((plan) => plan.months)).toEqual([6, 12]);
     expect(availablePlans(plans, 12)).toEqual([]);
+  });
+});
+
+const plan = (id: string, months: number, price: number) => ({
+  id,
+  name: id,
+  months,
+  price,
+  base_price: price,
+  discount_percent: 0,
+});
+
+describe("bestValuePlan", () => {
+  it("picks the lowest price per month, ignoring free plans", () => {
+    const plans = [plan("free", 1, 0), plan("q", 3, 1500), plan("y", 12, 5500)];
+    expect(bestValuePlan(plans)).toEqual({ planId: "y", saving: 500 });
+  });
+
+  it("recommends nothing when every paid plan costs the same per month", () => {
+    expect(bestValuePlan([plan("q", 3, 1500), plan("h", 6, 3000)])).toBeNull();
+    expect(bestValuePlan([plan("free", 1, 0)])).toBeNull();
+  });
+});
+
+describe("tripsLockReason", () => {
+  it("locks stops and fares without an active subscription", () => {
+    expect(tripsLockReason({ kind: "none" }, "ready")).toBe("Subscribe to unlock");
+    expect(tripsLockReason({ kind: "none" }, "loading")).not.toBeNull();
+  });
+
+  it("stays open when subscriptions cannot be loaded", () => {
+    expect(tripsLockReason({ kind: "none" }, "failed")).toBeNull();
   });
 });

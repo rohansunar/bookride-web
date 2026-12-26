@@ -2,7 +2,6 @@
 
 import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
-import OperatorBookingsList from "@/src/features/operator/components/bookings/OperatorBookingsList";
 import DashboardAccountCard from "@/src/features/operator/components/dashboard/DashboardAccountCard";
 import DashboardMetrics, {
   MetricSkeleton,
@@ -29,7 +28,6 @@ export default function DashboardView() {
     queryFn: ({ signal }) => fetchSubscriptions(signal),
   });
   const vehicles = dashboard.data?.vehicles ?? [];
-  const futureBookings = dashboard.data?.futureBookings ?? null;
   const pendingPayments = dashboard.data?.pendingPayments ?? null;
   const bookingError = dashboard.data?.bookingError ?? "";
 
@@ -38,7 +36,7 @@ export default function DashboardView() {
       <PageHeader
         eyebrow="Operator workspace"
         title="Overview"
-        description="A clear view of your vehicles and upcoming customer bookings."
+        description="A clear view of your vehicles and payments waiting for review."
         action={
           <Suspense
             fallback={
@@ -53,12 +51,9 @@ export default function DashboardView() {
       />
 
       {dashboard.isPending && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <MetricSkeleton />
           <MetricSkeleton />
-          <div className="col-span-2 sm:col-span-1">
-            <MetricSkeleton />
-          </div>
         </div>
       )}
 
@@ -83,7 +78,6 @@ export default function DashboardView() {
           />
           <DashboardMetrics
             vehiclesCount={vehicles.length}
-            futureBookings={futureBookings}
             pendingPayments={pendingPayments}
           />
           {bookingError && (
@@ -99,11 +93,6 @@ export default function DashboardView() {
             subscriptionsLoading={subscriptionsQuery.isPending}
             subscriptionsError={subscriptionsQuery.isError}
           />
-          {!bookingError && (
-            <div className="mt-4 sm:mt-5">
-              <OperatorBookingsList bookings={dashboard.data.bookings} title="Booking list" />
-            </div>
-          )}
           <DashboardQuickLinks />
         </>
       )}
