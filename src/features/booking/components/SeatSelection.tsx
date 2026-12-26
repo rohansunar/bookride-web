@@ -26,6 +26,11 @@ const FIELD_LABEL =
 
 const CARD = "rounded-2xl border border-line/80 bg-white shadow-card";
 
+/** The picked point; with only one on offer there is nothing to pick, so it is used. */
+function chosenPoint<T extends { id: string }>(points: T[] | undefined, id: string) {
+  return points?.length === 1 ? points[0] : points?.find((point) => point.id === id);
+}
+
 export default function SeatSelection() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -79,8 +84,8 @@ export default function SeatSelection() {
     .filter((fare): fare is number => fare !== null);
   const minFare = seatFares.length > 0 ? Math.min(...seatFares) : null;
 
-  const pickupPoint = seatsData?.pickup_points.find((point) => point.id === pickupId);
-  const dropoffPoint = seatsData?.dropoff_points.find((point) => point.id === dropoffId);
+  const pickupPoint = chosenPoint(seatsData?.pickup_points, pickupId);
+  const dropoffPoint = chosenPoint(seatsData?.dropoff_points, dropoffId);
   const noPoints =
     seatsData !== null &&
     (!seatsData.pickup_points.length || !seatsData.dropoff_points.length);
@@ -88,8 +93,8 @@ export default function SeatSelection() {
     selected.size > 0 && pickupPoint && dropoffPoint && route
   );
   const missingStops = [
-    !pickupId ? "boarding point" : null,
-    !dropoffId ? "drop-off point" : null,
+    !pickupPoint ? "boarding point" : null,
+    !dropoffPoint ? "drop-off point" : null,
   ].filter((stop): stop is string => stop !== null);
 
   const ctaLabel =
@@ -314,8 +319,8 @@ export default function SeatSelection() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {(
                     [
-                      ["Boarding point", pickupId, setPickupId, seatsData.pickup_points],
-                      ["Drop-off point", dropoffId, setDropoffId, seatsData.dropoff_points],
+                      ["Boarding point", pickupPoint?.id, setPickupId, seatsData.pickup_points],
+                      ["Drop-off point", dropoffPoint?.id, setDropoffId, seatsData.dropoff_points],
                     ] as const
                   ).map(([label, value, setter, options]) => (
                     <div key={label} className="flex min-w-0 flex-col gap-1.5">
@@ -324,7 +329,7 @@ export default function SeatSelection() {
                       </p>
                       <div className="relative">
                         <select
-                          value={value}
+                          value={value ?? ""}
                           onChange={(e) => setter(e.target.value)}
                           aria-label={label}
                           aria-required="true"

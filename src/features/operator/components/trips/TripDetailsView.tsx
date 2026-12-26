@@ -89,6 +89,14 @@ function TripDetails() {
       stopsApi.remove(token, { vehicle_id: vehicleId, trip_id: tripId }, stopId),
     "Stop removed",
   );
+  const savePointsRequest = useOperatorMutation(
+    (
+      token,
+      { stopId, vehicleId, pointIds }: { stopId: string; vehicleId: string; pointIds: string[] },
+    ) =>
+      stopsApi.setPoints(token, { vehicle_id: vehicleId, trip_id: tripId }, stopId, pointIds),
+    "Points saved",
+  );
   const saveFareRequest = useOperatorMutation(
     (token, { exists, fare, price }: { exists: boolean; fare: FareKey; price: number }) =>
       exists ? faresApi.update(token, fare, price) : faresApi.create(token, fare, price),
@@ -98,7 +106,13 @@ function TripDetails() {
     (token, fare: FareKey) => faresApi.remove(token, fare),
     "Fare removed",
   );
-  const mutations = [saveStopRequest, deleteStopRequest, saveFareRequest, deleteFareRequest];
+  const mutations = [
+    saveStopRequest,
+    deleteStopRequest,
+    savePointsRequest,
+    saveFareRequest,
+    deleteFareRequest,
+  ];
   const saving = mutations.some((mutation) => mutation.isPending);
   const error =
     fareError ||
@@ -146,6 +160,15 @@ function TripDetails() {
     deleteStopRequest.mutate(
       { vehicleId: vehicle.id, stopId: stop.id },
       { onSuccess: () => setFareDrafts({}) },
+    );
+  };
+
+  const savePoints = (stop: OperatorStop, pointIds: string[], onSaved: () => void) => {
+    if (!vehicle) return;
+    resetErrors();
+    savePointsRequest.mutate(
+      { stopId: stop.id, vehicleId: vehicle.id, pointIds },
+      { onSuccess: onSaved },
     );
   };
 
@@ -249,6 +272,7 @@ function TripDetails() {
                 locationName={locationName}
                 onEdit={(stop) => openStopForm(stopToForm(stop, isRecurring))}
                 onRemove={deleteStop}
+                onSavePoints={savePoints}
               />
             )}
           </section>

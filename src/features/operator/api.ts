@@ -84,6 +84,13 @@ export const stopsApi = {
       query: { ...trip, stop_id },
       body,
     }),
+  setPoints: (token: string, trip: TripRef, stop_id: string, point_ids: string[]) =>
+    request(ENDPOINTS.operatorTripStops, {
+      token,
+      method: "PUT",
+      query: { ...trip, stop_id },
+      body: { point_ids },
+    }),
   remove: (token: string, trip: TripRef, stop_id: string) =>
     request(ENDPOINTS.operatorTripStops, { token, method: "DELETE", query: { ...trip, stop_id } }),
 };

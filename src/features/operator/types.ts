@@ -32,7 +32,11 @@ export type OperatorStop = {
   departs_at: string | null;
   arrives_time: string | null;
   departs_time: string | null;
+  /** Active catalog points of the stop's location. Only the stop list returns them. */
+  points: StopPoint[];
 };
+
+export type StopPoint = { id: string; name: string; selected: boolean };
 
 export type TripFareRoute = {
   from_stop_order: number;

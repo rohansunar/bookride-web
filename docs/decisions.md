@@ -251,3 +251,10 @@ Needs confirmation: a public locations endpoint; a customer bookings endpoint. (
 ## 2026-12-26 — Private Cab switched off
 
 - `PRIVATE_CAB_ENABLED` in `src/config/features.ts` is `false`: the home booking-mode tabs are hidden (only Shared Cab remains) and `/book/private` returns 404. The code is kept; set the flag to `true` to restore it.
+
+## 2026-12-26 — Operator-selected pickup and drop-off points
+
+- On each trip stop an operator ticks points from the admin catalog (`/operator/trips/[tripId]`, saved by `PUT operator-trip-stops`). There is no per-selection usage field: a selected point serves both boarding and drop-off.
+- With nothing ticked, or every ticked point deactivated, customers see all the location's active points as before.
+- The rule lives in the database function `trip_stop_point_options`; the functions that list or validate points call it.
+- Seat selection preselects a point when only one is offered.

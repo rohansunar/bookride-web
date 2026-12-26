@@ -12,6 +12,7 @@ const stop: OperatorStop = {
   departs_at: null,
   arrives_time: "09:00:00",
   departs_time: null,
+  points: [],
 };
 
 describe("stop form", () => {
