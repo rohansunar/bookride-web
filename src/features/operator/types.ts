@@ -48,6 +48,19 @@ export type TripFareData = {
 export type BookingPaymentStatus = "not_submitted" | "submitted" | "verified" | "rejected";
 export type BookingStatus = "pending" | "confirmed" | "cancelled";
 
+/**
+ * The bookings an operator can see, by where they are in payment review:
+ * awaiting review, confirmed, or cancelled after the payment was verified.
+ */
+export type BookingListState = "review" | "confirmed" | "cancelled";
+
+/** Filters for the bookings list. Dates are travel dates (YYYY-MM-DD), inclusive. */
+export type BookingListFilters = {
+  from?: string | null;
+  to?: string | null;
+  state?: BookingListState | null;
+};
+
 export type OperatorBooking = {
   id: string;
   booking_number: number | string;

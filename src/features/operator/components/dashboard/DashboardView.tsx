@@ -29,6 +29,7 @@ export default function DashboardView() {
   });
   const vehicles = dashboard.data?.vehicles ?? [];
   const pendingPayments = dashboard.data?.pendingPayments ?? null;
+  const todayBookings = dashboard.data?.todayBookings ?? null;
   const bookingError = dashboard.data?.bookingError ?? "";
 
   return (
@@ -36,7 +37,7 @@ export default function DashboardView() {
       <PageHeader
         eyebrow="Operator workspace"
         title="Overview"
-        description="A clear view of your vehicles and payments waiting for review."
+        description="Your vehicles, today's bookings and payments waiting for review."
         action={
           <Suspense
             fallback={
@@ -51,9 +52,10 @@ export default function DashboardView() {
       />
 
       {dashboard.isPending && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           <MetricSkeleton />
           <MetricSkeleton />
+          <MetricSkeleton className="col-span-2 lg:col-span-1" />
         </div>
       )}
 
@@ -79,6 +81,7 @@ export default function DashboardView() {
           <DashboardMetrics
             vehiclesCount={vehicles.length}
             pendingPayments={pendingPayments}
+            todayBookings={todayBookings}
           />
           {bookingError && (
             <div className="mt-4">

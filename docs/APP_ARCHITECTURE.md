@@ -82,7 +82,7 @@ Customer flow (no sign-in):
 | Payment and confirmation | `/book/payment-confirmation` | `POST submit-booking-payment` |
 | Find booking | `/find-booking` | `GET find-booking?reference=` |
 
-`/book/private` is a Coming Soon screen.
+`/book/private` is a Coming Soon screen, currently switched off (404) by `PRIVATE_CAB_ENABLED` in `src/config/features.ts`.
 
 Operator: `/operator/login`, `/operator/auth/callback`, `/operator/dashboard`, `/operator/bookings`, `/operator/vehicles`, `/operator/trips`, `/operator/trips/[tripId]`. CRUD uses the `operator-*` Edge Functions through `features/operator/api.ts`. Locations, vehicle layouts and operator provisioning have no Edge Function and use the Supabase REST API.
 

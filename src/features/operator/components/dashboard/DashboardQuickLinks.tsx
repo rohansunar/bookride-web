@@ -5,7 +5,7 @@ const QUICK_LINKS = [
   {
     href: "/operator/bookings",
     title: "Booking list",
-    description: "Confirm or reject submitted payments.",
+    description: "Review payments and see confirmed or cancelled bookings.",
     icon: "bookings",
   },
   {
@@ -14,17 +14,11 @@ const QUICK_LINKS = [
     description: "Add vehicles, update registration details, or remove a vehicle.",
     icon: "vehicle",
   },
-  {
-    href: "/operator/trips",
-    title: "Trips, stops & fares",
-    description: "Set trip schedules, ordered stops, and seat-by-seat fares.",
-    icon: "route",
-  },
 ] as const;
 
 export default function DashboardQuickLinks() {
   return (
-    <section aria-label="Quick links" className="mt-4 grid gap-3 sm:mt-5 sm:gap-4 md:grid-cols-3">
+    <section aria-label="Quick links" className="mt-4 grid gap-3 sm:mt-5 sm:gap-4 md:grid-cols-2">
       {QUICK_LINKS.map((link) => (
         <QuickLink key={link.href} {...link} />
       ))}

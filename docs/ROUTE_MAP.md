@@ -28,7 +28,7 @@ Do not use IMPLEMENTED merely because a page file exists. The page must contain 
 | `/book/details` | `booking/BookingDetails` | IMPLEMENTED |
 | `/book/summary` | `booking/BookingSummary` | IMPLEMENTED (creates the booking) |
 | `/book/payment-confirmation` | `booking/PaymentConfirmation` | IMPLEMENTED (submits the UPI transaction ID) |
-| `/book/private` | `booking/PrivateComingSoon` | Coming Soon |
+| `/book/private` | `booking/PrivateComingSoon` | Switched off (404) — `PRIVATE_CAB_ENABLED` |
 | `/find-booking` | `bookings/BookingLookup` | IMPLEMENTED: public booking lookup by reference via `GET find-booking` |
 | `/operator/*` | `auth/OperatorLogin`, `operator/*View` | IMPLEMENTED |
 

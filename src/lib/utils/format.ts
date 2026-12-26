@@ -46,3 +46,13 @@ export function formatDay(iso: string): string {
     timeZone: TIME_ZONE,
   });
 }
+
+/** Today's calendar date in India as YYYY-MM-DD, the form travel dates use. */
+export function todayInIndia(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: TIME_ZONE,
+  }).format(now);
+}

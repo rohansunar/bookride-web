@@ -13,11 +13,13 @@ import {
   vehiclesApi,
 } from "./api";
 import type {
+  BookingListFilters,
   OperatorBooking,
   OperatorBookingListItem,
   OperatorProfile,
   OperatorVehicle,
 } from "./types";
+import { todayInIndia } from "@/src/lib/utils/format";
 
 // The server has no browser session to renew.
 if (typeof window !== "undefined") registerOperatorSessionRecovery();
@@ -32,11 +34,14 @@ export const operatorQueryKeys = {
   subscriptions: ["operator", "subscriptions"] as const,
   subscriptionPayment: (id: string) => ["operator", "subscription-payment", id] as const,
   trips: ["operator", "trips"] as const,
-  bookings: ["operator", "bookings"] as const,
+  bookings: (query: OperatorBookingsQuery) => ["operator", "bookings", query] as const,
   trip: (tripId: string) => ["operator", "trip", tripId] as const,
 };
 
 export type OperatorProfileWithEmail = OperatorProfile & { email: string | null };
+
+/** Bookings list filters. `vehicleId` null means every vehicle. */
+export type OperatorBookingsQuery = BookingListFilters & { vehicleId?: string | null };
 
 async function getOperatorSession(signal?: AbortSignal) {
   if (signal?.aborted) throw signal.reason;
@@ -126,32 +131,65 @@ export async function fetchOperatorDashboard(signal?: AbortSignal) {
       };
     });
   const [vehicles, profileData] = await Promise.all([listVehicles(token, signal), profilePromise]);
-  let bookings: OperatorBooking[] = [];
+  let counts: { pendingPayments: number; todayBookings: number } | null = null;
   let bookingError: string | null = null;
 
   try {
-    bookings = await loadOperatorBookings(token, vehicles, signal);
+    counts = await countDashboardBookings(token, vehicles, signal);
   } catch (error) {
     if (signal?.aborted) throw error;
-    bookingError = error instanceof Error ? error.message : "Upcoming bookings are unavailable.";
+    bookingError = error instanceof Error ? error.message : "Bookings are unavailable.";
   }
 
   return {
     vehicles,
     profile: profileData.profile,
     profileError: profileData.profileError,
-    // The bookings endpoint returns only payments waiting for review.
-    pendingPayments: bookingError ? null : bookings.length,
+    pendingPayments: counts?.pendingPayments ?? null,
+    todayBookings: counts?.todayBookings ?? null,
     bookingError,
   };
 }
 
+/** Counts from the bookings endpoint: one page of size 1 per vehicle reads the total. */
+async function countDashboardBookings(
+  token: string,
+  vehicles: OperatorVehicle[],
+  signal?: AbortSignal,
+) {
+  const today = todayInIndia();
+  const totals = await Promise.all(
+    vehicles.map(async (vehicle) => {
+      const [review, todays] = await Promise.all([
+        vehicleBookingsApi.list({ token, signal }, vehicle.id, {
+          offset: 0,
+          limit: 1,
+          state: "review",
+        }),
+        vehicleBookingsApi.list({ token, signal }, vehicle.id, {
+          offset: 0,
+          limit: 1,
+          from: today,
+          to: today,
+        }),
+      ]);
+      return { pending: review.total, today: todays.total };
+    }),
+  );
+  return {
+    pendingPayments: totals.reduce((sum, total) => sum + total.pending, 0),
+    todayBookings: totals.reduce((sum, total) => sum + total.today, 0),
+  };
+}
+
 export async function fetchOperatorBookings(
+  { vehicleId = null, ...filters }: OperatorBookingsQuery,
   signal?: AbortSignal,
 ): Promise<OperatorBookingListItem[]> {
   const token = await getOperatorAccessToken(signal);
   const vehicles = await listVehicles(token, signal);
-  const bookings = await loadOperatorBookings(token, vehicles, signal);
+  const scoped = vehicleId ? vehicles.filter((vehicle) => vehicle.id === vehicleId) : vehicles;
+  const bookings = await loadOperatorBookings(token, scoped, filters, signal);
   return withVehicleDetails(bookings, vehicles);
 }
 
@@ -175,6 +213,7 @@ export const reviewBookingPayment = vehicleBookingsApi.reviewPayment;
 async function loadOperatorBookings(
   token: string,
   vehicles: OperatorVehicle[],
+  filters: BookingListFilters,
   signal?: AbortSignal,
 ): Promise<OperatorBooking[]> {
   const perVehicle = await Promise.all(
@@ -182,7 +221,10 @@ async function loadOperatorBookings(
       const bookings: OperatorBooking[] = [];
       let offset = 0;
       while (true) {
-        const page = await vehicleBookingsApi.list({ token, signal }, vehicle.id, offset);
+        const page = await vehicleBookingsApi.list({ token, signal }, vehicle.id, {
+          ...filters,
+          offset,
+        });
         bookings.push(...page.bookings);
         offset += page.pagination.limit;
         if (!page.bookings.length || bookings.length >= page.total) return bookings;

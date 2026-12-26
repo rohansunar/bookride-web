@@ -6,6 +6,7 @@ import RouteSearchCard from "./RouteSearchCard";
 import SearchResults from "./SearchResults";
 import type { SearchRequest } from "../schema";
 import { searchStore } from "../store";
+import { PRIVATE_CAB_ENABLED } from "@/src/config/features";
 
 type BookingMode = "shared" | "private";
 
@@ -61,7 +62,7 @@ export default function HomeSearchSection() {
 
   return (
     <div className="flex flex-col gap-6 px-4">
-      {!results && (
+      {PRIVATE_CAB_ENABLED && !results && (
         <div
           role="tablist"
           aria-label="Booking mode"

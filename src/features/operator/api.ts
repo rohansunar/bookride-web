@@ -4,6 +4,7 @@ import { vehicleLayoutSchema, withSeatPositions } from "@/src/features/seat-map/
 import { ENDPOINTS } from "@/src/lib/api/endpoints";
 import type { Location } from "@/src/features/locations/api";
 import type {
+  BookingListFilters,
   OperatorBooking,
   OperatorProfile,
   OperatorProfileInput,
@@ -22,6 +23,12 @@ import type {
 } from "./types";
 
 type Auth = { token: string; signal?: AbortSignal };
+
+/** Drops unset filters so they are not sent as query parameters. */
+const definedQuery = (filters: Record<string, string | null | undefined>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  );
 
 // These endpoints are typed but not schema-validated: the backend owns their shape.
 const request = <T>(...args: Parameters<typeof apiRequest>) => apiRequest(...args) as Promise<T>;
@@ -98,12 +105,20 @@ export const faresApi = {
 };
 
 export const vehicleBookingsApi = {
-  list: (auth: Auth, vehicle_id: string, offset: number) =>
+  /** One page of a vehicle's bookings. `total` counts every page, not just this one. */
+  list: (
+    auth: Auth,
+    vehicle_id: string,
+    { offset, limit = 100, ...filters }: BookingListFilters & { offset: number; limit?: number },
+  ) =>
     request<{
       bookings: OperatorBooking[];
       total: number;
       pagination: { limit: number; offset: number };
-    }>(ENDPOINTS.operatorVehicleBookings, { ...auth, query: { vehicle_id, limit: 100, offset } }),
+    }>(ENDPOINTS.operatorVehicleBookings, {
+      ...auth,
+      query: { vehicle_id, limit, offset, ...definedQuery(filters) },
+    }),
   reviewPayment: (token: string, { vehicleId, bookingId, decision }: ReviewBookingPaymentInput) =>
     request(ENDPOINTS.operatorVehicleBookings, {
       token,
