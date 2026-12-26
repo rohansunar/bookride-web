@@ -17,7 +17,7 @@ const response = {
       departs_at: "2026-12-20T00:30:00.000Z",
       arrives_at: "2026-12-20T05:00:00.000Z",
       duration_minutes: 270,
-      operator: { name: "Operator" },
+      operator: { name: "Operator", phone: "9845010001", email: "ops@example.com" },
       vehicle: { name: "Van", plate_no: "WB-1" },
     },
     seats: { count: 1, codes: ["2A"] },

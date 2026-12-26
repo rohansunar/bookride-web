@@ -31,7 +31,11 @@ export const foundBookingSchema = z.object({
     departs_at: z.string().nullable(),
     arrives_at: z.string().nullable(),
     duration_minutes: z.number().nullable(),
-    operator: z.object({ name: z.string().nullable() }),
+    operator: z.object({
+      name: z.string().nullable(),
+      phone: z.string().nullable(),
+      email: z.string().nullable(),
+    }),
     vehicle: z.object({ name: text, plate_no: text }),
   }),
   seats: z.object({ count: z.number().int().min(1), codes: z.array(text).min(1) }),

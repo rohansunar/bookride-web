@@ -296,6 +296,47 @@ function BookingResult({ booking }: { booking: FoundBooking }) {
       </section>
 
       <section className={`${CARD} gap-2.5`}>
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-[14px] font-semibold leading-5 text-ink">Contact the operator</h2>
+          <p className="text-[12px] leading-[17px] text-muted">
+            For changes, refunds or payment questions.
+          </p>
+        </div>
+        <dl className="grid grid-cols-1 gap-2.5 border-t border-line/70 pt-2.5">
+          <div className="flex flex-col gap-0.5">
+            <dt className={SMALL}>Phone</dt>
+            <dd className="text-[13px] font-semibold leading-[18px] text-ink">
+              {trip.operator.phone ? (
+                <a
+                  href={`tel:${trip.operator.phone.replace(/\s/g, "")}`}
+                  className="text-brand underline underline-offset-2"
+                >
+                  {trip.operator.phone}
+                </a>
+              ) : (
+                "Not available"
+              )}
+            </dd>
+          </div>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <dt className={SMALL}>Email</dt>
+            <dd className="break-all text-[13px] font-semibold leading-[18px] text-ink">
+              {trip.operator.email ? (
+                <a
+                  href={`mailto:${trip.operator.email}`}
+                  className="text-brand underline underline-offset-2"
+                >
+                  {trip.operator.email}
+                </a>
+              ) : (
+                "Not available"
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className={`${CARD} gap-2.5`}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[14px] font-semibold leading-5 text-ink">
             Payment information

@@ -89,6 +89,8 @@ export type ReviewBookingPaymentInput = {
   vehicleId: string;
   bookingId: string;
   decision: "confirm" | "reject";
+  /** Sent only with a rejection; shown to the customer. */
+  rejectionReason?: string;
 };
 
 export type SubscriptionStatus =

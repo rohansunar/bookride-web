@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import Icon from "@/src/features/operator/components/ui/Icon";
+import { parseFare } from "@/src/features/operator/components/trips/fare-input";
 import type { TripFareData, TripFareRoute } from "@/src/features/operator/types";
 import {
   FACING_ROTATION,
@@ -29,7 +31,7 @@ type Props = {
 
 const routeKey = (route: TripFareRoute) => `${route.from_stop_order}-${route.to_stop_order}`;
 
-/** Seat map for setting fares. Pick a pickup/drop-off segment, then a seat to edit its price. */
+/** Seat map for setting fares. Pick a pickup/drop-off segment, then a seat to edit its price in a popup. */
 export default function SeatFareSection({
   fareData,
   stopNameAt,
@@ -45,14 +47,8 @@ export default function SeatFareSection({
   const route =
     fareData.fares.find((item) => routeKey(item) === selectedRoute) ?? fareData.fares[0];
   const layout = fareData.layout;
-  const seat = route?.seats.find((item) => item.seat_code === activeSeat) ?? null;
 
   if (!route) return null;
-
-  const seatCell = layout?.seat_map.rows
-    .flat()
-    .find((cell): cell is SeatSlot => cell.type === "seat" && cell.code === activeSeat);
-  const positionLabel = seatCell ? seatPositionLabel(seatCell.position) : null;
 
   const pickSegment = (next: TripFareRoute) => {
     setSelectedRoute(routeKey(next));
@@ -100,22 +96,13 @@ export default function SeatFareSection({
           route={route}
           layout={layout}
           activeSeat={activeSeat}
-          onSelect={(code) => setActiveSeat(code)}
-        />
-      )}
-
-      {layout && seat && (
-        <SeatFareEditor
-          key={`${routeKey(route)}-${seat.seat_code}`}
-          seat={seat}
-          positionLabel={positionLabel}
           segmentLabel={`${stopNameAt(route.from_stop_order)} → ${stopNameAt(route.to_stop_order)}`}
           saving={saving}
-          value={draftValue(route, seat.seat_code)}
-          onChange={(value) => onDraftChange(route, seat.seat_code, value)}
-          onClose={() => setActiveSeat(null)}
-          onSave={() => onSave(route, seat.seat_code)}
-          onRemove={() => onRemove(route, seat.seat_code)}
+          draftValue={draftValue}
+          onSelect={setActiveSeat}
+          onDraftChange={onDraftChange}
+          onSave={onSave}
+          onRemove={onRemove}
         />
       )}
     </div>
@@ -126,12 +113,24 @@ function SeatFareMap({
   route,
   layout,
   activeSeat,
+  segmentLabel,
+  saving,
+  draftValue,
   onSelect,
+  onDraftChange,
+  onSave,
+  onRemove,
 }: {
   route: TripFareRoute;
   layout: NonNullable<TripFareData["layout"]>;
   activeSeat: string | null;
-  onSelect: (code: string) => void;
+  segmentLabel: string;
+  saving: boolean;
+  draftValue: Props["draftValue"];
+  onSelect: (code: string | null) => void;
+  onDraftChange: Props["onDraftChange"];
+  onSave: Props["onSave"];
+  onRemove: Props["onRemove"];
 }) {
   const priceByCode = new Map(route.seats.map((item) => [item.seat_code, item.price]));
   const hasUnset = route.seats.some((item) => item.price === null);
@@ -161,138 +160,195 @@ function SeatFareMap({
       legend={legend}
       renderSeat={(cell: SeatSlot, windowSide: WindowSide) => {
         if (!priceByCode.has(cell.code)) return null;
-        const price = priceByCode.get(cell.code) ?? null;
-        const unset = price === null;
         const active = activeSeat === cell.code;
-        const position = seatPositionLabel(cell.position);
-
-        const shape = active
-          ? "fill-brand stroke-brand-dark"
-          : unset
-            ? "fill-transparent stroke-slate-300 [stroke-dasharray:3_3]"
-            : "fill-white stroke-slate-400 group-hover:fill-brand-soft group-hover:stroke-brand";
-
         return (
-          <button
-            type="button"
-            aria-pressed={active}
-            aria-label={`Seat ${cell.code}${position ? `, ${position.toLowerCase()}` : ""}, ${unset ? "no fare set" : formatInr(price)}`}
-            onClick={() => onSelect(cell.code)}
-            className={`${SEAT_CELL} group relative cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50`}
-          >
-            <span className="relative block w-full">
-              <SeatShape className={shape} rotation={FACING_ROTATION[cell.facing]} />
-              <span
-                className={`absolute inset-0 flex items-center justify-center text-[12px] font-semibold ${
-                  active ? "text-white" : unset ? "text-slate-400" : "text-ink"
-                }`}
-              >
-                {cell.code}
-              </span>
-              {cell.position === "window" && <WindowMarker side={windowSide} />}
-            </span>
-            <span
-              className={`${SEAT_CAPTION} ${
-                active
-                  ? "font-semibold text-brand-dark"
-                  : unset
-                    ? "italic text-slate-400"
-                    : "text-muted"
-              }`}
-              aria-hidden
-            >
-              {unset ? "Set fare" : formatInr(price)}
-            </span>
-            <SeatTooltip
-              title={`Seat ${cell.code}`}
-              details={[position && `${position} seat`, unset ? "No fare set" : formatInr(price)]}
-            />
-          </button>
+          <SeatFareCell
+            cell={cell}
+            windowSide={windowSide}
+            price={priceByCode.get(cell.code) ?? null}
+            active={active}
+            segmentLabel={segmentLabel}
+            saving={saving}
+            value={draftValue(route, cell.code)}
+            onToggle={() => onSelect(active ? null : cell.code)}
+            onClose={() => onSelect(null)}
+            onChange={(value) => onDraftChange(route, cell.code, value)}
+            onSave={() => onSave(route, cell.code)}
+            onRemove={() => onRemove(route, cell.code)}
+          />
         );
       }}
     />
   );
 }
 
-function SeatFareEditor({
-  seat,
-  positionLabel,
+/** One seat, with its fare popup above it while it is being edited. */
+function SeatFareCell({
+  cell,
+  windowSide,
+  price,
+  active,
   segmentLabel,
   saving,
   value,
-  onChange,
+  onToggle,
   onClose,
+  onChange,
   onSave,
   onRemove,
 }: {
-  seat: TripFareRoute["seats"][number];
-  positionLabel: string | null;
+  cell: SeatSlot;
+  windowSide: WindowSide;
+  price: number | null;
+  active: boolean;
   segmentLabel: string;
   saving: boolean;
   value: string;
-  onChange: (value: string) => void;
+  onToggle: () => void;
   onClose: () => void;
+  onChange: (value: string) => void;
   onSave: () => void;
   onRemove: () => void;
 }) {
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    onSave();
-  };
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const position = seatPositionLabel(cell.position);
+  const unset = price === null;
+
+  // While the popup is open, a press outside it or Escape closes it.
+  useEffect(() => {
+    if (!active) return;
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) onClose();
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      onClose();
+      buttonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePress);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [active, onClose]);
+
+  const shape = active
+    ? "fill-brand stroke-brand-dark"
+    : unset
+      ? "fill-transparent stroke-slate-300 [stroke-dasharray:3_3]"
+      : "fill-white stroke-slate-400 group-hover:fill-brand-soft group-hover:stroke-brand";
 
   return (
-    <div className="rounded-xl border border-brand/30 bg-surface p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-ink">
-            Seat {seat.seat_code}
-            {positionLabel && <span className="font-normal text-muted"> · {positionLabel}</span>}
-          </p>
-          <p className="mt-0.5 text-xs text-muted">{segmentLabel}</p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="shrink-0 text-sm font-semibold text-muted hover:text-ink"
-        >
-          Close
-        </button>
-      </div>
-      <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="min-w-[10rem] flex-1 text-xs font-semibold text-muted">
-          Fare in rupees
-          <span className="mt-1.5 flex h-11 items-center gap-2 rounded-xl border border-line bg-white px-3 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
-            <span className="text-sm text-muted">₹</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              inputMode="decimal"
-              value={value}
-              onChange={(event) => onChange(event.target.value)}
-              placeholder="Set fare"
-              className="min-w-0 flex-1 bg-transparent text-sm font-normal text-ink outline-none"
-            />
-          </span>
-        </label>
-        <button
-          type="submit"
-          disabled={saving}
-          className="h-11 rounded-xl bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          Save fare
-        </button>
-        {seat.price !== null && (
-          <button
-            type="button"
-            onClick={onRemove}
-            disabled={saving}
-            className="h-11 rounded-xl px-3 text-sm font-semibold text-red-700 disabled:opacity-50"
+    <div ref={wrapperRef} className={`relative w-12 min-w-0 shrink ${active ? "z-20" : ""}`}>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-pressed={active}
+        aria-expanded={active}
+        aria-label={`Seat ${cell.code}${position ? `, ${position.toLowerCase()}` : ""}, ${unset ? "no fare set" : formatInr(price)}`}
+        onClick={onToggle}
+        className={`${SEAT_CELL} group relative cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50`}
+      >
+        <span className="relative block w-full">
+          <SeatShape className={shape} rotation={FACING_ROTATION[cell.facing]} />
+          <span
+            className={`absolute inset-0 flex items-center justify-center text-[12px] font-semibold ${
+              active ? "text-white" : unset ? "text-slate-400" : "text-ink"
+            }`}
           >
-            Remove
-          </button>
+            {cell.code}
+          </span>
+          {cell.position === "window" && <WindowMarker side={windowSide} />}
+        </span>
+        <span
+          className={`${SEAT_CAPTION} ${
+            active ? "font-semibold text-brand-dark" : unset ? "italic text-slate-400" : "text-muted"
+          }`}
+          aria-hidden
+        >
+          {unset ? "Set fare" : formatInr(price)}
+        </span>
+        {!active && (
+          <SeatTooltip
+            title={`Seat ${cell.code}`}
+            details={[position && `${position} seat`, unset ? "No fare set" : formatInr(price)]}
+          />
         )}
-      </form>
+      </button>
+
+      {active && (
+        <form
+          role="dialog"
+          aria-label={`Fare for seat ${cell.code}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSave();
+          }}
+          className="absolute bottom-full left-1/2 z-20 mb-3 w-56 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line bg-white p-3 text-left shadow-card"
+        >
+          <span
+            aria-hidden
+            className="absolute left-1/2 top-full size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-b border-r border-line bg-white"
+          />
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs font-bold text-ink">
+              Seat {cell.code}
+              {position && <span className="font-normal text-muted"> · {position}</span>}
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close fare popup"
+              className="grid size-6 shrink-0 place-items-center rounded-md text-muted hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            >
+              <Icon name="close" className="size-3.5" />
+            </button>
+          </div>
+          <p className="mt-0.5 text-[11px] leading-4 text-muted">{segmentLabel}</p>
+
+          <label className="mt-2.5 block text-[11px] font-semibold text-muted">
+            Fare in rupees
+            <span className="mt-1 flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
+              <span className="text-xs text-muted">₹</span>
+              <input
+                autoFocus
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                placeholder="Set fare"
+                className="min-w-0 flex-1 bg-transparent text-sm font-normal text-ink outline-none"
+              />
+            </span>
+          </label>
+
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            {price !== null ? (
+              <button
+                type="button"
+                onClick={onRemove}
+                disabled={saving}
+                className="h-9 rounded-lg px-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+              >
+                Remove
+              </button>
+            ) : (
+              <span />
+            )}
+            <button
+              type="submit"
+              disabled={saving || parseFare(value) === null}
+              className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              {unset ? "Add fare" : "Update fare"}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import Icon from "@/src/features/operator/components/ui/Icon";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { reviewBookingPayment, useOperatorMutation } from "@/src/features/operator/queries";
 import {
   bookingListState,
   BOOKING_STATE_META,
 } from "@/src/features/operator/components/bookings/booking-state";
+import { REJECTION_REASON_PRESETS } from "@/src/features/operator/components/bookings/rejection-reasons";
 import type {
   OperatorBookingListItem,
   ReviewBookingPaymentInput,
@@ -14,6 +15,8 @@ import type {
 import ErrorCard from "@/src/features/operator/components/ui/ErrorCard";
 
 const PAGE_SIZE = 10;
+// Matches the backend limit on rejection_reason (500 characters).
+const REJECTION_REASON_MAX = 500;
 
 export default function OperatorBookingsList({
   bookings,
@@ -51,12 +54,13 @@ export default function OperatorBookingsList({
             key={booking.id}
             booking={booking}
             disabled={reviewPayment.isPending}
-            onReview={(decision) => {
+            onReview={(decision, rejectionReason) => {
               reviewPayment.reset();
               reviewPayment.mutate({
                 vehicleId: booking.vehicle.id,
                 bookingId: booking.id,
                 decision,
+                rejectionReason,
               });
             }}
           />
@@ -100,7 +104,7 @@ function BookingCard({
 }: {
   booking: OperatorBookingListItem;
   disabled: boolean;
-  onReview: (decision: "confirm" | "reject") => void;
+  onReview: (decision: "confirm" | "reject", rejectionReason?: string) => void;
 }) {
   const locationRows = [booking.pickup?.location, booking.dropoff?.location];
   const locations = locationRows.filter((location): location is { name: string } =>
@@ -109,6 +113,15 @@ function BookingCard({
   const seatCodes = [...new Set(booking.seats.map((seat) => seat.seat_code))];
   const state = bookingListState(booking);
   const stateMeta = state ? BOOKING_STATE_META[state] : null;
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [presetId, setPresetId] = useState<string | null>(null);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const closeRejectForm = () => {
+    setRejecting(false);
+    setReason("");
+    setPresetId(null);
+  };
 
   return (
     <article className="rounded-2xl border border-line bg-white p-4 sm:p-5">
@@ -176,7 +189,9 @@ function BookingCard({
             <button
               type="button"
               disabled={disabled}
-              onClick={() => onReview("reject")}
+              onClick={() => setRejecting((open) => !open)}
+              aria-expanded={rejecting}
+              aria-controls={`reject-${booking.id}`}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-wait disabled:opacity-60"
             >
               <Icon name="close" />
@@ -185,6 +200,83 @@ function BookingCard({
           </div>
         )}
       </div>
+      {state === "review" && rejecting && (
+        <form
+          id={`reject-${booking.id}`}
+          className="mt-4 rounded-xl border border-red-200 bg-red-50/40 p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onReview("reject", reason.trim() || undefined);
+            closeRejectForm();
+          }}
+        >
+          <label htmlFor={`reason-${booking.id}`} className="block text-sm font-semibold text-ink">
+            Reason for rejection
+          </label>
+          <p className="mt-0.5 text-xs text-muted">
+            Shown to the customer in the rejection email. Optional, but a clear reason helps them
+            fix the payment.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Common reasons">
+            {REJECTION_REASON_PRESETS.map((preset) => {
+              const selected = presetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setPresetId(preset.id);
+                    setReason(preset.message);
+                    if (!preset.message) reasonRef.current?.focus();
+                  }}
+                  className={`min-h-9 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                    selected
+                      ? "border-red-700 bg-red-700 text-white"
+                      : "border-line bg-white text-ink hover:border-red-300"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+          <textarea
+            id={`reason-${booking.id}`}
+            ref={reasonRef}
+            value={reason}
+            maxLength={REJECTION_REASON_MAX}
+            rows={3}
+            onChange={(event) => {
+              setReason(event.target.value);
+              setPresetId(null);
+            }}
+            placeholder="For example: the amount received was ₹500 instead of ₹650."
+            className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+          />
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-xs text-muted">
+              {reason.length}/{REJECTION_REASON_MAX}
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={closeRejectForm}
+                className="min-h-11 rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={disabled}
+                className="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:cursor-wait disabled:opacity-60"
+              >
+                Reject payment
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
     </article>
   );
 }

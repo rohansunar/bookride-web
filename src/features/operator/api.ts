@@ -126,12 +126,18 @@ export const vehicleBookingsApi = {
       ...auth,
       query: { vehicle_id, limit, offset, ...definedQuery(filters) },
     }),
-  reviewPayment: (token: string, { vehicleId, bookingId, decision }: ReviewBookingPaymentInput) =>
+  reviewPayment: (
+    token: string,
+    { vehicleId, bookingId, decision, rejectionReason }: ReviewBookingPaymentInput,
+  ) =>
     request(ENDPOINTS.operatorVehicleBookings, {
       token,
       method: "PATCH",
       query: { vehicle_id: vehicleId, booking_id: bookingId },
-      body: { payment_decision: decision },
+      body: {
+        payment_decision: decision,
+        ...(decision === "reject" && rejectionReason ? { rejection_reason: rejectionReason } : {}),
+      },
     }),
 };
 
